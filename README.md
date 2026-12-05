@@ -10,12 +10,14 @@
 </p>
 
 <p align="center">
-  An ad-free, account-free music player for Windows that plays your own collection from local disks and NAS.<br>
-  无广告、免账号的 Windows 本地音乐播放器，播放你存在电脑和 NAS 上的音乐。
+  An ad-free, account-free music player for Windows and macOS that plays your own collection from local disks and NAS.<br>
+  无广告、免账号的 Windows 和 macOS 本地音乐播放器，播放你存在电脑和 NAS 上的音乐。
 </p>
 
 <p align="center">
-  <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-Setup.exe"><b>Download for Windows / 下载安装包</b></a>
+  <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-Setup.exe"><b>Download for Windows</b></a>
+  ·
+  <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases / 所有版本</a>
   ·
@@ -27,6 +29,7 @@
 <p align="center">
   <img alt="Latest release" src="https://img.shields.io/github/v/release/ewwgkki/linger?label=release">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2f6f9f">
+  <img alt="macOS 13 or later, Apple silicon" src="https://img.shields.io/badge/macOS-13%2B%20Apple%20silicon-555555">
   <img alt="License GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-4c8b6b">
 </p>
 
@@ -36,7 +39,7 @@
 
 ![Full-screen synced lyrics](assets/screenshots/fresh-lyrics.png)
 
-**Dark mode that follows Windows / 跟随 Windows 的深色模式**
+**Dark mode that follows your system / 跟随系统的深色模式**
 
 ![Fresh theme in dark mode](assets/screenshots/fresh-dark.png)
 
@@ -50,16 +53,16 @@ Screenshots use made-up demo songs. / 截图中的歌曲均为虚构示例。
 
 ## English
 
-> **Status:** preview, for Windows 10 and 11.
+> **Status:** preview, for Windows 10 and 11, and for macOS 13 or later on Apple silicon Macs.
 
 ### Why Linger
 
 - **Your files stay untouched.** Linger reads your music and never writes to your music folders. Its library, playlists and settings live in its own data folder.
-- **Built for NAS collections.** Add local disks, mapped drives or network paths such as `\\NAS\music`. If a NAS goes offline, your songs and playlists are kept and come back when it does.
+- **Built for NAS collections.** Add local disks, mapped drives or network paths such as `\\NAS\music` on Windows or a mounted share under `/Volumes` on Mac. If a NAS goes offline, your songs and playlists are kept and come back when it does.
 - **Lyrics that actually scroll.** Linger looks for timed lyrics first, including word-by-word lyrics, and can upgrade plain text to a timed version of the same song.
 - **Messy file names are handled.** It reads both `Artist - Title` and `Title - Artist`, and you can swap them for any song in one click.
 - **No ads, no account, no tracking.** There is no analytics or telemetry. The only network requests are the lyric lookups and update checks described under [Privacy](#privacy).
-- **Feels like a real desktop app.** Media keys, the Windows media overlay, the system tray, in-app updates and picking up where you left off all work out of the box.
+- **Feels like a real desktop app.** Media keys, the Windows media overlay or Mac Control Center, the system tray or menu bar, and picking up where you left off all work out of the box. Windows also gets in-app updates.
 
 ### Features
 
@@ -89,16 +92,16 @@ Screenshots use made-up demo songs. / 截图中的歌曲均为虚构示例。
 - Short fades when pausing, resuming, skipping and seeking, so the sound never cuts abruptly.
 - Optional Volume balance keeps songs at a similar loudness without changing your files.
 - Reopens with your last song, position and queue, paused and ready.
-- Keeps playing in the system tray after you close the window.
-- Works with keyboard media keys and the Windows media overlay.
+- Keeps playing after you close the window, from the Windows system tray or the Mac menu bar.
+- Works with keyboard media keys, the Windows media overlay and Mac Control Center.
 
 **Look and feel**
 
-- Two themes, Classic and Fresh, each with light and dark modes that follow Windows.
-- English and Simplified Chinese, chosen during installation or in Settings.
-- Shortcuts: `L` lyrics, `Q` queue, `/` search, `Ctrl+A` select all, `Esc` close.
+- Two themes, Classic and Fresh, each with light and dark modes that follow your system.
+- English and Simplified Chinese. Choose during installation on Windows, or any time in Settings.
+- Shortcuts: `L` lyrics, `Q` queue, `/` search, `Ctrl+A` (`⌘A` on Mac) select all, `Esc` close.
 
-### Install
+### Install on Windows
 
 1. [Download Linger-Setup.exe](https://github.com/ewwgkki/linger/releases/latest/download/Linger-Setup.exe).
 2. Run it, then choose a language and an install folder. No administrator rights are needed.
@@ -107,6 +110,23 @@ Screenshots use made-up demo songs. / 截图中的歌曲均为虚构示例。
 WMA, APE and Opus support is included. The app is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
 Later updates install from **Settings > About**. Linger tells you when a new version is available and never installs it without your click.
+
+### Install on Mac
+
+For Apple silicon Macs (M1 or later) with macOS 13 or later. Intel Macs are not supported yet.
+
+1. [Download Linger-macOS-AppleSilicon.dmg](https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg).
+2. Open it and drag **Linger** into **Applications**.
+3. **Important:** the Mac app is not notarized by Apple yet, so macOS blocks it or says it is damaged. Open **Terminal** and run these two commands once. Enter your Mac password when asked:
+
+   ```bash
+   sudo xattr -dr com.apple.quarantine /Applications/Linger.app
+   open /Applications/Linger.app
+   ```
+
+4. To play music from a NAS, first connect to it in Finder (**Go > Connect to Server**), then add the folder under `/Volumes`. Allow access when macOS asks.
+
+WMA, APE and Opus support is included. In-app updates are not available on Mac yet: download the new `.dmg`, replace the app and run the two commands again. Your library and playlists are kept. Mac and Windows keep separate libraries and playlists.
 
 ### Privacy
 
@@ -118,16 +138,16 @@ Later updates install from **Settings > About**. Linger tells you when a new ver
 
 ## 中文
 
-> **状态：** 预览版，支持 Windows 10 和 11。
+> **状态：** 预览版，支持 Windows 10 和 11，以及 macOS 13 或更新版本的 Apple 芯片 Mac。
 
 ### 为什么选择 Linger
 
 - **绝不改动你的文件。** Linger 只读取音乐，从不写入音乐文件夹。曲库、歌单和设置都保存在它自己的数据目录。
-- **为 NAS 曲库而生。** 支持本地硬盘、映射盘和 `\\NAS\music` 这样的网络路径。NAS 暂时离线时，歌曲和歌单都会保留，恢复后继续使用。
+- **为 NAS 曲库而生。** 支持本地硬盘、映射盘和网络路径，例如 Windows 上的 `\\NAS\music`，或 Mac 上挂载在 `/Volumes` 下的共享文件夹。NAS 暂时离线时，歌曲和歌单都会保留，恢复后继续使用。
 - **歌词真的会滚动。** 优先查找带时间的歌词，包括逐字歌词。已有纯文本歌词时，还能自动换成同一首歌的滚动版本。
 - **文件名乱也不怕。** 自动识别“歌手 - 歌名”和“歌名 - 歌手”，个别歌曲也能一键对调。
 - **无广告、无账号、不追踪。** 没有任何统计或遥测。联网只用于查歌词和检查更新，详见[隐私](#隐私)。
-- **真正的桌面体验。** 媒体键、Windows 播放浮层、系统托盘、应用内更新、记住上次播放，开箱即用。
+- **真正的桌面体验。** 媒体键、Windows 播放浮层或 Mac 控制中心、系统托盘或菜单栏、记住上次播放，开箱即用。Windows 版还支持应用内更新。
 
 ### 功能
 
@@ -157,16 +177,16 @@ Later updates install from **Settings > About**. Linger tells you when a new ver
 - 暂停、继续、切歌和拖动进度时有短淡变，声音不再生硬中断。
 - 可选音量均衡，让不同歌曲音量更接近，不修改音乐文件。
 - 重新打开时回到上次的歌曲、进度和队列，并保持暂停。
-- 关闭窗口后可在系统托盘继续播放。
-- 支持键盘媒体键和 Windows 系统播放浮层。
+- 关闭窗口后继续播放，可从 Windows 系统托盘或 Mac 菜单栏控制。
+- 支持键盘媒体键、Windows 系统播放浮层和 Mac 控制中心。
 
 **外观与体验**
 
-- 经典和小清新两种主题，都有跟随 Windows 的浅色和深色模式。
-- 支持英文和简体中文，可在安装时或设置中选择。
-- 快捷键：`L` 歌词，`Q` 队列，`/` 搜索，`Ctrl+A` 全选，`Esc` 关闭。
+- 经典和小清新两种主题，都有跟随系统的浅色和深色模式。
+- 支持英文和简体中文。Windows 可在安装时选择，也可随时在设置中切换。
+- 快捷键：`L` 歌词，`Q` 队列，`/` 搜索，`Ctrl+A`（Mac 上为 `⌘A`）全选，`Esc` 关闭。
 
-### 安装
+### 在 Windows 上安装
 
 1. [下载 Linger-Setup.exe](https://github.com/ewwgkki/linger/releases/latest/download/Linger-Setup.exe)。
 2. 运行安装包，选择语言和安装位置，无需管理员权限。
@@ -175,6 +195,23 @@ Later updates install from **Settings > About**. Linger tells you when a new ver
 已内置 WMA、APE、Opus 播放支持。程序暂未签名，Windows 可能提示“已保护你的电脑”，点 **更多信息**，再点 **仍要运行**。
 
 之后可在 **设置 → 关于** 中更新。发现新版本时 Linger 会提示你，只有你点击后才会安装。
+
+### 在 Mac 上安装
+
+适用于 macOS 13 或更新版本的 Apple 芯片 Mac（M1 及以后）。暂不支持 Intel Mac。
+
+1. [下载 Linger-macOS-AppleSilicon.dmg](https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg)。
+2. 打开后把 **Linger** 拖进 **应用程序**。
+3. **重要：** Mac 版暂未经过 Apple 公证，macOS 会拦截或提示“已损坏”。请打开 **终端**，运行下面两行命令（只需一次），提示时输入 Mac 登录密码：
+
+   ```bash
+   sudo xattr -dr com.apple.quarantine /Applications/Linger.app
+   open /Applications/Linger.app
+   ```
+
+4. 播放 NAS 上的音乐：先在 Finder 中连接 NAS（**前往 → 连接服务器**），再添加 `/Volumes` 下的文件夹。系统询问时选择允许访问。
+
+已内置 WMA、APE、Opus 播放支持。Mac 版暂不支持应用内更新：下载新的 `.dmg`，替换应用后再运行一次上面两行命令即可，曲库和歌单会保留。Mac 版和 Windows 版的曲库、歌单各自独立。
 
 ### 隐私
 
@@ -200,8 +237,10 @@ cargo tauri dev      # run in development
 cargo tauri build    # build the release
 ```
 
+On a Mac, install the Xcode Command Line Tools (`xcode-select --install`) instead of steps 2 and 4. / 在 Mac 上，用 Xcode 命令行工具（`xcode-select --install`）代替第 2 和第 4 步。
+
 ## License / 许可证
 
 GPL-3.0-or-later. See [LICENSE](LICENSE). / 详见 [LICENSE](LICENSE)。
 
-The installer includes FFmpeg under the LGPL, see [third-party notices](THIRD-PARTY-NOTICES.md). / 安装包内含 FFmpeg（LGPL），详见[第三方声明](THIRD-PARTY-NOTICES.md)。
+The Windows installer and the Mac app include FFmpeg under the LGPL, see [third-party notices](THIRD-PARTY-NOTICES.md). / Windows 安装包和 Mac 应用内含 FFmpeg（LGPL），详见[第三方声明](THIRD-PARTY-NOTICES.md)。

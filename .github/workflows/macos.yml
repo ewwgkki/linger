@@ -2,7 +2,8 @@ name: macOS build
 
 on:
   push:
-    branches: [macos-port]
+    branches: [main, macos-port]
+    paths-ignore: ['**.md', 'assets/**']
   workflow_dispatch:
 
 permissions:
