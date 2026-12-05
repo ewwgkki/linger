@@ -62,7 +62,7 @@ Screenshots use made-up demo songs. / 截图中的歌曲均为虚构示例。
 - **Lyrics that actually scroll.** Linger looks for timed lyrics first, including word-by-word lyrics, and can upgrade plain text to a timed version of the same song.
 - **Messy file names are handled.** It reads both `Artist - Title` and `Title - Artist`, and you can swap them for any song in one click.
 - **No ads, no account, no tracking.** There is no analytics or telemetry. The only network requests are the lyric lookups and update checks described under [Privacy](#privacy).
-- **Feels like a real desktop app.** Media keys, the Windows media overlay or Mac Control Center, the system tray or menu bar, and picking up where you left off all work out of the box. Windows also gets in-app updates.
+- **Feels like a real desktop app.** Media keys, the Windows media overlay or Mac Control Center, the system tray or menu bar, in-app updates and picking up where you left off all work out of the box.
 
 ### Features
 
@@ -126,7 +126,7 @@ For Apple silicon Macs (M1 or later) with macOS 13 or later. Intel Macs are not 
 
 4. To play music from a NAS, first connect to it in Finder (**Go > Connect to Server**), then add the folder under `/Volumes`. Allow access when macOS asks.
 
-WMA, APE and Opus support is included. In-app updates are not available on Mac yet: download the new `.dmg`, replace the app and run the two commands again. Your library and playlists are kept. Mac and Windows keep separate libraries and playlists.
+WMA, APE and Opus support is included. Later updates install from **Settings > About**, and you don't need to run the commands again. Mac and Windows keep separate libraries and playlists.
 
 ### Privacy
 
@@ -147,7 +147,7 @@ WMA, APE and Opus support is included. In-app updates are not available on Mac y
 - **歌词真的会滚动。** 优先查找带时间的歌词，包括逐字歌词。已有纯文本歌词时，还能自动换成同一首歌的滚动版本。
 - **文件名乱也不怕。** 自动识别“歌手 - 歌名”和“歌名 - 歌手”，个别歌曲也能一键对调。
 - **无广告、无账号、不追踪。** 没有任何统计或遥测。联网只用于查歌词和检查更新，详见[隐私](#隐私)。
-- **真正的桌面体验。** 媒体键、Windows 播放浮层或 Mac 控制中心、系统托盘或菜单栏、记住上次播放，开箱即用。Windows 版还支持应用内更新。
+- **真正的桌面体验。** 媒体键、Windows 播放浮层或 Mac 控制中心、系统托盘或菜单栏、应用内更新、记住上次播放，开箱即用。
 
 ### 功能
 
@@ -211,7 +211,7 @@ WMA, APE and Opus support is included. In-app updates are not available on Mac y
 
 4. 播放 NAS 上的音乐：先在 Finder 中连接 NAS（**前往 → 连接服务器**），再添加 `/Volumes` 下的文件夹。系统询问时选择允许访问。
 
-已内置 WMA、APE、Opus 播放支持。Mac 版暂不支持应用内更新：下载新的 `.dmg`，替换应用后再运行一次上面两行命令即可，曲库和歌单会保留。Mac 版和 Windows 版的曲库、歌单各自独立。
+已内置 WMA、APE、Opus 播放支持。之后可在 **设置 → 关于** 中更新，不需要再运行上面的命令。Mac 版和 Windows 版的曲库、歌单各自独立。
 
 ### 隐私
 

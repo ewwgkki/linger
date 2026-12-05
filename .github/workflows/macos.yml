@@ -5,6 +5,11 @@ on:
     branches: [main, macos-port]
     paths-ignore: ['**.md', 'assets/**']
   workflow_dispatch:
+    inputs:
+      update_test:
+        description: Also build a 0.0.1 test copy that updates from mac-update-test.json on the given release tag
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -80,11 +85,31 @@ jobs:
           test -f "$home/Library/Application Support/Linger/linger.db"
           kill "$pid"
           wait "$pid" || true
+          # the updater package is the app from the dmg, with Linger.app as the top folder
+          mkdir -p out
+          COPYFILE_DISABLE=1 tar -czf out/Linger.app.tar.gz -C "$mnt" Linger.app
           hdiutil detach "$mnt"
+          check=$(mktemp -d)
+          tar -xzf out/Linger.app.tar.gz -C "$check"
+          test "$(ls "$check")" = Linger.app
+          codesign --verify --deep --strict "$check/Linger.app"
+          if tar -tzf out/Linger.app.tar.gz | grep -q '/\._'; then exit 1; fi
+          cp src-tauri/target/release/bundle/dmg/*.dmg out/
+
+      - name: Build the update test copy
+        if: ${{ inputs.update_test != '' }}
+        env:
+          TEST_TAG: ${{ inputs.update_test }}
+        run: |
+          case "$TEST_TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "bad tag $TEST_TAG"; exit 1;; esac
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TEST_TAG/mac-update-test.json"
+          cargo tauri build --bundles app --config src-tauri/tauri.dmg.conf.json \
+            --config "{\"version\":\"0.0.1\",\"plugins\":{\"updater\":{\"endpoints\":[\"$url\"]}}}"
+          COPYFILE_DISABLE=1 tar -czf out/Linger-update-test-0.0.1.app.tar.gz -C src-tauri/target/release/bundle/macos Linger.app
 
       - uses: actions/upload-artifact@v4
         with:
           name: Linger-macOS-AppleSilicon
-          path: src-tauri/target/release/bundle/dmg/*.dmg
+          path: out/*
           if-no-files-found: error
           retention-days: 14
