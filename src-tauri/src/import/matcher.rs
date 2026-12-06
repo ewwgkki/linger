@@ -16,8 +16,11 @@ fn half_width(c: char) -> char {
     }
 }
 
+/// Lowercase letters and digits only, Traditional Chinese folded to Simplified, so
+/// `花的姿態` and `花的姿态` compare equal. Only for comparing; nothing shown changes.
 fn norm(s: &str) -> String {
-    s.chars()
+    fast2s::convert(s)
+        .chars()
         .map(half_width)
         .flat_map(|c| c.to_lowercase())
         .filter(|c| c.is_alphanumeric())
@@ -147,6 +150,13 @@ impl<'a> Matcher<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn traditional_and_simplified_titles_match() {
+        assert_eq!(norm_title("花的姿態"), norm_title("花的姿态"));
+        assert_eq!(split_artists("張學友"), split_artists("张学友"));
+        assert_eq!(norm_title("Love Story"), "lovestory");
+    }
     use crate::import::Track;
 
     fn tr(title: &str, artist: &str, ms: Option<u64>) -> Track {

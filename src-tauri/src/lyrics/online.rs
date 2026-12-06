@@ -163,7 +163,7 @@ pub fn pick_best<'a>(cands: &'a [Candidate], q: &Query) -> Option<&'a Candidate>
 
 /// "ImagineDragons" and "Imagine Dragons" are the same name.
 fn same_compact(a: &str, b: &str) -> bool {
-    let key = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
+    let key = |s: &str| fast2s::convert(s).chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
     let (a, b) = (key(a), key(b));
     !a.is_empty() && a == b
 }
@@ -252,6 +252,13 @@ mod tests {
         assert!(pick_best(&cv, &q("晴天", "周杰伦", 269.0)).is_none());
         let en = [cand("Yesterday (Cover)", "The Beatles", 125.0, true, "1")];
         assert!(pick_best(&en, &q("Yesterday", "The Beatles", 125.0)).is_none());
+    }
+
+    #[test]
+    fn traditional_lyrics_match_simplified_songs() {
+        let c = [cand("花的姿態", "張學友", 240.0, true, "1")];
+        assert_eq!(pick_best(&c, &q("花的姿态", "张学友", 241.0)).unwrap().ext_id, "1");
+        assert_eq!(pick_relaxed(&c, &q("花的姿态", "", 241.0)).unwrap().ext_id, "1");
     }
 
     #[test]
