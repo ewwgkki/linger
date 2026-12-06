@@ -446,5 +446,24 @@
   "backup.invalid": "This isn't a valid Linger backup file.",
   "backup.newer": "This backup is from a newer version of Linger. Update Linger first.",
   "backup.readFailed": "Can't read the backup file.",
-  "backup.writeFailed": "Couldn't save the backup. Check that there's free disk space."
+  "backup.writeFailed": "Couldn't save the backup. Check that there's free disk space.",
+
+  "recap.title": "Listening recap",
+  "recap.kicker": "Stays on this computer",
+  "recap.local": "Counting since 0.9.3. A song counts once you've heard 30 seconds of it, or half of a shorter song.",
+  "recap.empty": "Nothing played yet. The more you listen, the better your recap gets.",
+  "recap.year": "{year}",
+  "recap.yearPlays": "plays",
+  "recap.yearTime": "listening time",
+  "recap.yearTop": "Most played this year:",
+  "recap.recent": "Last 30 days",
+  "recap.songs": "Songs",
+  "recap.artists": "Artists",
+  "recap.albums": "Albums",
+  "recap.plays": "{n} plays",
+  "recap.plays_one": "{n} play",
+  "recap.nothingRecent": "Nothing in the last 30 days.",
+  "recap.minutes": "{n} min",
+  "recap.hours": "{n} hr",
+  "recap.hoursMinutes": "{h} hr {m} min"
 }

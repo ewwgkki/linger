@@ -92,6 +92,10 @@ const MIGRATIONS: &[&str] = &[
        lufs REAL, peak REAL);",
     // v7: songs whose untimed lyrics were recently checked for a timed version
     "CREATE TABLE lyric_upgrades(song_id TEXT PRIMARY KEY, key TEXT NOT NULL, checked INTEGER NOT NULL);",
+    // v8: one row per counted play, with a snapshot so stats survive songs leaving the library
+    "CREATE TABLE plays(id INTEGER PRIMARY KEY, song_id TEXT NOT NULL, at INTEGER NOT NULL, secs REAL NOT NULL,
+       title TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL);
+     CREATE INDEX plays_at ON plays(at);",
 ];
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -112,6 +116,21 @@ pub struct PlItem { pub item_id: i64, pub song_id: String, pub snap: Snapshot, p
 pub struct FavRow { pub song_id: String, pub snap: Snapshot, pub added: i64 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AddOutcome { pub added: usize, pub duplicate: usize, pub unknown: usize }
+/// A song in the listening recap.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct RecapSong { pub id: String, pub title: String, pub artist: String, pub plays: usize }
+/// An artist or album in the listening recap (`artist` is empty for artists).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct RecapName { pub name: String, pub artist: String, pub plays: usize }
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Recap {
+    pub songs: Vec<RecapSong>,
+    pub artists: Vec<RecapName>,
+    pub albums: Vec<RecapName>,
+    pub year_plays: usize,
+    pub year_secs: f64,
+    pub year_top: Option<RecapSong>,
+}
 /// A whole playlist with its items in order, as kept in a backup.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SavedList { pub id: i64, pub name: String, pub created: i64, pub updated: i64, pub items: Vec<FavRow> }
@@ -747,6 +766,48 @@ impl Db {
         tx.commit()?;
         Ok((added, dup, removed))
     }
+    pub fn record_play(&self, song_id: &str, snap: &Snapshot, at: i64, secs: f64) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO plays(song_id, at, secs, title, artist, album) VALUES(?1,?2,?3,?4,?5,?6)",
+            params![song_id, at, secs, snap.title, snap.artist, snap.album])?;
+        Ok(())
+    }
+    /// Most played songs since `since` (the same title and artist count as one song).
+    fn recap_songs(&self, since: i64, limit: usize) -> Result<Vec<RecapSong>> {
+        let mut st = self.conn.prepare(
+            "SELECT max(song_id), title, artist, count(*) AS n FROM plays WHERE at>=?1
+             GROUP BY title, artist ORDER BY n DESC, title, artist LIMIT ?2")?;
+        let v = st.query_map(params![since, limit as i64], |r| Ok(RecapSong {
+            id: r.get(0)?, title: r.get(1)?, artist: r.get(2)?, plays: r.get::<_, i64>(3)? as usize }))?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(v)
+    }
+    /// The listening recap: top songs, artists and albums since `recent_since`, and the totals
+    /// and top song since `year_since`.
+    pub fn recap(&self, recent_since: i64, year_since: i64, limit: usize) -> Result<Recap> {
+        let names = |sql: &str| -> Result<Vec<RecapName>> {
+            let mut st = self.conn.prepare(sql)?;
+            let v = st.query_map(params![recent_since, limit as i64], |r| Ok(RecapName {
+                name: r.get(0)?, artist: r.get(1)?, plays: r.get::<_, i64>(2)? as usize }))?
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            Ok(v)
+        };
+        let artists = names("SELECT artist, '', count(*) AS n FROM plays WHERE at>=?1 AND artist<>''
+                             GROUP BY artist ORDER BY n DESC, artist LIMIT ?2")?;
+        let albums = names("SELECT album, artist, count(*) AS n FROM plays WHERE at>=?1 AND album<>''
+                            GROUP BY album, artist ORDER BY n DESC, album, artist LIMIT ?2")?;
+        let (year_plays, year_secs) = self.conn.query_row(
+            "SELECT count(*), COALESCE(sum(secs), 0) FROM plays WHERE at>=?1", [year_since],
+            |r| Ok((r.get::<_, i64>(0)? as usize, r.get::<_, f64>(1)?)))?;
+        Ok(Recap {
+            songs: self.recap_songs(recent_since, limit)?,
+            artists,
+            albums,
+            year_plays,
+            year_secs,
+            year_top: self.recap_songs(year_since, 1)?.into_iter().next(),
+        })
+    }
     /// Every playlist with its items, in sidebar order.
     pub fn saved_lists(&self) -> Result<Vec<SavedList>> {
         let mut out = Vec::new();
@@ -869,6 +930,32 @@ pub fn song_id(root_path: &str, rel: &str, start_ms: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn snap(t: &str, a: &str, b: &str) -> Snapshot {
+        Snapshot { title: t.into(), artist: a.into(), album: b.into(), duration: 200.0, size: 1 }
+    }
+
+    #[test]
+    fn recap_ranks_recent_plays_and_counts_the_year() {
+        let db = Db::open_in_memory().unwrap();
+        let play = |id: &str, sn: &Snapshot, at: i64| db.record_play(id, sn, at, 200.0).unwrap();
+        let (a, b, c) = (snap("晴天", "周杰伦", "叶惠美"), snap("Yesterday", "The Beatles", "Help!"), snap("Intro", "", ""));
+        for at in [500, 600, 700] { play("a", &a, at); }
+        for at in [550, 650] { play("b", &b, at); }
+        play("b", &b, 50); // before the recent window, still this year
+        play("c", &c, 800);
+        play("a", &a, 60); // this year, not recent
+        play("old", &a, 5); // before this year
+        let r = db.recap(100, 10, 10).unwrap();
+        assert_eq!(r.songs.iter().map(|s| (s.title.as_str(), s.plays)).collect::<Vec<_>>(), vec![("晴天", 3), ("Yesterday", 2), ("Intro", 1)]);
+        assert_eq!(r.artists.iter().map(|s| (s.name.as_str(), s.plays)).collect::<Vec<_>>(), vec![("周杰伦", 3), ("The Beatles", 2)]);
+        assert_eq!(r.albums[0], RecapName { name: "叶惠美".into(), artist: "周杰伦".into(), plays: 3 });
+        assert_eq!(r.albums.len(), 2);
+        assert_eq!((r.year_plays, r.year_secs), (8, 1600.0));
+        assert_eq!(r.year_top.unwrap().title, "晴天");
+        let empty = Db::open_in_memory().unwrap().recap(0, 0, 10).unwrap();
+        assert!(empty.songs.is_empty() && empty.year_top.is_none() && empty.year_plays == 0);
+    }
 
     #[test]
     fn fill_added_only_sets_missing_dates() {

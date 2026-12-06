@@ -415,5 +415,23 @@
   "backup.invalid": "这不是有效的 Linger 备份文件。",
   "backup.newer": "这个备份来自更新版本的 Linger，请先更新 Linger。",
   "backup.readFailed": "无法读取备份文件。",
-  "backup.writeFailed": "无法保存备份，请检查磁盘空间。"
+  "backup.writeFailed": "无法保存备份，请检查磁盘空间。",
+
+  "recap.title": "听歌回顾",
+  "recap.kicker": "只保存在这台电脑",
+  "recap.local": "从 0.9.3 开始记录。一首歌听满 30 秒（或听完一半）算一次。",
+  "recap.empty": "还没有听歌记录。听得越多，回顾越准。",
+  "recap.year": "{year} 年",
+  "recap.yearPlays": "次播放",
+  "recap.yearTime": "听歌时长",
+  "recap.yearTop": "今年最常听：",
+  "recap.recent": "最近 30 天",
+  "recap.songs": "歌曲",
+  "recap.artists": "歌手",
+  "recap.albums": "专辑",
+  "recap.plays": "{n} 次",
+  "recap.nothingRecent": "最近 30 天没有记录。",
+  "recap.minutes": "{n} 分钟",
+  "recap.hours": "{n} 小时",
+  "recap.hoursMinutes": "{h} 小时 {m} 分钟"
 }

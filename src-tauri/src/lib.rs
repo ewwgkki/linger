@@ -11,6 +11,7 @@ pub mod db;
 pub mod derive;
 pub mod ffmpeg;
 pub mod player;
+pub mod recap;
 pub mod resume;
 pub mod scan;
 pub mod state;
@@ -120,6 +121,7 @@ pub fn run() {
             backup::backup_now,
             backup::backup_restore,
             backup::backup_open_folder,
+            recap::recap_stats,
             commands::import::import_spotify,
             commands::lyrics::lyrics_get,
             commands::lyrics::lyrics_search,

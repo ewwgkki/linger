@@ -269,6 +269,17 @@ export function createMock() {
     get_playlists: () => lists.map(dto),
     // backups: a few fixed entries; restoring changes nothing in the preview
     backup_list: () => backups.map((b) => ({ ...b })),
+    recap_stats: () => {
+      if (qs.get('pl') === '0') return { songs: [], artists: [], albums: [], year_plays: 0, year_secs: 0, year_top: null };
+      const songs = lib.songs.filter((x) => x.av).slice(0, 10).map((x, k) => ({ id: x.id, title: x.t, artist: x.a, plays: 24 - k * 2 }));
+      const names = (key) => [...new Set(lib.songs.map((x) => x[key]).filter(Boolean))].slice(0, 10);
+      return {
+        songs,
+        artists: names('a').map((n, k) => ({ name: n, artist: '', plays: 40 - k * 3 })),
+        albums: names('b').map((n, k) => ({ name: n, artist: lib.songs.find((x) => x.b === n).a, plays: 30 - k * 2 })),
+        year_plays: 1284, year_secs: 1284 * 231, year_top: songs[0] || null,
+      };
+    },
     backup_now: () => {
       const b = { file: `Linger-backup-${now()}.json`, created: now(), reason: 'manual', playlists: lists.length, favorites: fav.length };
       backups.unshift(b);

@@ -97,6 +97,38 @@ pub fn load_settings(db: &Db) -> (bool, Repeat, u8) {
     (shuffle, repeat, volume)
 }
 
+/// Counts one play per playback once enough of the song was heard: 30 s, or half of a
+/// shorter song. Only steady progress counts, so seeking does not add or skip listening time.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PlayCounter {
+    listened: f64,
+    last: Option<f64>,
+    counted: bool,
+}
+
+impl PlayCounter {
+    /// Largest step between two position updates that still counts as listening.
+    const MAX_STEP: f64 = 1.5;
+    pub fn threshold(dur: f64) -> f64 {
+        if dur > 0.0 { 30.0_f64.min(dur / 2.0) } else { 30.0 }
+    }
+    /// True exactly once per playback, when the play should be recorded.
+    pub fn on_position(&mut self, pos: f64, dur: f64) -> bool {
+        if let Some(last) = self.last {
+            let step = pos - last;
+            if step > 0.0 && step <= Self::MAX_STEP {
+                self.listened += step;
+            }
+        }
+        self.last = Some(pos);
+        if !self.counted && self.listened >= Self::threshold(dur) {
+            self.counted = true;
+            return true;
+        }
+        false
+    }
+}
+
 /// What the system media overlay shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MediaStatus {
@@ -127,11 +159,12 @@ struct Inner {
     epoch: u64,
     /// reopened paused at this position; the song is loaded on the first play
     resume_at: Option<f64>,
+    counter: PlayCounter,
 }
 
 impl Inner {
     fn new(queue: Queue, volume: u8) -> Inner {
-        Inner { queue, id: None, playing: false, loaded: false, pos: 0.0, dur: 0.0, volume, failures: 0, gen: 0, epoch: 0, resume_at: None }
+        Inner { queue, id: None, playing: false, loaded: false, pos: 0.0, dur: 0.0, volume, failures: 0, gen: 0, epoch: 0, resume_at: None, counter: PlayCounter::default() }
     }
 }
 
@@ -313,6 +346,7 @@ fn save(state: &AppState, key: &str, value: &str) {
 /// Loads the queue's current song into the engine. Lock order: player inner → db.
 fn load_current(app: &AppHandle, state: &AppState, i: &mut Inner, autoplay: bool) {
     i.resume_at = None;
+    i.counter = PlayCounter::default();
     i.gen += 1;
     i.pos = 0.0;
     i.id = i.queue.current().map(str::to_string);
@@ -473,6 +507,18 @@ fn apply_event(i: &mut Inner, epoch: u64, ev: EngineEvent) -> Effect {
     }
 }
 
+/// Adds a play to the listening recap. Lock order: player inner → db.
+fn record_play(app: &AppHandle, state: &AppState, id: &str, dur: f64) {
+    let db = state.db();
+    let Ok(Some(song)) = db.song(id) else { return };
+    let snap = crate::db::Snapshot { title: song.title, artist: song.artist, album: song.album, duration: song.duration, size: song.size };
+    let at = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    match db.record_play(id, &snap, at, dur.max(0.0)) {
+        Ok(()) => { let _ = app.emit("recap://changed", ()); }
+        Err(e) => eprintln!("linger: cannot record a play: {e}"),
+    }
+}
+
 fn handle_event(app: &AppHandle, epoch: u64, ev: EngineEvent) {
     let state = app.state::<AppState>();
     let mut i = state.player.inner();
@@ -480,6 +526,12 @@ fn handle_event(app: &AppHandle, epoch: u64, ev: EngineEvent) {
         Effect::Ignore => return,
         Effect::Pos(pos) => {
             let _ = app.emit("player://pos", PosEvent { pos });
+            let dur = i.dur;
+            if i.counter.on_position(pos, dur) {
+                if let Some(id) = i.id.clone() {
+                    record_play(app, &state, &id, i.dur);
+                }
+            }
             return;
         }
         Effect::Load => {
@@ -706,6 +758,29 @@ mod tests {
 
     fn queue_of(ids: &[&str], pos: usize) -> QueueSnapshot {
         QueueSnapshot { up: vec![], extra: None, items: ids.iter().map(|s| s.to_string()).collect(), order: (0..ids.len()).collect(), pos }
+    }
+
+    #[test]
+    fn a_play_counts_once_after_thirty_seconds_or_half_the_song() {
+        let mut c = PlayCounter::default();
+        let mut hits = 0;
+        for k in 0..=200 { if c.on_position(k as f64 * 0.25, 300.0) { hits += 1; assert!((k as f64 * 0.25 - 30.0).abs() < 0.01); } }
+        assert_eq!(hits, 1);
+        let mut short = PlayCounter::default();
+        let at = (0..=100).map(|k| k as f64 * 0.25).find(|&p| short.on_position(p, 40.0));
+        assert_eq!(at, Some(20.0));
+        assert_eq!(PlayCounter::threshold(0.0), 30.0);
+    }
+
+    #[test]
+    fn seeking_neither_adds_nor_skips_listening_time() {
+        let mut c = PlayCounter::default();
+        for k in 0..=40 { assert!(!c.on_position(k as f64 * 0.25, 300.0)); } // 10 s
+        assert!(!c.on_position(200.0, 300.0)); // jumped ahead
+        for k in 1..=40 { assert!(!c.on_position(200.0 + k as f64 * 0.25, 300.0)); } // 10 s more
+        assert!(!c.on_position(5.0, 300.0)); // jumped back
+        let more = (1..=40).map(|k| 5.0 + k as f64 * 0.25).filter(|&p| c.on_position(p, 300.0)).count();
+        assert_eq!(more, 1);
     }
 
     #[test]

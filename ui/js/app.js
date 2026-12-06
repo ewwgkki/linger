@@ -5,6 +5,7 @@ import { esc, playable, icon } from './util.js';
 import { info } from './library.js';
 import { renderSongs, QUALITIES, qLabel, rootLabel, fullPath, rowHeight } from './views/songs.js';
 import { renderShelf } from './views/shelf.js';
+import { renderRecap, initRecap } from './views/recap.js';
 import { renderPlaylist, defaultPlSort } from './views/playlist.js';
 import { initPlayer, playList, markRows, libraryChanged, showSaved } from './player.js';
 import { initSettings, openSettings, openImport, startScan, toast } from './settings.js';
@@ -259,6 +260,10 @@ function render() {
     ctx.view = (state.tab === 'songs' ? renderSongs : renderPlaylist)($('view'), ctx);
     ctx.list = ctx.view.list;
     markRows();
+  } else if (state.tab === 'recap') {
+    renderRecap($('view'), ctx);
+    ctx.view = null;
+    ctx.list = [];
   } else {
     renderShelf($('view'), ctx, state.tab);
     ctx.view = null;
@@ -513,7 +518,7 @@ $('opensettings').onclick = () => ctx.openSettings();
 function fromHash() {
   const h = location.hash.slice(1), m = /^pl\/(\d+)$/.exec(h);
   if (m) return { tab: 'pl', pl: +m[1] };
-  return { tab: ['songs', 'artists', 'albums', 'fav'].includes(h) ? h : 'songs', pl: null };
+  return { tab: ['songs', 'artists', 'albums', 'fav', 'recap'].includes(h) ? h : 'songs', pl: null };
 }
 
 // ---------- boot ----------
@@ -540,6 +545,7 @@ async function boot() {
     $('view').innerHTML = `<div class="empty">${icon('disc')}<h2>${esc(t('error.loadTitle'))}</h2><p>${esc(String(e && e.message || e))}</p></div>`;
     return;
   }
+  initRecap(ctx);
   initQueue(ctx);
   initLyrics(ctx);
   initLyricsPanel(ctx);
