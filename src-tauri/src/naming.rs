@@ -113,6 +113,13 @@ fn parse(n: &NameInput) -> Option<Parsed> {
     Some(Parsed { folder: (n.root_id, dir.to_string()), left, right, tight, tag_artist: artist, claim })
 }
 
+/// "Wiz Khalifa&Charlie Puth": several names, at least one of more than one word. Single words
+/// joined by "&" ("Love & Hate") are as likely a title, so they do not count.
+fn looks_like_artists(s: &str) -> bool {
+    let parts: Vec<&str> = artist_parts(s).collect();
+    parts.len() >= 2 && parts.iter().any(|p| p.split_whitespace().count() >= 2)
+}
+
 fn known_artists(inputs: &[NameInput], parsed: &[Option<Parsed>]) -> HashMap<String, HashSet<usize>> {
     let mut seen: HashMap<String, HashSet<usize>> = HashMap::new();
     for (i, n) in inputs.iter().enumerate() {
@@ -180,14 +187,28 @@ pub fn resolve(inputs: &[NameInput]) -> Vec<Option<(String, String)>> {
             let (title_votes, artist_votes) = votes.get(&p.folder).copied().unwrap_or((0, 0));
             let order = decided[i].unwrap_or_else(|| {
                 let majority = if title_votes > artist_votes { Order::TitleFirst } else { Order::ArtistFirst };
+                let total = title_votes + artist_votes;
+                let share = title_votes.max(artist_votes) as f64 / total.max(1) as f64;
+                let folder_sure = total >= FOLDER_MIN_VOTES && share >= FOLDER_MIN_SHARE;
                 match p.claim {
                     // "A - B - C" has no clear pair, so it keeps the long-standing reading
                     None if p.right.contains(" - ") => Order::ArtistFirst,
-                    None => majority,
+                    None if folder_sure => majority,
+                    // no tags and a mixed folder: an artist known from other songs, then an artist list
+                    None => {
+                        let known = |side: &str| artist_parts(side).any(|x| others(x, i) > 0);
+                        match (known(&p.left), known(&p.right)) {
+                            (true, false) => Order::ArtistFirst,
+                            (false, true) => Order::TitleFirst,
+                            _ => match (looks_like_artists(&p.left), looks_like_artists(&p.right)) {
+                                (true, false) => Order::ArtistFirst,
+                                (false, true) => Order::TitleFirst,
+                                _ => majority,
+                            },
+                        }
+                    }
                     Some(claim) => {
-                        let total = title_votes + artist_votes;
-                        let share = title_votes.max(artist_votes) as f64 / total.max(1) as f64;
-                        if total >= FOLDER_MIN_VOTES && share >= FOLDER_MIN_SHARE { majority } else { claim }
+                        if folder_sure { majority } else { claim }
                     }
                 }
             });
@@ -242,6 +263,28 @@ mod tests {
         v.extend((0..6).map(|i| n(&format!("o/Singer{i} - Other{i}.mp3"), &format!("Other{i}"), &format!("Singer{i}"))));
         v.push(n("k/半夏 - 徐颢菲.mp3", "徐颢菲", "半夏－"));
         assert_eq!(resolve(&v).last().unwrap(), &pair("半夏", "徐颢菲"));
+    }
+
+    #[test]
+    fn untagged_songs_in_a_mixed_folder_use_other_clues() {
+        // half "title - artist", half "artist - title"
+        let mut v = vec![
+            n("New/Shutterbug - Glenna.mp3", "Shutterbug", "Glenna"),
+            n("New/Held - Lua da Vida.m4a", "Held", "Lua da Vida"),
+            n("New/Green Day - 21 Guns.mp3", "21 Guns", "Green Day"),
+            n("New/Oasis - Wonderwall.mp3", "Wonderwall", "Oasis"),
+            n("Other/Adele - Hello.mp3", "Hello", "Adele"),
+            n("Other/Glenna - Fly.mp3", "Fly", "Glenna"),
+            n("Other/Green Day - Basket Case.mp3", "Basket Case", "Green Day"),
+            n("Other/Oasis - Stop.mp3", "Stop", "Oasis"),
+        ];
+        v.push(n("New/See You Again - Wiz Khalifa&Charlie Puth.mp3", "", ""));
+        v.push(n("New/Rain - Adele.mp3", "", ""));
+        v.push(n("New/Love & Hate - Nobody Known.mp3", "", ""));
+        let r = resolve(&v);
+        assert_eq!(r[8], pair("See You Again", "Wiz Khalifa&Charlie Puth"), "an artist list");
+        assert_eq!(r[9], pair("Rain", "Adele"), "an artist from other songs");
+        assert_eq!(r[10].as_ref().map(|x| x.0.as_str()).is_some(), true, "still read either way");
     }
 
     #[test]
