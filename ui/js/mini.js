@@ -2,6 +2,7 @@
 import { t } from './i18n.js';
 import { api } from './api.js';
 import { setPlayerHeight } from './player.js';
+import { nowPlayingOpen, closeNowPlaying } from './nowplaying.js';
 
 const $ = (id) => document.getElementById(id);
 let on = false;
@@ -28,7 +29,11 @@ export async function setMini(next) {
   if (busy || next === on) return;
   busy = true;
   try {
-    if (next) savedScroll = scrollY;
+    if (next) {
+      // the mini player replaces the play page: back in the full window is the normal page
+      if (nowPlayingOpen()) closeNowPlaying();
+      savedScroll = scrollY;
+    }
     await api.invoke('window_mini', { on: next });
     on = next;
     paint();

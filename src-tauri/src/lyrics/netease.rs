@@ -1,5 +1,5 @@
 //! NetEase Cloud Music provider. Everything NetEase-specific lives in this file.
-use super::online::{http_get, http_post_form, pick_auto, Candidate, NetError, Provider, Query, Raw};
+use super::online::{first_with_lyrics, http_get, http_post_form, pick_auto_all, Candidate, NetError, Provider, Query, Raw};
 use serde_json::Value;
 
 const HEADERS: [(&str, &str); 2] = [("User-Agent", "Mozilla/5.0"), ("Referer", "https://music.163.com/")];
@@ -92,10 +92,8 @@ impl Provider for Netease {
     }
 
     fn best(&self, q: &Query) -> Result<Option<Raw>, NetError> {
-        match pick_auto(q, &|x| self.search(x))? {
-            Some(c) => self.fetch(&c.ext_id),
-            None => Ok(None),
-        }
+        let cands = pick_auto_all(q, &|x| self.search(x))?;
+        first_with_lyrics(&cands, &|id| self.fetch(id))
     }
 
     fn search(&self, q: &Query) -> Result<Vec<Candidate>, NetError> {

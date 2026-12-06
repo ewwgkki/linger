@@ -99,11 +99,17 @@ impl Provider for Lrclib {
             }
         }
         // no exact timed entry: search and match on title and length
-        match (super::online::pick_auto(q, &|x| self.search(x)), exact) {
-            (Ok(Some(c)), _) if c.synced => self.fetch(&c.ext_id),
+        let picked = super::online::pick_auto_all(q, &|x| self.search(x));
+        if let Ok(cands) = &picked {
+            if cands.first().is_some_and(|c| c.synced) {
+                if let Some(raw) = super::online::first_with_lyrics(cands, &|id| self.fetch(id))? {
+                    return Ok(Some(raw));
+                }
+            }
+        }
+        match (picked, exact) {
             (_, Some(raw)) => Ok(Some(raw)),
-            (Ok(Some(c)), None) => self.fetch(&c.ext_id),
-            (Ok(None), None) => Ok(None),
+            (Ok(cands), None) => super::online::first_with_lyrics(&cands, &|id| self.fetch(id)),
             (Err(e), None) => Err(e),
         }
     }

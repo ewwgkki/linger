@@ -105,6 +105,13 @@ export function openNowPlaying() {
   $('plcover').title = t('np.close');
   syncDisc();
   $('nplclose').focus({ preventScroll: true });
+  // the page locks the one behind it: if it did not come up, never leave that lock in place
+  requestAnimationFrame(() => {
+    if (isOpen && $('nowplaying').getBoundingClientRect().height < 100) {
+      console.error('nowplaying: the page did not show');
+      closeNowPlaying();
+    }
+  });
 }
 
 export function closeNowPlaying() {

@@ -193,25 +193,62 @@ pub fn pick_relaxed<'a>(cands: &'a [Candidate], q: &Query) -> Option<&'a Candida
 
 /// The automatic choice: exact match first, then title and length, then a title-only search.
 pub fn pick_auto(q: &Query, search: &dyn Fn(&Query) -> Result<Vec<Candidate>, NetError>) -> Result<Option<Candidate>, NetError> {
+    Ok(pick_auto_all(q, search)?.into_iter().next())
+}
+
+/// Versions tried before giving up: a source often lists one song several times, and the
+/// first may have no lyrics while the next does.
+pub const MAX_TRIES: usize = 3;
+
+/// The matching candidates, best first (at most `MAX_TRIES`): exact matches, then title and
+/// length, then a title-only search when nothing timed was found with the artist.
+pub fn pick_auto_all(q: &Query, search: &dyn Fn(&Query) -> Result<Vec<Candidate>, NetError>) -> Result<Vec<Candidate>, NetError> {
     if q.title.trim().is_empty() {
-        return Ok(None);
+        return Ok(Vec::new());
     }
-    let first = pick_from(&search(q)?, q);
-    if !has_artist(q) || first.as_ref().is_some_and(|c| c.synced) {
+    let first = ranked(&search(q)?, q);
+    if !has_artist(q) || first.first().is_some_and(|c| c.synced) {
         return Ok(first);
     }
     // nothing timed yet: a title-only search may find the timed version
     let title_only = Query { artist: String::new(), ..q.clone() };
     let second = match search(&title_only) {
-        Ok(cands) => pick_from(&cands, q),
-        Err(e) if first.is_none() => return Err(e),
-        Err(_) => None,
+        Ok(cands) => ranked(&cands, q),
+        Err(e) if first.is_empty() => return Err(e),
+        Err(_) => Vec::new(),
     };
-    Ok(match (first, second) {
-        (_, Some(s)) if s.synced => Some(s),
-        (Some(f), _) => Some(f),
-        (None, s) => s,
-    })
+    let timed_second = second.first().is_some_and(|c| c.synced);
+    let ordered = if timed_second { second.into_iter().chain(first) } else { first.into_iter().chain(second) };
+    let mut out: Vec<Candidate> = Vec::new();
+    for c in ordered {
+        if out.len() < MAX_TRIES && !out.iter().any(|o| o.ext_id == c.ext_id) {
+            out.push(c);
+        }
+    }
+    Ok(out)
+}
+
+/// Matching candidates in the order `pick_from` would choose them.
+fn ranked(cands: &[Candidate], q: &Query) -> Vec<Candidate> {
+    let mut out: Vec<Candidate> = Vec::new();
+    while out.len() < MAX_TRIES {
+        let rest: Vec<Candidate> = cands.iter().filter(|c| !out.iter().any(|o| o.ext_id == c.ext_id)).cloned().collect();
+        match pick_from(&rest, q) {
+            Some(c) => out.push(c),
+            None => break,
+        }
+    }
+    out
+}
+
+/// Lyrics of the first candidate that has any. A network error stops the search, so it is tried again later.
+pub fn first_with_lyrics(cands: &[Candidate], fetch: &dyn Fn(&str) -> Result<Option<Raw>, NetError>) -> Result<Option<Raw>, NetError> {
+    for c in cands {
+        if let Some(raw) = fetch(&c.ext_id)? {
+            return Ok(Some(raw));
+        }
+    }
+    Ok(None)
 }
 
 /// A timed match if there is one, otherwise any match.
@@ -252,6 +289,27 @@ mod tests {
         assert!(pick_best(&cv, &q("晴天", "周杰伦", 269.0)).is_none());
         let en = [cand("Yesterday (Cover)", "The Beatles", 125.0, true, "1")];
         assert!(pick_best(&en, &q("Yesterday", "The Beatles", 125.0)).is_none());
+    }
+
+    #[test]
+    fn the_next_matching_version_is_tried_when_the_first_has_no_lyrics() {
+        let cands = [
+            cand("Held in Someone’s View", "Lua da Vida", 177.8, true, "1"),
+            cand("Another Song", "Lua da Vida", 177.8, true, "x"),
+            cand("Held in Someone's View", "Lua da Vida", 177.8, true, "2"),
+            cand("Held in Someone's View", "Vintage Quiet Time", 267.8, true, "y"),
+        ];
+        let q = q("Held in Someone’s View", "Lua da Vida", 177.9);
+        let found = |_: &Query| Ok(cands.to_vec());
+        let ids: Vec<String> = pick_auto_all(&q, &found).unwrap().into_iter().map(|c| c.ext_id).collect();
+        assert_eq!(ids, vec!["1", "2"], "matches only, best first");
+        let raw = |id: &str| Raw { source: "t".into(), ext_id: id.into(), lrc: Some("[00:01.00]hi".into()), ..Default::default() };
+        let only_second = |id: &str| Ok(if id == "2" { Some(raw(id)) } else { None });
+        assert_eq!(first_with_lyrics(&pick_auto_all(&q, &found).unwrap(), &only_second).unwrap().unwrap().ext_id, "2");
+        let none = |_: &str| Ok(None);
+        assert_eq!(first_with_lyrics(&pick_auto_all(&q, &found).unwrap(), &none), Ok(None));
+        let down = |_: &str| Err(NetError);
+        assert_eq!(first_with_lyrics(&pick_auto_all(&q, &found).unwrap(), &down), Err(NetError));
     }
 
     #[test]
