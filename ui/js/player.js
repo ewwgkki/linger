@@ -275,7 +275,9 @@ export function initPlayer(c) {
     e.preventDefault();
     toggle();
   });
-  window.addEventListener('resize', () => { if (!$('player').hidden) setPlayerHeight(); });
+  // the bar's own size, not the window's: leaving the mini player resizes the window before the
+  // page drops the mini layout, and the panels above the bar would keep the full-window height
+  new ResizeObserver(() => setPlayerHeight()).observe($('player'));
 
   api.listen('player://state', applyState);
   api.listen('player://pos', ({ pos }) => {
