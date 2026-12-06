@@ -24,7 +24,7 @@ pub enum EngineEvent {
 }
 
 enum Cmd {
-    Load { path: PathBuf, start_ms: u64, end_ms: Option<u64>, autoplay: bool, gain: f32, epoch: u64 },
+    Load { path: PathBuf, start_ms: u64, end_ms: Option<u64>, autoplay: bool, gain: f32, blend: Option<Duration>, epoch: u64 },
     Play,
     Pause,
     Seek(f64, u64),
@@ -62,10 +62,11 @@ impl Engine {
         }
         Engine { tx, epoch }
     }
-    /// Returns the new epoch; events for this track carry it.
-    pub fn load(&self, path: PathBuf, start_ms: u64, end_ms: Option<u64>, autoplay: bool, gain: f32) -> u64 {
+    /// Returns the new epoch; events for this track carry it. With `blend` the song playing now
+    /// fades out over that time while this one fades in (crossfade); otherwise the usual short fade.
+    pub fn load(&self, path: PathBuf, start_ms: u64, end_ms: Option<u64>, autoplay: bool, gain: f32, blend: Option<Duration>) -> u64 {
         let epoch = self.bump();
-        self.send(Cmd::Load { path, start_ms, end_ms, autoplay, gain, epoch });
+        self.send(Cmd::Load { path, start_ms, end_ms, autoplay, gain, blend, epoch });
         epoch
     }
     pub fn play(&self) {
@@ -179,18 +180,24 @@ struct Shared {
 /// Moves a level toward its target by a fixed step per sample.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Ramp {
-    value: f32,
-    step: f32,
+    value: f64,
+    step: f64,
 }
 
 impl Ramp {
     fn new(value: f32, rate: u32, channels: u16) -> Ramp {
-        let samples = (rate as f32 * channels.max(1) as f32 * FADE.as_secs_f32()).max(1.0);
-        Ramp { value, step: 1.0 / samples }
+        Ramp { value: value as f64, step: Ramp::step_for(rate, channels, FADE.as_millis() as u32) }
+    }
+    /// The step that goes from 0 to 1 in `ms` milliseconds.
+    /// f64, so a fade of several seconds (millions of steps) ends on time.
+    fn step_for(rate: u32, channels: u16, ms: u32) -> f64 {
+        let samples = (rate as f64 * channels.max(1) as f64 * ms as f64 / 1000.0).max(1.0);
+        1.0 / samples
     }
     fn next(&mut self, target: f32) -> f32 {
+        let target = target as f64;
         self.value = if self.value < target { (self.value + self.step).min(target) } else { (self.value - self.step).max(target) };
-        self.value
+        self.value as f32
     }
 }
 
@@ -198,11 +205,23 @@ impl Ramp {
 struct Controls {
     level: AtomicU32,
     gain: AtomicU32,
+    /// how long a level change takes, in milliseconds
+    fade_ms: AtomicU32,
 }
 
 impl Controls {
     fn new(level: f32, gain: f32) -> Arc<Controls> {
-        Arc::new(Controls { level: AtomicU32::new(level.to_bits()), gain: AtomicU32::new(gain.to_bits()) })
+        Arc::new(Controls {
+            level: AtomicU32::new(level.to_bits()),
+            gain: AtomicU32::new(gain.to_bits()),
+            fade_ms: AtomicU32::new(FADE.as_millis() as u32),
+        })
+    }
+    fn set_fade(&self, d: Duration) {
+        self.fade_ms.store(d.as_millis().clamp(1, u32::MAX as u128) as u32, Ordering::Relaxed);
+    }
+    fn fade_ms(&self) -> u32 {
+        self.fade_ms.load(Ordering::Relaxed)
     }
     fn fade_to(&self, level: f32) {
         self.level.store(level.to_bits(), Ordering::Relaxed);
@@ -221,6 +240,8 @@ impl Controls {
 struct StreamSource {
     controls: Arc<Controls>,
     level: Ramp,
+    /// the fade length `level` was set up for
+    fade_ms: u32,
     gain: Ramp,
     rx: Receiver<Msg>,
     cur: Vec<f32>,
@@ -262,6 +283,11 @@ impl Iterator for StreamSource {
                 self.played += 1;
                 if self.played.is_multiple_of(2048) {
                     self.shared.played.store(self.played, Ordering::Relaxed);
+                }
+                let fade_ms = self.controls.fade_ms();
+                if fade_ms != self.fade_ms {
+                    self.fade_ms = fade_ms;
+                    self.level.step = Ramp::step_for(self.rate, self.channels, fade_ms);
                 }
                 let level = self.level.next(self.controls.level());
                 let gain = self.gain.next(self.controls.gain());
@@ -336,9 +362,9 @@ impl Track {
             self.offset
         }
     }
-    fn restart(&mut self, secs: f64, fading: &mut Vec<(Sink, Instant)>) {
+    fn restart(&mut self, secs: f64, fading: &mut Vec<Fading>) {
         // the old source fades out; when its sink drops, the decode thread exits
-        if retire(self.sink.take(), &self.controls, fading) {
+        if retire(self.sink.take(), &self.controls, fading, FADE) {
             self.fade_in = true;
         }
         self.pause_at = None;
@@ -351,15 +377,33 @@ impl Track {
     }
 }
 
-/// Lets a replaced sink fade out. Returns whether it was audible.
-fn retire(sink: Option<Sink>, controls: &Controls, fading: &mut Vec<(Sink, Instant)>) -> bool {
+/// A replaced sink playing out its fade; dropped (with its decoder) once silent.
+struct Fading {
+    sink: Sink,
+    controls: Arc<Controls>,
+    until: Instant,
+}
+
+/// Lets a replaced sink fade out over `over`. Returns whether it was audible.
+fn retire(sink: Option<Sink>, controls: &Arc<Controls>, fading: &mut Vec<Fading>, over: Duration) -> bool {
     let Some(sink) = sink else { return false };
     if sink.is_paused() {
         return false;
     }
+    controls.set_fade(over);
     controls.fade_to(0.0);
-    fading.push((sink, Instant::now() + FADE + TICK));
+    fading.push(Fading { sink, controls: controls.clone(), until: Instant::now() + over + TICK });
     true
+}
+
+/// Pause, seek, skip or stop during a crossfade: the old song goes quiet with the short fade.
+fn hurry(fading: &mut [Fading]) {
+    let soon = Instant::now() + FADE + TICK;
+    for f in fading {
+        f.controls.set_fade(FADE);
+        f.controls.fade_to(0.0);
+        f.until = f.until.min(soon);
+    }
 }
 
 fn open_output() -> Option<(OutputStream, OutputStreamHandle)> {
@@ -382,15 +426,17 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
     let mut volume: f32 = 1.0;
     let mut track: Option<Track> = None;
     let mut last_pos = Instant::now();
-    let mut fading: Vec<(Sink, Instant)> = Vec::new();
+    let mut fading: Vec<Fading> = Vec::new();
 
     loop {
         let received = rx.recv_timeout(TICK);
         let now = Instant::now();
-        fading.retain(|(_, until)| *until > now);
+        fading.retain(|f| f.until > now);
         match received {
-            Ok(Cmd::Load { path, start_ms, end_ms, autoplay, gain, epoch: ep }) => {
-                let replaced = track.take().is_some_and(|mut old| retire(old.sink.take(), &old.controls, &mut fading));
+            Ok(Cmd::Load { path, start_ms, end_ms, autoplay, gain, blend, epoch: ep }) => {
+                hurry(&mut fading);
+                let over = blend.unwrap_or(FADE);
+                let replaced = track.take().is_some_and(|mut old| retire(old.sink.take(), &old.controls, &mut fading, over));
                 if output.is_none() {
                     output = open_output(); // a device may have been plugged in since
                 }
@@ -415,12 +461,16 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
                     pause_at: None,
                 };
                 t.restart(0.0, &mut fading);
+                if blend.is_some() {
+                    t.controls.set_fade(over);
+                }
                 track = Some(t);
             }
             Ok(Cmd::Play) => {
                 if let Some(t) = track.as_mut() {
                     t.playing = true;
                     t.pause_at = None;
+                    t.controls.set_fade(FADE);
                     t.controls.fade_to(1.0);
                     match &t.sink {
                         Some(s) => s.play(),
@@ -430,8 +480,10 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
                 }
             }
             Ok(Cmd::Pause) => {
+                hurry(&mut fading);
                 if let Some(t) = track.as_mut() {
                     t.playing = false;
+                    t.controls.set_fade(FADE);
                     t.controls.fade_to(0.0);
                     if t.sink.as_ref().is_some_and(|s| !s.is_paused()) {
                         t.pause_at = Some(Instant::now() + FADE);
@@ -439,6 +491,7 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
                 }
             }
             Ok(Cmd::Seek(secs, ep)) => {
+                hurry(&mut fading);
                 if let Some(t) = track.as_mut() {
                     t.epoch = ep;
                     t.restart(if secs.is_finite() { secs.max(0.0) } else { 0.0 }, &mut fading);
@@ -449,6 +502,9 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
                 if let Some(s) = track.as_ref().and_then(|t| t.sink.as_ref()) {
                     s.set_volume(volume * volume);
                 }
+                for f in &fading {
+                    f.sink.set_volume(volume * volume);
+                }
             }
             Ok(Cmd::Gain(g)) => {
                 if let Some(t) = track.as_mut() {
@@ -457,8 +513,9 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
                 }
             }
             Ok(Cmd::Stop) => {
+                hurry(&mut fading);
                 if let Some(mut old) = track.take() {
-                    retire(old.sink.take(), &old.controls, &mut fading);
+                    retire(old.sink.take(), &old.controls, &mut fading, FADE);
                 }
             }
             Err(RecvTimeoutError::Timeout) => {}
@@ -512,8 +569,9 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
             t.fade_in = false;
             sink.append(StreamSource {
                 controls: t.controls.clone(),
-                level: Ramp::new(start_level, rate, channels),
-                gain: Ramp { value: t.gain, ..Ramp::new(t.gain, rate, channels) },
+                level: Ramp { value: start_level as f64, step: Ramp::step_for(rate, channels, t.controls.fade_ms()) },
+                fade_ms: t.controls.fade_ms(),
+                gain: Ramp::new(t.gain, rate, channels),
                 rx: data,
                 cur: Vec::new(),
                 idx: 0,
@@ -574,12 +632,36 @@ mod fade_tests {
     }
 
     #[test]
+    fn a_crossfade_takes_its_full_length() {
+        let mut r = Ramp { value: 1.0, step: Ramp::step_for(44_100, 2, 6_000) };
+        let samples = 44_100 * 2 * 6;
+        for _ in 0..samples - 100 {
+            r.next(0.0);
+        }
+        assert!(r.value > 0.0, "not silent before 6 s");
+        for _ in 0..200 {
+            r.next(0.0);
+        }
+        assert_eq!(r.value, 0.0);
+    }
+
+    #[test]
+    fn a_longer_fade_set_while_playing_slows_the_ramp() {
+        let mut src = source(vec![1.0; 4_000], 1.0, 1.0);
+        src.controls.set_fade(Duration::from_secs(6));
+        src.controls.fade_to(0.0);
+        let out: Vec<f32> = src.by_ref().take(4_000).collect();
+        let expected_drop = 4_000.0 * Ramp::step_for(44_100, 2, 6_000);
+        assert!((1.0 - out[3_999] as f64 - expected_drop).abs() < 1e-3, "{}", out[3_999]);
+    }
+
+    #[test]
     fn a_fade_never_jumps() {
         let mut r = Ramp::new(0.0, 44_100, 2);
-        let mut last = r.value;
+        let mut last = r.value as f32;
         for _ in 0..2_000 {
             let v = r.next(1.0);
-            assert!(v >= last && v - last <= r.step + f32::EPSILON);
+            assert!(v >= last && ((v - last) as f64) <= r.step + 1e-6);
             last = v;
         }
     }
@@ -591,6 +673,7 @@ mod fade_tests {
         StreamSource {
             controls: Controls::new(level, gain),
             level: Ramp::new(level, 44_100, 2),
+            fade_ms: FADE.as_millis() as u32,
             gain: Ramp::new(gain, 44_100, 2),
             rx,
             cur: Vec::new(),

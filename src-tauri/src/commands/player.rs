@@ -129,6 +129,33 @@ impl PlayCounter {
     }
 }
 
+/// Crossfade lengths offered in Settings (seconds); 0 is off.
+pub const CROSSFADE_CHOICES: [u8; 7] = [0, 2, 4, 6, 8, 10, 12];
+const CROSSFADE_KEY: &str = "crossfade";
+
+fn folder_of(rel: &str) -> &str {
+    rel.rsplit_once('/').map_or("", |(dir, _)| dir)
+}
+
+/// Songs of one album played in a row (same album name, same folder) keep their own transitions.
+fn same_album(a: &SongRow, b: &SongRow) -> bool {
+    !a.album.trim().is_empty() && a.album == b.album && a.root_id == b.root_id && folder_of(&a.rel) == folder_of(&b.rel)
+}
+
+/// Whether to start blending into `next` now. Never under repeat-one, at the end of the
+/// queue, for songs shorter than twice the crossfade, or between songs of one album.
+pub fn should_crossfade(secs: u8, playing: bool, repeat_one: bool, pos: f64, dur: f64, cur: &SongRow, next: Option<&SongRow>) -> bool {
+    let len = secs as f64;
+    let Some(next) = next else { return false };
+    secs > 0 && playing && !repeat_one && dur >= 2.0 * len && dur - pos <= len && !same_album(cur, next)
+}
+
+/// The quick part of the check, without the database: true once the song is in its last seconds.
+fn near_end(secs: u8, playing: bool, repeat_one: bool, pos: f64, dur: f64) -> bool {
+    let len = secs as f64;
+    secs > 0 && playing && !repeat_one && dur >= 2.0 * len && dur - pos <= len
+}
+
 /// What the system media overlay shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MediaStatus {
@@ -160,11 +187,15 @@ struct Inner {
     /// reopened paused at this position; the song is loaded on the first play
     resume_at: Option<f64>,
     counter: PlayCounter,
+    /// crossfade length in seconds (0 = off)
+    crossfade: u8,
+    /// the crossfade check for this song is done (it blended, or it must not)
+    blend_checked: bool,
 }
 
 impl Inner {
     fn new(queue: Queue, volume: u8) -> Inner {
-        Inner { queue, id: None, playing: false, loaded: false, pos: 0.0, dur: 0.0, volume, failures: 0, gen: 0, epoch: 0, resume_at: None, counter: PlayCounter::default() }
+        Inner { queue, id: None, playing: false, loaded: false, pos: 0.0, dur: 0.0, volume, failures: 0, gen: 0, epoch: 0, resume_at: None, counter: PlayCounter::default(), crossfade: 0, blend_checked: false }
     }
 }
 
@@ -175,9 +206,12 @@ impl Player {
         let mut queue = Queue::new(seed);
         queue.set_shuffle(shuffle);
         queue.set_repeat(repeat);
+        let mut inner = Inner::new(queue, volume);
+        inner.crossfade = db.setting(CROSSFADE_KEY).ok().flatten().and_then(|v| v.parse::<u8>().ok())
+            .filter(|v| CROSSFADE_CHOICES.contains(v)).unwrap_or(0);
         Player {
             engine: OnceLock::new(),
-            inner: Mutex::new(Inner::new(queue, volume)),
+            inner: Mutex::new(inner),
         }
     }
     pub fn media_status(&self) -> MediaStatus {
@@ -345,8 +379,14 @@ fn save(state: &AppState, key: &str, value: &str) {
 
 /// Loads the queue's current song into the engine. Lock order: player inner → db.
 fn load_current(app: &AppHandle, state: &AppState, i: &mut Inner, autoplay: bool) {
+    load_blended(app, state, i, autoplay, None);
+}
+
+/// `load_current`, blending out of the song playing now over `blend` (crossfade).
+fn load_blended(app: &AppHandle, state: &AppState, i: &mut Inner, autoplay: bool, blend: Option<Duration>) {
     i.resume_at = None;
     i.counter = PlayCounter::default();
+    i.blend_checked = false;
     i.gen += 1;
     i.pos = 0.0;
     i.id = i.queue.current().map(str::to_string);
@@ -372,7 +412,7 @@ fn load_current(app: &AppHandle, state: &AppState, i: &mut Inner, autoplay: bool
     i.playing = autoplay;
     i.loaded = true;
     let gain = crate::loudness::song_gain(app, &song, &i.queue.around());
-    state.player.retarget(i, |e| e.load(path, song.start_ms, song.end_ms, autoplay, gain));
+    state.player.retarget(i, |e| e.load(path, song.start_ms, song.end_ms, autoplay, gain, blend));
 }
 
 /// Starts the unloaded current song, from the remembered position if there is one.
@@ -519,6 +559,29 @@ fn record_play(app: &AppHandle, state: &AppState, id: &str, dur: f64) {
     }
 }
 
+/// Starts the crossfade into the next song when it is due. Returns whether it started.
+fn blend_into_next(app: &AppHandle, state: &AppState, i: &mut Inner, pos: f64) -> bool {
+    let repeat_one = i.queue.repeat() == Repeat::One;
+    if i.blend_checked || !near_end(i.crossfade, i.playing, repeat_one, pos, i.dur) {
+        return false;
+    }
+    i.blend_checked = true;
+    let (Some(cur_id), Some(next_id)) = (i.id.clone(), i.queue.peek_next_auto()) else { return false };
+    let (cur, next) = {
+        let db = state.db();
+        (db.song(&cur_id).ok().flatten(), db.song(&next_id).ok().flatten())
+    };
+    let Some(cur) = cur else { return false };
+    if !should_crossfade(i.crossfade, i.playing, repeat_one, pos, i.dur, &cur, next.as_ref()) {
+        return false;
+    }
+    i.failures = 0;
+    i.queue.next(true);
+    load_blended(app, state, i, true, Some(Duration::from_secs(i.crossfade as u64)));
+    emit_queue(app);
+    true
+}
+
 fn handle_event(app: &AppHandle, epoch: u64, ev: EngineEvent) {
     let state = app.state::<AppState>();
     let mut i = state.player.inner();
@@ -532,7 +595,9 @@ fn handle_event(app: &AppHandle, epoch: u64, ev: EngineEvent) {
                     record_play(app, &state, &id, i.dur);
                 }
             }
-            return;
+            if !blend_into_next(app, &state, &mut i, pos) {
+                return;
+            }
         }
         Effect::Load => {
             load_current(app, &state, &mut i, true);
@@ -545,6 +610,21 @@ fn handle_event(app: &AppHandle, epoch: u64, ev: EngineEvent) {
         }
     }
     emit_state(app, &i);
+}
+
+/// The crossfade length in seconds (0 = off).
+#[tauri::command]
+pub fn player_crossfade(state: State<'_, AppState>) -> u8 {
+    state.player.inner().crossfade
+}
+
+#[tauri::command]
+pub fn player_set_crossfade(secs: u8, state: State<'_, AppState>) -> Result<(), String> {
+    if !CROSSFADE_CHOICES.contains(&secs) {
+        return Err(format!("crossfade {secs}"));
+    }
+    state.player.inner().crossfade = secs;
+    state.db().set_setting(CROSSFADE_KEY, &secs.to_string()).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -915,6 +995,27 @@ mod tests {
         let mut i = inner_with(1, 4);
         assert_eq!(apply_event(&mut i, 4, EngineEvent::NoOutput), Effect::NoOutput);
         assert!(!i.playing && !i.loaded);
+    }
+
+    #[test]
+    fn crossfade_only_between_songs_of_different_albums_near_the_end() {
+        let song = |root: i64, rel: &str, album: &str| SongRow { album: album.into(), ..test_song(root, rel) };
+        let cur = song(1, "A/1.flac", "Blue");
+        let other = song(1, "B/1.flac", "Red");
+        let next = Some(&other);
+        assert!(should_crossfade(6, true, false, 195.0, 200.0, &cur, next));
+        assert!(!should_crossfade(6, true, false, 190.0, 200.0, &cur, next), "too early");
+        assert!(!should_crossfade(0, true, false, 195.0, 200.0, &cur, next), "off");
+        assert!(!should_crossfade(6, false, false, 195.0, 200.0, &cur, next), "paused");
+        assert!(!should_crossfade(6, true, true, 195.0, 200.0, &cur, next), "repeat one");
+        assert!(!should_crossfade(6, true, false, 195.0, 200.0, &cur, None), "last song");
+        assert!(!should_crossfade(6, true, false, 8.0, 11.0, &cur, next), "shorter than twice the crossfade");
+        let same = song(1, "A/2.flac", "Blue");
+        assert!(!should_crossfade(6, true, false, 195.0, 200.0, &cur, Some(&same)), "same album");
+        let elsewhere = song(1, "C/2.flac", "Blue");
+        assert!(should_crossfade(6, true, false, 195.0, 200.0, &cur, Some(&elsewhere)), "same name, other folder");
+        let untitled = (song(1, "A/1.flac", ""), song(1, "A/2.flac", ""));
+        assert!(should_crossfade(6, true, false, 195.0, 200.0, &untitled.0, Some(&untitled.1)), "no album name");
     }
 
     fn test_song(root_id: i64, rel: &str) -> SongRow {

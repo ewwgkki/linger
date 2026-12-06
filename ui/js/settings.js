@@ -52,8 +52,18 @@ export function openSettings(tab) {
   ffmpegInfo();
   $('lyneteasesw').checked = ly.netease;
   refreshSound();
+  api.invoke('player_crossfade').then((n) => { crossfade = n || 0; paintCrossfade(); })
+    .catch((e) => console.error('player_crossfade', e));
   api.invoke('window_settings').then((s) => { $('closesel').value = s.close_to_tray ? 'tray' : 'quit'; })
     .catch((e) => console.error('window_settings', e));
+}
+
+/** Crossfade lengths in seconds, as the backend accepts them; 0 is off. */
+export const CROSSFADE = [0, 2, 4, 6, 8, 10, 12];
+let crossfade = 0;
+export const crossfadeLabel = (secs) => (secs ? t('settings.crossfadeSecs', { n: secs }) : t('settings.crossfadeOff'));
+function paintCrossfade() {
+  $('xfadesel').innerHTML = CROSSFADE.map((n) => `<option value="${n}"${n === crossfade ? ' selected' : ''}>${esc(crossfadeLabel(n))}</option>`).join('');
 }
 
 const sound = { normalize: false, running: false, done: 0, total: 0 };
@@ -156,6 +166,7 @@ function paintSkins() {
 function languageChanged() {
   paintLanguages();
   paintSound();
+  paintCrossfade();
   paintSkins();
   renderRoots();
   scanInfo();
@@ -492,6 +503,17 @@ export function initSettings(c, { loadLibrary }) {
     });
   };
   api.listen('loudness://progress', (p) => { Object.assign(sound, p); paintSound(); });
+  paintCrossfade();
+  $('xfadesel').onchange = (e) => {
+    const next = +e.target.value, was = crossfade;
+    crossfade = next;
+    api.invoke('player_set_crossfade', { secs: next }).catch((err) => {
+      console.error('player_set_crossfade', err);
+      crossfade = was;
+      paintCrossfade();
+      toast(t('settings.closeToTrayError'), { icon: 'x', autoHide: 6000 });
+    });
+  };
   $('closesel').onchange = (e) => {
     const on = e.target.value === 'tray';
     api.invoke('window_set_close_to_tray', { enabled: on }).catch((err) => {

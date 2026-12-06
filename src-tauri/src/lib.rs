@@ -89,6 +89,8 @@ pub fn run() {
             commands::library::remove_root,
             commands::library::start_scan,
             commands::library::swap_title_artist,
+            commands::player::player_crossfade,
+            commands::player::player_set_crossfade,
             commands::player::player_play_list,
             commands::player::player_toggle,
             commands::player::player_next,

@@ -436,5 +436,10 @@
   "recap.hoursMinutes": "{h} 小时 {m} 分钟",
 
   "mini.open": "迷你播放器",
-  "mini.close": "恢复完整窗口"
+  "mini.close": "恢复完整窗口",
+
+  "settings.crossfade": "交叉淡化",
+  "settings.crossfadeHint": "一首歌结束时与下一首重叠过渡。同一张专辑的连续歌曲不淡化。",
+  "settings.crossfadeOff": "关闭",
+  "settings.crossfadeSecs": "{n} 秒"
 }

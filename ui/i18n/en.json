@@ -468,5 +468,11 @@
   "recap.hoursMinutes": "{h} hr {m} min",
 
   "mini.open": "Mini player",
-  "mini.close": "Back to the full window"
+  "mini.close": "Back to the full window",
+
+  "settings.crossfade": "Crossfade",
+  "settings.crossfadeHint": "Blends the end of one song into the next. Songs from the same album play without it.",
+  "settings.crossfadeOff": "Off",
+  "settings.crossfadeSecs": "{n} seconds",
+  "settings.crossfadeSecs_one": "{n} second"
 }

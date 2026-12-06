@@ -218,6 +218,7 @@ export function createMock() {
   };
   const dto = (l) => ({ id: l.id, name: l.name, count: l.items.length, dur: l.items.reduce((a, x) => a + x.s, 0) });
   const changed = (id, favorites) => emit('playlists://changed', { id, favorites });
+  let xfade = 0;
   const backups = qs.get('pl') === '0' ? [] : [0, 1, 3].map((d) => ({
     file: `Linger-backup-demo-${d}.json`, created: now() - d * 86400 - 3600, reason: d === 0 ? 'restore' : 'auto', playlists: 3, favorites: 14,
   }));
@@ -291,6 +292,8 @@ export function createMock() {
     },
     backup_open_folder: () => null,
     window_mini: () => null,
+    player_crossfade: () => xfade,
+    player_set_crossfade: ({ secs }) => { xfade = secs; return null; },
     get_playlist: ({ id }) => findList(id).items.map((x) => ({ ...x })),
     get_favorites: () => fav.map((x) => ({ ...x })),
     get_saved: () => [...new Set([...fav, ...lists.flatMap((l) => l.items)].map((x) => x.id))],
@@ -464,6 +467,12 @@ function shot(what, commands) {
     window.addEventListener('resize', (e) => e.stopImmediatePropagation(), true);
     document.querySelector('#playall').click();
     setTimeout(() => document.getElementById('minibtn').click(), 300);
+    return;
+  }
+  if (what === 'general') {
+    window.addEventListener('resize', (e) => e.stopImmediatePropagation(), true);
+    document.querySelector('#opensettings').click();
+    document.getElementById('settab-general').click();
     return;
   }
   if (what === 'backups') {

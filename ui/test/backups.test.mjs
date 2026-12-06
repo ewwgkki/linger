@@ -46,3 +46,9 @@ test('every backup error the backend sends has words', () => {
     assert.ok(k in en, `en ${k}`);
   }
 });
+
+test('crossfade choices read as seconds, with Off for zero', async () => {
+  const { crossfadeLabel, CROSSFADE } = await import('../js/settings.js');
+  setMessages('zh-CN', zh);
+  assert.deepEqual(CROSSFADE.map(crossfadeLabel), ['关闭', '2 秒', '4 秒', '6 秒', '8 秒', '10 秒', '12 秒']);
+});

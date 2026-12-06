@@ -58,6 +58,7 @@ pub struct QueueSnapshot {
     pub pos: usize,
 }
 
+#[derive(Clone)]
 pub struct Queue {
     /// user queue, played before the rest of the source
     up: Vec<String>,
@@ -173,6 +174,11 @@ impl Queue {
         }
         self.extra = None;
         self.current()
+    }
+
+    /// The song `next(true)` would move to, without moving.
+    pub fn peek_next_auto(&self) -> Option<String> {
+        self.clone().next(true).map(str::to_string)
     }
 
     /// Previous song, or the current one again when already at the first.
@@ -370,6 +376,23 @@ mod tests {
 
     fn snap(items_: &[&str], order: &[usize], pos: usize) -> QueueSnapshot {
         QueueSnapshot { up: vec![], extra: None, items: items_.iter().map(|s| s.to_string()).collect(), order: order.to_vec(), pos }
+    }
+
+    #[test]
+    fn peeking_shows_the_next_song_without_moving() {
+        let mut q = Queue::new(7);
+        q.play_list(items(5), 0, true);
+        q.add_next(vec!["x".into()]);
+        for _ in 0..7 {
+            let before = q.snapshot();
+            let peek = q.peek_next_auto();
+            assert_eq!(q.snapshot(), before);
+            assert_eq!(peek.as_deref(), q.next(true));
+        }
+        let mut last = Queue::new(1);
+        last.play_list(items(2), 0, false);
+        last.next(true);
+        assert_eq!(last.peek_next_auto(), None, "end of the queue");
     }
 
     #[test]
