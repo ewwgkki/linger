@@ -47,7 +47,10 @@ export function clearSource() { source = null; }
 
 const songById = (id) => (id && ctx.lib.songs.find((s) => s.id === id)) || null;
 
-function setPlayerHeight() {
+/** How much room the bar takes at the bottom. Not measured in the mini player, where the bar
+ *  fills the window: that height is wrong for the full window and would hide the panels above it. */
+export function setPlayerHeight() {
+  if (document.body.classList.contains('mini')) return;
   const p = $('player');
   document.documentElement.style.setProperty('--player-h', p.hidden ? '0px' : p.offsetHeight + 'px');
 }
@@ -278,6 +281,7 @@ export function initPlayer(c) {
   // the bar's own size, not the window's: leaving the mini player resizes the window before the
   // page drops the mini layout, and the panels above the bar would keep the full-window height
   new ResizeObserver(() => setPlayerHeight()).observe($('player'));
+  window.addEventListener('resize', () => setPlayerHeight());
 
   api.listen('player://state', applyState);
   api.listen('player://pos', ({ pos }) => {
