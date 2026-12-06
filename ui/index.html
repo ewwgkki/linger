@@ -232,6 +232,7 @@
         <div class="progress" id="scanprog" hidden><i></i></div>
         <p class="set-sub" id="scanmsg" aria-live="polite"></p>
         <details class="help" id="skipbox" hidden><summary id="skipsum"></summary><ul class="skips" id="skips"></ul></details>
+        <div class="set-row" id="renameundorow" hidden><div><span data-i18n="rename.undoTitle"></span><p class="set-sub" id="renameundoinfo"></p></div><button class="btn" type="button" id="renameundo" data-i18n="rename.undo"></button></div>
         <div class="set-row"><span data-i18n="import.title"></span><button class="btn" type="button" id="importopen" data-i18n="settings.importOpen"></button></div>
         <div class="set-row"><div><span data-i18n="backup.title"></span><p class="set-sub" data-i18n="backup.hint"></p></div><button class="btn" type="button" id="backupnow" data-i18n="backup.now"></button></div>
         <p class="set-sub" id="backupmsg" aria-live="polite"></p>
@@ -285,6 +286,17 @@
     <div class="dlg-body">
       <p class="dlg-text" id="confirmtext"></p>
       <div class="dlg-acts"><button class="btn" type="button" id="confirmcancel" data-i18n="dlg.cancel"></button><button class="btn" type="button" id="confirmok"></button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="renamedlg">
+  <div class="dlg">
+    <div class="dlg-head"><h2 data-i18n="rename.title"></h2><button class="icon-btn" type="button" id="renamex" data-i18n-aria-label="common.close"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body">
+      <p class="dlg-text"><span id="renamesum"></span> <span data-i18n="rename.hint"></span></p>
+      <div class="rn-list" id="renamelist"></div>
+      <div class="dlg-acts"><button class="btn" type="button" id="renamecancel" data-i18n="dlg.cancel"></button><button class="btn primary" type="button" id="renameok"></button></div>
     </div>
   </div>
 </dialog>

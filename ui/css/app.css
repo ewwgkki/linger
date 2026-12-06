@@ -468,6 +468,15 @@ dialog.small{width:min(420px,calc(100vw - 24px))}
 
 /* Spotify import report */
 .imp-lists{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;max-height:260px;overflow:auto}
+.rn-list{max-height:min(52vh,460px);overflow-y:auto;border:1px solid var(--line);border-radius:12px}
+.rn-row{display:flex;gap:12px;align-items:flex-start;padding:9px 14px;border-top:1px solid var(--line);cursor:pointer}
+.rn-row:first-child{border-top:0}
+.rn-row input{margin-top:3px;flex:none}
+.rn-row.off{cursor:default;opacity:.6}
+.rn-names{display:flex;flex-direction:column;min-width:0;gap:2px}
+.rn-old{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.rn-new{font-weight:600;overflow-wrap:anywhere}
+.rn-row.off .rn-new{font-weight:400;font-size:12.5px;color:var(--muted)}
 .imp-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line)}
 .imp-row:first-child{border-top:0}
 .imp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font:inherit;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer}

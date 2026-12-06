@@ -1,4 +1,5 @@
 // Song context menu, and the song actions it shares with the selection bar.
+import { openRename } from './rename.js';
 import { t } from './i18n.js';
 import { api } from './api.js';
 import { esc, icon, playable } from './util.js';
@@ -123,7 +124,7 @@ export function openSongMenu(x, y, ids, ctx, { itemIds } = {}) {
   const items = [];
   if (live.length) {
     items.push(['play', 'play', 'menu.play', !canPlay], ['next', 'next', 'menu.playNext', !canPlay], ['queue', 'list', 'menu.addQueue', !canPlay],
-      ['save', 'heart', 'menu.saveTo', false]);
+      ['save', 'heart', 'menu.saveTo', false], ['rename', 'edit', 'menu.renameFiles', false]);
     if (one) {
       items.push(['full', 'expand', 'np.fullLyrics', !playable(one, ctx.caps)], ['swap', 'edit', 'menu.swapNames', !!one.missing], ['-'], ['info', 'info', 'menu.details', false]);
       if (one.a) items.push(['artist', 'mic', 'menu.viewArtist', false]);
@@ -143,6 +144,7 @@ export function openSongMenu(x, y, ids, ctx, { itemIds } = {}) {
       if (playerState().id !== one.id) playFrom(one.id, ctx); // the current song keeps playing where it is
     } else if (act === 'next' || act === 'queue') queueIds(list, act === 'next', ctx);
     else if (act === 'save') saveSongs(live.map((s) => s.id), { x: r.left, y: r.top }, ctx);
+    else if (act === 'rename') openRename({ ids: live.map((s) => s.id) });
     else if (act === 'swap') {
       api.invoke('swap_title_artist', { songIds: [one.id] })
         .then((n) => (n ? ctx.reloadLibrary().then(() => done(t('menu.swapped'))) : done(t('menu.swapNone'))))
@@ -178,7 +180,9 @@ export function openQueueMenu(x, y, id, ctx, { onJump, onRemove } = {}) {
 /** Right-click menu of a folder in the sidebar (`root` null = all folders). */
 export function openFolderMenu(x, y, root, run) {
   closeMenus();
-  showMenu(x, y, [['rescan', 'refresh', root == null ? 'menu.refreshAll' : 'menu.refreshFolder']], () => run(root));
+  const items = [['rescan', 'refresh', root == null ? 'menu.refreshAll' : 'menu.refreshFolder']];
+  if (root != null) items.push(['rename', 'edit', 'menu.renameFolder']);
+  showMenu(x, y, items, (act) => run(act, root));
 }
 
 function showMenu(x, y, items, run) {

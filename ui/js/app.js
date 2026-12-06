@@ -7,6 +7,7 @@ import { renderSongs, QUALITIES, qLabel, rootLabel, fullPath, rowHeight } from '
 import { renderShelf } from './views/shelf.js';
 import { renderRecap, initRecap } from './views/recap.js';
 import { initMini } from './mini.js';
+import { initRename, openRename } from './rename.js';
 import { renderPlaylist, defaultPlSort } from './views/playlist.js';
 import { initPlayer, playList, markRows, libraryChanged, showSaved } from './player.js';
 import { initSettings, openSettings, openImport, startScan, toast } from './settings.js';
@@ -234,7 +235,7 @@ $('rootnav').addEventListener('contextmenu', (e) => {
   e.preventDefault();
   const r = b.getBoundingClientRect();
   const x = e.clientX || r.left + 12, y = e.clientY || r.bottom;
-  openFolderMenu(x, y, b.dataset.root === '' ? null : +b.dataset.root, (root) => startScan(true, root));
+  openFolderMenu(x, y, b.dataset.root === '' ? null : +b.dataset.root, (act, root) => (act === 'rename' ? openRename({ root }) : startScan(true, root)));
 });
 // The webview's own menu and reload shortcuts would reload the whole interface and lose the page.
 document.addEventListener('contextmenu', (e) => {
@@ -555,6 +556,7 @@ async function boot() {
   initNowPlaying(ctx);
   await initPlayer(ctx);
   initMini(onLanguage);
+  initRename(ctx, { toast });
   // first start: nothing to show until a folder is added
   if (!ctx.lib.roots.length) ctx.openSettings();
 }

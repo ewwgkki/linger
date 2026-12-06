@@ -13,6 +13,7 @@ pub mod derive;
 pub mod ffmpeg;
 pub mod player;
 pub mod recap;
+pub mod rename;
 pub mod resume;
 pub mod scan;
 pub mod state;
@@ -129,6 +130,10 @@ pub fn run() {
             backup::backup_open_folder,
             recap::recap_stats,
             mini::window_mini,
+            rename::rename_preview,
+            rename::rename_apply,
+            rename::rename_last,
+            rename::rename_undo,
             commands::import::import_spotify,
             commands::lyrics::lyrics_get,
             commands::lyrics::lyrics_search,

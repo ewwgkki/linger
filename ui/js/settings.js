@@ -7,6 +7,7 @@ import { esc, icon, applyOnline } from './util.js';
 import { missingText, summaryKey } from './importview.js';
 import { ly, setNetease } from './lyrics.js';
 import { initBackups, refreshBackups, backupsLanguageChanged } from './backups.js';
+import { refreshUndo } from './rename.js';
 
 const $ = (id) => document.getElementById(id);
 /** With no scan event for this long, the scan thread is presumed dead and the UI is reset. */
@@ -91,7 +92,7 @@ function setTab(name) {
   rootMenu = null;
   renderRoots();
   showImportSheet(false);
-  if (name === 'library') refreshBackups();
+  if (name === 'library') { refreshBackups(); refreshUndo(); }
   document.querySelector('.set-main').scrollTop = 0;
 }
 

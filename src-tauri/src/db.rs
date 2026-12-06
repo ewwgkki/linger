@@ -116,6 +116,21 @@ pub struct PlItem { pub item_id: i64, pub song_id: String, pub snap: Snapshot, p
 pub struct FavRow { pub song_id: String, pub snap: Snapshot, pub added: i64 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AddOutcome { pub added: usize, pub duplicate: usize, pub unknown: usize }
+/// A song as the file-name tidy-up sees it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RenameSource {
+    pub song_id: String,
+    pub title: String,
+    pub artist: String,
+    pub root_id: i64,
+    pub root_path: String,
+    pub rel: String,
+    /// the file holds more than one song, or is part of a CUE sheet
+    pub shared: bool,
+    /// the file has a usable title tag
+    pub tagged: bool,
+}
+
 /// A song in the listening recap.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct RecapSong { pub id: String, pub title: String, pub artist: String, pub plays: usize }
@@ -393,6 +408,82 @@ impl Db {
         move_lyric_rows(&tx, old_id, &new_id)?;
         tx.commit()?;
         Ok(true)
+    }
+    /// Songs for the file-name tidy-up: the given ids, or every song of root `root`.
+    pub fn rename_sources(&self, ids: Option<&[String]>, root: Option<i64>) -> Result<Vec<RenameSource>> {
+        let sql = "SELECT s.id, s.title, s.artist, f.root_id, r.path, f.rel,
+                    f.cue_sig IS NOT NULL OR (SELECT count(*) FROM songs x WHERE x.file_id=f.id) > 1,
+                    COALESCE(f.tag_title, '') <> ''
+                   FROM songs s JOIN files f ON f.id=s.file_id JOIN roots r ON r.id=f.root_id";
+        let map = |r: &rusqlite::Row| Ok(RenameSource {
+            song_id: r.get(0)?, title: r.get(1)?, artist: r.get(2)?, root_id: r.get(3)?, root_path: r.get(4)?,
+            rel: r.get(5)?, shared: r.get(6)?, tagged: r.get(7)?,
+        });
+        let mut out = Vec::new();
+        if let Some(root) = root {
+            let mut st = self.conn.prepare(&format!("{sql} WHERE f.root_id=?1 ORDER BY f.rel, s.start_ms"))?;
+            for row in st.query_map([root], map)? { out.push(row?); }
+        }
+        if let Some(ids) = ids {
+            let mut st = self.conn.prepare(&format!("{sql} WHERE s.id=?1"))?;
+            for id in ids {
+                if let Some(row) = st.query_row([id], map).optional()? { out.push(row); }
+            }
+        }
+        Ok(out)
+    }
+    /// Whether the library has a file at `rel` in root `root_id` (letter case ignored, as on Windows).
+    pub fn file_taken(&self, root_id: i64, rel: &str) -> Result<bool> {
+        Ok(self.conn.query_row("SELECT count(*) FROM files WHERE root_id=?1 AND lower(rel)=lower(?2)",
+            params![root_id, rel], |r| r.get::<_, i64>(0))? > 0)
+    }
+    /// Follows a file the user renamed through Linger: its song keeps its id-linked data
+    /// (playlists, favorites, lyrics, swaps, loudness) and its title and artist, since the file
+    /// itself did not change. `pin` fixes the shown names of an untagged song, whose names would
+    /// otherwise be read again from the new file name. Returns (old id, new id).
+    pub fn follow_rename(&mut self, root_id: i64, root_path: &str, old_rel: &str, new_rel: &str, pin: Option<(&str, &str)>) -> Result<Option<(String, String)>> {
+        let tx = self.conn.transaction()?;
+        let file: Option<i64> = tx.query_row(
+            "SELECT id FROM files WHERE root_id=?1 AND rel=?2 AND cue_sig IS NULL", params![root_id, old_rel], |r| r.get(0))
+            .optional()?;
+        let Some(file_id) = file else { return Ok(None) };
+        let songs: Vec<(String, i64)> = {
+            let mut st = tx.prepare("SELECT id, start_ms FROM songs WHERE file_id=?1")?;
+            let v = st.query_map([file_id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<std::result::Result<Vec<_>, _>>()?;
+            v
+        };
+        let [(old_id, 0)] = songs.as_slice() else { return Ok(None) };
+        let new_id = song_id(root_path, new_rel, 0);
+        tx.execute("UPDATE files SET rel=?2 WHERE id=?1", params![file_id, new_rel])?;
+        tx.execute("UPDATE songs SET id=?2 WHERE id=?1", [old_id, &new_id])?;
+        for sql in [
+            "UPDATE OR IGNORE playlist_items SET song_id=?2 WHERE song_id=?1",
+            "UPDATE OR IGNORE favorites SET song_id=?2 WHERE song_id=?1",
+            "UPDATE OR IGNORE name_overrides SET song_id=?2 WHERE song_id=?1",
+            "UPDATE OR IGNORE loudness SET song_id=?2 WHERE song_id=?1",
+            "UPDATE plays SET song_id=?2 WHERE song_id=?1",
+        ] {
+            tx.execute(sql, [old_id, &new_id])?;
+        }
+        for t in ["playlist_items", "favorites", "name_overrides", "loudness"] {
+            tx.execute(&format!("DELETE FROM {t} WHERE song_id=?1"), [old_id])?;
+        }
+        move_lyric_rows(&tx, old_id, &new_id)?;
+        if let Some((title, artist)) = pin {
+            // a swap from the menu then flips them, as for any other song
+            tx.execute(
+                "INSERT OR IGNORE INTO name_overrides(song_id,title,artist,orig_title,orig_artist) VALUES(?1,?2,?3,?3,?2)",
+                params![new_id, title, artist])?;
+        }
+        let old = old_id.clone();
+        tx.commit()?;
+        Ok(Some((old, new_id)))
+    }
+    /// Removes the name pin `follow_rename` added (undo).
+    pub fn unpin_name(&self, song_id: &str, title: &str, artist: &str) -> Result<()> {
+        self.conn.execute("DELETE FROM name_overrides WHERE song_id=?1 AND title=?2 AND artist=?3 AND orig_title=?3 AND orig_artist=?2",
+            params![song_id, title, artist])?;
+        Ok(())
     }
     /// Applies the file-name order and hand-made swaps to the library. Returns the songs changed.
     pub fn apply_names(&mut self) -> Result<usize> {

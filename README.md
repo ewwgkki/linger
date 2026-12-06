@@ -49,7 +49,7 @@ Screenshots use made-up demo songs.
 
 ## Why Linger
 
-- **Your files stay untouched.** Linger reads your music and never writes to your music folders. Its library, playlists and settings live in its own data folder.
+- **Your files stay untouched.** Linger never changes your music on its own. Its library, playlists and settings live in its own data folder. The one exception is a file-name tidy-up you start yourself: it shows every change first, renames only after you confirm, and can be undone.
 - **Built for NAS collections.** Add local disks, mapped drives or network paths such as `\\NAS\music` on Windows or a mounted share under `/Volumes` on Mac. If a NAS goes offline, your songs and playlists are kept and come back when it does.
 - **Lyrics that actually scroll.** Linger looks for timed lyrics first, including word-by-word lyrics, and can upgrade plain text to a timed version of the same song.
 - **Messy file names are handled.** It reads both `Artist - Title` and `Title - Artist`, and you can swap them for any song in one click.
@@ -64,6 +64,7 @@ Screenshots use made-up demo songs.
 - Splits CUE sheets into individual tracks.
 - Browse by song, artist, album, folder and quality, with instant search.
 - Reads tags and file names, and detects which naming style each folder uses.
+- Tidy file names to "Title - Artist" from the right-click menu: preview every change, confirm, and undo the last batch from **Settings > Library**. Playlists, likes and lyrics follow the new names.
 
 **Playlists**
 
