@@ -45,6 +45,7 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6M5.5 6l1 13.2A2 2 0 0 0 8.5 21h7a2 2 0 0 0 2-1.8L18.5 6M10 10.5v6M14 10.5v6"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></symbol>
+  <symbol id="i-mini" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="11" y="12" width="7" height="5" rx="1"/></symbol>
   <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 5h16M7 10h10M4 15h16M8 20h8"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M13 20h8"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7.5 18.5 3 20l1.5-4.5z"/></symbol>
 </svg>
@@ -121,6 +122,7 @@
       <div class="seek"><span id="tcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" data-i18n-aria-label="player.seek"><span id="tdur">0:00</span></div>
     </div>
     <div class="pl-right">
+      <button class="tbtn" id="minibtn" type="button" aria-pressed="false" data-i18n-title="mini.open" data-i18n-aria-label="mini.open"><svg class="i"><use href="#i-mini"/></svg></button>
       <button class="tbtn" id="lyricsbtn" type="button" aria-pressed="false" aria-controls="lyrics" data-i18n-title="lyrics.open" data-i18n-aria-label="lyrics.title"><svg class="i"><use href="#i-lyrics"/></svg></button>
       <button class="tbtn" id="npbtn" type="button" aria-pressed="false" aria-controls="nowplaying" data-i18n-title="np.fullLyrics" data-i18n-aria-label="np.fullLyrics"><svg class="i"><use href="#i-expand"/></svg></button>
       <button class="tbtn" id="queuebtn" type="button" aria-pressed="false" aria-controls="queue" data-i18n-title="queue.open" data-i18n-aria-label="queue.title"><svg class="i"><use href="#i-list"/></svg></button>

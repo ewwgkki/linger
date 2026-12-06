@@ -6,6 +6,7 @@ import { info } from './library.js';
 import { renderSongs, QUALITIES, qLabel, rootLabel, fullPath, rowHeight } from './views/songs.js';
 import { renderShelf } from './views/shelf.js';
 import { renderRecap, initRecap } from './views/recap.js';
+import { initMini } from './mini.js';
 import { renderPlaylist, defaultPlSort } from './views/playlist.js';
 import { initPlayer, playList, markRows, libraryChanged, showSaved } from './player.js';
 import { initSettings, openSettings, openImport, startScan, toast } from './settings.js';
@@ -551,6 +552,7 @@ async function boot() {
   initLyricsPanel(ctx);
   initNowPlaying(ctx);
   await initPlayer(ctx);
+  initMini(onLanguage);
   // first start: nothing to show until a folder is added
   if (!ctx.lib.roots.length) ctx.openSettings();
 }

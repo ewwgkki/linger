@@ -293,6 +293,18 @@ details.help .hint{margin-top:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* Desktop additions */
+/* Mini player: only the player bar, in a small always-on-top window */
+body.mini>:not(#player){display:none!important}
+body.mini #player{display:block!important;position:fixed;inset:0;border-top:0}
+body.mini .pl-in{height:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-content:center;padding:8px 12px;gap:4px 6px}
+body.mini .pl-left{grid-column:1;grid-row:1}
+body.mini .pl-mid,body.mini .pl-right{display:contents}
+body.mini .transport{grid-column:2;grid-row:1;gap:2px}
+body.mini .seek{grid-column:1/-1;grid-row:2}
+body.mini .pl-right>:not(#minibtn),body.mini .tbtn.minor,body.mini #plsave,body.mini .perr{display:none!important}
+body.mini #minibtn{grid-column:3;grid-row:1;color:var(--accent)}
+body.mini #prev{display:grid!important}
+body.mini .pl-cover,body.mini #plnow{pointer-events:none}
 .songs .song{height:var(--row-h)}
 .vpad{flex:none}
 .song.off{cursor:default}

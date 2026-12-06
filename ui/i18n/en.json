@@ -465,5 +465,8 @@
   "recap.nothingRecent": "Nothing in the last 30 days.",
   "recap.minutes": "{n} min",
   "recap.hours": "{n} hr",
-  "recap.hoursMinutes": "{h} hr {m} min"
+  "recap.hoursMinutes": "{h} hr {m} min",
+
+  "mini.open": "Mini player",
+  "mini.close": "Back to the full window"
 }

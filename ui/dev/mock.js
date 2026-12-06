@@ -290,6 +290,7 @@ export function createMock() {
       return { playlists: lists.length, favorites: fav.length, relinked: 0, missing: 1 };
     },
     backup_open_folder: () => null,
+    window_mini: () => null,
     get_playlist: ({ id }) => findList(id).items.map((x) => ({ ...x })),
     get_favorites: () => fav.map((x) => ({ ...x })),
     get_saved: () => [...new Set([...fav, ...lists.flatMap((l) => l.items)].map((x) => x.id))],
@@ -457,6 +458,12 @@ function shot(what, commands) {
     if (qs.has('pos')) commands.player_seek({ secs: +qs.get('pos') });
     if (qs.get('paused') === '1') commands.player_toggle();
     setTimeout(() => document.getElementById(what.startsWith('np-') ? 'plcover' : 'lyricsbtn').click(), 150);
+    return;
+  }
+  if (what === 'mini') {
+    window.addEventListener('resize', (e) => e.stopImmediatePropagation(), true);
+    document.querySelector('#playall').click();
+    setTimeout(() => document.getElementById('minibtn').click(), 300);
     return;
   }
   if (what === 'backups') {

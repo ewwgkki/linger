@@ -3,6 +3,7 @@ pub mod import;
 pub mod loudness;
 pub mod lyrics;
 pub mod media;
+pub mod mini;
 pub mod naming;
 pub mod commands;
 pub mod cover;
@@ -122,6 +123,7 @@ pub fn run() {
             backup::backup_restore,
             backup::backup_open_folder,
             recap::recap_stats,
+            mini::window_mini,
             commands::import::import_spotify,
             commands::lyrics::lyrics_get,
             commands::lyrics::lyrics_search,

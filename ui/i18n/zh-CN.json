@@ -433,5 +433,8 @@
   "recap.nothingRecent": "最近 30 天没有记录。",
   "recap.minutes": "{n} 分钟",
   "recap.hours": "{n} 小时",
-  "recap.hoursMinutes": "{h} 小时 {m} 分钟"
+  "recap.hoursMinutes": "{h} 小时 {m} 分钟",
+
+  "mini.open": "迷你播放器",
+  "mini.close": "恢复完整窗口"
 }
