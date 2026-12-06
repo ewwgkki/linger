@@ -51,6 +51,9 @@ pub fn run() {
         })
         .setup(|app| {
             let data_dir = app.path().data_dir()?.join("Linger");
+            // debug builds can run on a copy of the data, next to a real Linger
+            #[cfg(debug_assertions)]
+            let data_dir = std::env::var_os("LINGER_DATA_DIR").map_or(data_dir, std::path::PathBuf::from);
             std::fs::create_dir_all(&data_dir)?;
             let db = db::Db::open(&data_dir.join("linger.db"))?;
             // thumbnails of the old `{file_id}.jpg` scheme may belong to another song now
