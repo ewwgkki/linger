@@ -6,6 +6,7 @@ import { rootLabel } from './views/songs.js';
 import { esc, icon, applyOnline } from './util.js';
 import { missingText, summaryKey } from './importview.js';
 import { ly, setNetease } from './lyrics.js';
+import { initBackups, refreshBackups, backupsLanguageChanged } from './backups.js';
 
 const $ = (id) => document.getElementById(id);
 /** With no scan event for this long, the scan thread is presumed dead and the UI is reset. */
@@ -80,6 +81,7 @@ function setTab(name) {
   rootMenu = null;
   renderRoots();
   showImportSheet(false);
+  if (name === 'library') refreshBackups();
   document.querySelector('.set-main').scrollTop = 0;
 }
 
@@ -160,6 +162,7 @@ function languageChanged() {
   ffmpegInfo();
   $('rootsmsg').textContent = '';
   $('importmsg').textContent = '';
+  backupsLanguageChanged();
   if (lastSkipped.length) paintSkips();
   if (!scan.running) { // while scanning, the next progress event rewrites these
     $('scanmsg').textContent = '';
@@ -409,6 +412,7 @@ export function initSettings(c, { loadLibrary }) {
   ctx = c;
   reload = loadLibrary;
   $('toastx').onclick = hideToast;
+  initBackups({ toast });
   paintLanguages();
   paintSkins();
   onLanguage(languageChanged);

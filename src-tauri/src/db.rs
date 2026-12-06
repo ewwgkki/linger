@@ -112,6 +112,9 @@ pub struct PlItem { pub item_id: i64, pub song_id: String, pub snap: Snapshot, p
 pub struct FavRow { pub song_id: String, pub snap: Snapshot, pub added: i64 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AddOutcome { pub added: usize, pub duplicate: usize, pub unknown: usize }
+/// A whole playlist with its items in order, as kept in a backup.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SavedList { pub id: i64, pub name: String, pub created: i64, pub updated: i64, pub items: Vec<FavRow> }
 
 fn snap_of(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Snapshot> {
     Ok(Snapshot { title: r.get(i)?, artist: r.get(i + 1)?, album: r.get(i + 2)?, duration: r.get(i + 3)?,
@@ -743,6 +746,53 @@ impl Db {
         }
         tx.commit()?;
         Ok((added, dup, removed))
+    }
+    /// Every playlist with its items, in sidebar order.
+    pub fn saved_lists(&self) -> Result<Vec<SavedList>> {
+        let mut out = Vec::new();
+        for p in self.playlists()? {
+            let items = self.playlist_items(p.id)?.into_iter()
+                .map(|i| FavRow { song_id: i.song_id, snap: i.snap, added: i.added }).collect();
+            out.push(SavedList { id: p.id, name: p.name, created: p.created, updated: p.updated, items });
+        }
+        Ok(out)
+    }
+    /// Replaces all playlists and favorites in one transaction. Items keep their snapshots, so songs
+    /// that are not in the library stay listed. A song listed twice in one place is kept once.
+    pub fn replace_saved(&mut self, lists: &[SavedList], favorites: &[FavRow]) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        tx.execute("DELETE FROM playlist_items", [])?;
+        tx.execute("DELETE FROM playlists", [])?;
+        tx.execute("DELETE FROM favorites", [])?;
+        let mut used = std::collections::HashSet::new();
+        for l in lists {
+            let id = if l.id > 0 && used.insert(l.id) {
+                tx.execute("INSERT INTO playlists(id,name,created,updated) VALUES(?1,?2,?3,?4)",
+                    params![l.id, l.name, l.created, l.updated])?;
+                l.id
+            } else {
+                tx.execute("INSERT INTO playlists(name,created,updated) VALUES(?1,?2,?3)",
+                    params![l.name, l.created, l.updated])?;
+                let id = tx.last_insert_rowid();
+                used.insert(id);
+                id
+            };
+            for (pos, it) in l.items.iter().enumerate() {
+                let sn = &it.snap;
+                tx.execute(
+                    "INSERT OR IGNORE INTO playlist_items(playlist_id,pos,song_id,title,artist,album,duration,size,added)
+                     VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+                    params![id, pos as i64, it.song_id, sn.title, sn.artist, sn.album, sn.duration, sn.size as i64, it.added])?;
+            }
+        }
+        for f in favorites {
+            let sn = &f.snap;
+            tx.execute(
+                "INSERT OR IGNORE INTO favorites(song_id,title,artist,album,duration,size,added) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+                params![f.song_id, sn.title, sn.artist, sn.album, sn.duration, sn.size as i64, f.added])?;
+        }
+        tx.commit()?;
+        Ok(())
     }
     /// Re-points favorites / playlist items whose song id is no longer in the library to the
     /// one library song matching their snapshot (renamed or moved file). Ambiguous matches are left alone.

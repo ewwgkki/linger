@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-Setup.exe"><b>Download for Windows</b></a>
   ·
-  <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
+  <a href="https://github.com/ewwgkki/linger/releases/download/v0.9.1/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases</a>
 </p>
@@ -70,6 +70,7 @@ Screenshots use made-up demo songs.
 - Playlists, Liked Songs and a play queue with Play next and drag-to-reorder.
 - Import Spotify playlists from Exportify or a Spotify data export, with a report of any songs not found.
 - Export playlists and Liked Songs as standard M3U8 files.
+- Automatic daily backups of playlists and Liked Songs, kept in Linger's own data folder. Restore any of them from **Settings > Library**, even on another computer.
 
 **Lyrics**
 
@@ -107,7 +108,7 @@ Later updates install from **Settings > About**. Linger tells you when a new ver
 
 For Apple silicon Macs (M1 or later) with macOS 13 or later. Intel Macs are not supported yet.
 
-1. [Download Linger-macOS-AppleSilicon.dmg](https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg).
+1. [Download Linger-macOS-AppleSilicon.dmg](https://github.com/ewwgkki/linger/releases/download/v0.9.1/Linger-macOS-AppleSilicon.dmg). The Mac version is 0.9.1 for now. New features arrive on Windows first.
 2. Open it and drag **Linger** into **Applications**.
 3. **Important:** the Mac app is not notarized by Apple yet, so macOS blocks it or says it is damaged. Open **Terminal** and run these two commands once. Enter your Mac password when asked:
 

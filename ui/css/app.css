@@ -590,6 +590,12 @@ body.np-open .player{--danger:#ffb9a8;--ink:var(--np-ink,#fbfaf7);--muted:var(--
 .set-folder.off .ct{color:var(--danger)}
 .set-more{width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer}
 .set-more:hover{background:var(--surface-2)}
+.set-folder.bak{grid-template-columns:20px minmax(0,1fr) auto auto}
+.bak-why{margin-left:6px;font-size:12px;font-weight:400;color:var(--muted)}
+.bak-acts{justify-content:flex-end;gap:10px}
+.bak-gap{flex:1}
+.set-link{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:13px;cursor:pointer}
+.set-link:hover{text-decoration:underline}
 .set-pop{position:absolute;z-index:3;right:0;top:44px;width:150px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
 .set-pop button{width:100%;min-height:36px;padding:4px 10px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
 .set-pop button:hover{background:var(--surface-2)}

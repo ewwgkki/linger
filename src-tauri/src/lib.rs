@@ -1,3 +1,4 @@
+pub mod backup;
 pub mod import;
 pub mod loudness;
 pub mod lyrics;
@@ -58,6 +59,7 @@ pub fn run() {
             commands::player::init(app.handle());
             resume::init(app.handle());
             loudness::init(app.handle());
+            backup::init(app.handle());
             media::init(app.handle());
             if let Err(e) = tray::init(app.handle()) {
                 eprintln!("linger: cannot create tray icon: {e}");
@@ -114,6 +116,10 @@ pub fn run() {
             commands::playlists::get_memberships,
             commands::playlists::save_songs,
             commands::export::export_playlist,
+            backup::backup_list,
+            backup::backup_now,
+            backup::backup_restore,
+            backup::backup_open_folder,
             commands::import::import_spotify,
             commands::lyrics::lyrics_get,
             commands::lyrics::lyrics_search,

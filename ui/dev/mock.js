@@ -218,6 +218,9 @@ export function createMock() {
   };
   const dto = (l) => ({ id: l.id, name: l.name, count: l.items.length, dur: l.items.reduce((a, x) => a + x.s, 0) });
   const changed = (id, favorites) => emit('playlists://changed', { id, favorites });
+  const backups = qs.get('pl') === '0' ? [] : [0, 1, 3].map((d) => ({
+    file: `Linger-backup-demo-${d}.json`, created: now() - d * 86400 - 3600, reason: d === 0 ? 'restore' : 'auto', playlists: 3, favorites: 14,
+  }));
   const addTo = (items, ids) => {
     let added = 0, duplicate = 0;
     for (const id of ids) {
@@ -264,6 +267,18 @@ export function createMock() {
       };
     },
     get_playlists: () => lists.map(dto),
+    // backups: a few fixed entries; restoring changes nothing in the preview
+    backup_list: () => backups.map((b) => ({ ...b })),
+    backup_now: () => {
+      const b = { file: `Linger-backup-${now()}.json`, created: now(), reason: 'manual', playlists: lists.length, favorites: fav.length };
+      backups.unshift(b);
+      return { ...b };
+    },
+    backup_restore: ({ file, path }) => {
+      if (!file && !path) throw 'backup.invalid';
+      return { playlists: lists.length, favorites: fav.length, relinked: 0, missing: 1 };
+    },
+    backup_open_folder: () => null,
     get_playlist: ({ id }) => findList(id).items.map((x) => ({ ...x })),
     get_favorites: () => fav.map((x) => ({ ...x })),
     get_saved: () => [...new Set([...fav, ...lists.flatMap((l) => l.items)].map((x) => x.id))],
@@ -431,6 +446,13 @@ function shot(what, commands) {
     if (qs.has('pos')) commands.player_seek({ secs: +qs.get('pos') });
     if (qs.get('paused') === '1') commands.player_toggle();
     setTimeout(() => document.getElementById(what.startsWith('np-') ? 'plcover' : 'lyricsbtn').click(), 150);
+    return;
+  }
+  if (what === 'backups') {
+    window.addEventListener('resize', (e) => e.stopImmediatePropagation(), true);
+    document.querySelector('#opensettings').click();
+    document.getElementById('settab-library').click();
+    setTimeout(() => { const m = document.querySelector('.set-main'); m.scrollTop = m.scrollHeight; }, 300);
     return;
   }
   if (what === 'import' || what === 'report') {
