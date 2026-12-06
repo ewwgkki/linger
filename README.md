@@ -76,6 +76,7 @@ Screenshots use made-up demo songs.
 
 - Synced line-by-line and karaoke-style word-by-word lyrics, with a full-screen play page.
 - Sources: embedded tags, `.lrc` files beside the song, LRCLIB and NetEase Cloud Music.
+- Traditional and Simplified Chinese titles match each other, so `花的姿態` finds lyrics for `花的姿态`.
 - Translations when the source provides them.
 - Manual search with timed results first, or pick your own `.lrc` file. Your choice is remembered.
 - Adjust timing in 0.5 second steps when a lyric runs early or late.
@@ -84,6 +85,9 @@ Screenshots use made-up demo songs.
 
 - Short fades when pausing, resuming, skipping and seeking, so the sound never cuts abruptly.
 - Optional Volume balance keeps songs at a similar loudness without changing your files.
+- Optional crossfade of 2 to 12 seconds between songs. Songs from the same album keep their own transitions.
+- A mini player: a small always-on-top bar with the song and the play controls.
+- A Listening recap with your most played songs, artists and albums, kept on your computer only.
 - Reopens with your last song, position and queue, paused and ready.
 - Keeps playing after you close the window, from the Windows system tray or the Mac menu bar.
 - Works with keyboard media keys, the Windows media overlay and Mac Control Center.
@@ -125,7 +129,7 @@ WMA, APE and Opus support is included. In-app updates are not available on Mac y
 
 - Online lyric lookups send only the song title, artist, album and duration, to LRCLIB and NetEase Cloud Music. NetEase can be turned off in Settings.
 - Update checks contact GitHub. Automatic checks can be turned off in Settings.
-- Your file paths, library and listening history are not uploaded.
+- Your file paths, library, listening history and recap are not uploaded.
 
 ---
 
