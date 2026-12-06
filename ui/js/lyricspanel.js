@@ -55,7 +55,7 @@ export function initLyricsPanel(c) {
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
-    const busy = typing || !!document.querySelector('dialog[open]') || menuOpen() || pickerOpen();
+    const busy = typing || !!document.querySelector('dialog[open]') || menuOpen() || pickerOpen() || document.body.classList.contains('mini');
     if ((e.key === 'l' || e.key === 'L') && !busy && !e.repeat) { e.preventDefault(); toggleLyrics(); }
     else if (e.key === 'Escape' && isOpen && !busy) closeLyrics();
   });

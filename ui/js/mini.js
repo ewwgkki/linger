@@ -6,11 +6,15 @@ import { setPlayerHeight } from './player.js';
 const $ = (id) => document.getElementById(id);
 let on = false;
 let busy = false;
+/** Where the page was scrolled when the mini player opened (the hidden page loses its scroll). */
+let savedScroll = 0;
 
 /** The button's words for the current mode. */
 export const miniKey = (mini) => (mini ? 'mini.close' : 'mini.open');
 
 function paint() {
+  // nothing on the hidden page keeps the keyboard (typing would land in the hidden search box)
+  if (on && $('app').contains(document.activeElement)) document.activeElement.blur();
   document.body.classList.toggle('mini', on);
   // the full layout is back: measure the bar now, the window may still be growing
   if (!on) setPlayerHeight();
@@ -24,14 +28,26 @@ export async function setMini(next) {
   if (busy || next === on) return;
   busy = true;
   try {
+    if (next) savedScroll = scrollY;
     await api.invoke('window_mini', { on: next });
     on = next;
     paint();
+    // Space should play or pause, not press this button again
+    $('minibtn').blur();
+    if (!on) restoreScroll();
   } catch (e) {
     console.error('window_mini', e);
   } finally {
     busy = false;
   }
+}
+
+/** Back to where the list was, once the full layout has its height again (the window may still be growing). */
+function restoreScroll() {
+  const y = savedScroll;
+  const go = () => { if (!on) scrollTo(0, y); };
+  requestAnimationFrame(go);
+  setTimeout(go, 250);
 }
 
 export const isMini = () => on;

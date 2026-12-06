@@ -199,7 +199,7 @@ export function initQueue(c) {
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
-    const busy = typing || !!document.querySelector('dialog[open]') || menuOpen() || pickerOpen();
+    const busy = typing || !!document.querySelector('dialog[open]') || menuOpen() || pickerOpen() || document.body.classList.contains('mini');
     if ((e.key === 'q' || e.key === 'Q') && !busy && !e.repeat) { e.preventDefault(); toggleQueue(); }
     else if (e.key === 'Escape' && isOpen && !busy) closeQueue();
   });

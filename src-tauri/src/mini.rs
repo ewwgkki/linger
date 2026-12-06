@@ -69,8 +69,9 @@ fn leave(window: &WebviewWindow, state: &AppState) -> tauri::Result<()> {
     let saved = state.db().setting(RESTORE_KEY).ok().flatten();
     match parse_rect(saved.as_deref()) {
         Some(r) => {
-            window.set_size(PhysicalSize::new(r.w, r.h))?;
+            // move first, so the full-size window never appears where the small bar was
             window.set_position(PhysicalPosition::new(r.x, r.y))?;
+            window.set_size(PhysicalSize::new(r.w, r.h))?;
             if r.max {
                 window.maximize()?;
             }

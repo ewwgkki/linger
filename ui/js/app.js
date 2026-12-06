@@ -496,6 +496,8 @@ $('q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() =
 $('clearq').onclick = () => { resetSearch(); render(); $('q').focus(); };
 document.addEventListener('keydown', (e) => {
   const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || $('settings').open || $('namedlg').open || $('confirmdlg').open;
+  // the mini player shows only the bar: shortcuts for the hidden page would act out of sight
+  if (document.body.classList.contains('mini') && e.key !== 'Escape') return;
   if (e.key === '/' && !typing && !nowPlayingOpen()) { e.preventDefault(); $('q').focus(); }
   const overlay = menuOpen() || pickerOpen() || !!document.querySelector('dialog[open]');
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a' && !typing && !overlay && !nowPlayingOpen() && ctx.view && ctx.list.length) {
