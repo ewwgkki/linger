@@ -35,7 +35,7 @@
 
 **Lyrics that follow the song**
 
-![Full-screen synced lyrics](assets/screenshots/fresh-lyrics.png)
+![Full-screen synced lyrics with a spinning record](assets/screenshots/fresh-lyrics.webp)
 
 **Dark mode that follows your system**
 
