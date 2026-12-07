@@ -5,7 +5,7 @@
 <h1 align="center">Linger</h1>
 
 <p align="center">
-  <b>Your music, your files, nothing in the way.</b>
+  <b>Your Music. Your Library. Your Rules.</b>
 </p>
 
 <p align="center">
@@ -40,6 +40,14 @@
 **Classic theme**
 
 ![Classic theme library](assets/screenshots/classic-library.png)
+
+**Listening recap, kept on your computer**
+
+![Listening recap](assets/screenshots/fresh-recap.png)
+
+**Mini player**
+
+![Mini player](assets/screenshots/mini-player.png)
 
 Screenshots use made-up demo songs.
 
