@@ -2,14 +2,18 @@
   <img src="assets/logo.png" alt="Linger logo" width="112">
 </p>
 
-<h1 align="center">Linger</h1>
+<h1 align="center">Linger · 余音</h1>
 
 <p align="center">
   <b>Your Music. Your Library. Your Rules.</b>
 </p>
 
 <p align="center">
-  An ad-free, account-free music player for Windows and macOS that plays your own collection from local disks and NAS.
+  A beautifully simple, ad-free and account-free music player. Play your own collection from local storage or NAS, with playlists, favorites, and synchronized lyrics.
+</p>
+
+<p align="center">
+  Available for Windows and macOS. Android in development.
 </p>
 
 <p align="center">
