@@ -63,7 +63,15 @@ jobs:
         run: command -v cargo-tauri || cargo install tauri-cli --version "^2" --locked
 
       - name: Build the dmg
-        run: cargo tauri build --bundles dmg --config src-tauri/tauri.dmg.conf.json
+        # hdiutil on the hosted runners sometimes fails with "Resource busy": try again
+        run: |
+          for attempt in 1 2 3; do
+            cargo tauri build --bundles dmg --config src-tauri/tauri.dmg.conf.json && exit 0
+            echo "dmg build failed (attempt $attempt), retrying"
+            hdiutil info || true
+            sleep 20
+          done
+          exit 1
 
       - name: Check the app
         run: |
