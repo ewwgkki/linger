@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-Setup.exe"><b>Download for Windows</b></a>
   ·
-  <a href="https://github.com/ewwgkki/linger/releases/download/v0.9.1/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
+  <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases</a>
 </p>
@@ -66,7 +66,7 @@ Screenshots use made-up demo songs.
 - **Lyrics that actually scroll.** Linger looks for timed lyrics first, including word-by-word lyrics, and can upgrade plain text to a timed version of the same song.
 - **Messy file names are handled.** It reads both `Artist - Title` and `Title - Artist`, and you can swap them for any song in one click.
 - **No ads, no account, no tracking.** There is no analytics or telemetry. The only network requests are the lyric lookups and update checks described under [Privacy](#privacy).
-- **Feels like a real desktop app.** Media keys, the Windows media overlay or Mac Control Center, the system tray or menu bar, and picking up where you left off all work out of the box. Windows also gets in-app updates.
+- **Feels like a real desktop app.** Media keys, the Windows media overlay or Mac Control Center, the system tray or menu bar, in-app updates and picking up where you left off all work out of the box.
 
 ## Features
 
@@ -125,7 +125,7 @@ Later updates install from **Settings > About**. Linger tells you when a new ver
 
 For Apple silicon Macs (M1 or later) with macOS 13 or later. Intel Macs are not supported yet.
 
-1. [Download Linger-macOS-AppleSilicon.dmg](https://github.com/ewwgkki/linger/releases/download/v0.9.1/Linger-macOS-AppleSilicon.dmg). The Mac version is 0.9.1 for now. New features arrive on Windows first.
+1. [Download Linger-macOS-AppleSilicon.dmg](https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg).
 2. Open it and drag **Linger** into **Applications**.
 3. **Important:** the Mac app is not notarized by Apple yet, so macOS blocks it or says it is damaged. Open **Terminal** and run these two commands once. Enter your Mac password when asked:
 
@@ -136,7 +136,7 @@ For Apple silicon Macs (M1 or later) with macOS 13 or later. Intel Macs are not 
 
 4. To play music from a NAS, first connect to it in Finder (**Go > Connect to Server**), then add the folder under `/Volumes`. Allow access when macOS asks.
 
-WMA, APE and Opus support is included. In-app updates are not available on Mac yet: download the new `.dmg`, replace the app and run the two commands again. Your library and playlists are kept. Mac and Windows keep separate libraries and playlists.
+WMA, APE and Opus support is included. Later updates install from **Settings > About**, and you don't need to run the commands again. Mac and Windows keep separate libraries and playlists; move playlists between them with a playlist backup file.
 
 ## Privacy
 
