@@ -184,7 +184,9 @@ fn walk(root: &Path) -> Walk {
                 continue;
             };
             if ft.is_dir() {
-                if !SKIP_DIRS.contains(&name.as_str()) {
+                // Android: app data and app media (voice notes, ringtones of apps) are not music
+                let android_apps = cfg!(target_os = "android") && sub.is_empty() && name == "Android";
+                if !SKIP_DIRS.contains(&name.as_str()) && !android_apps {
                     stack.push(join_rel(&sub, &name));
                 }
                 continue;

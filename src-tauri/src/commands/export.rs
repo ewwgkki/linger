@@ -168,6 +168,7 @@ pub fn export_playlist(
     if let Ok(dir) = app.path().document_dir() {
         dialog = dialog.set_directory(dir);
     }
+    #[cfg(desktop)]
     if let Some(w) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&w);
     }

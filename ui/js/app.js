@@ -557,6 +557,11 @@ async function boot() {
   await initPlayer(ctx);
   initMini(onLanguage);
   initRename(ctx, { toast });
+  // Android: ask for the music permission; the first time, the phone's storage becomes the library
+  if (!isMock && /Android/i.test(navigator.userAgent)) {
+    const access = await api.invoke('android_music_access').catch(() => null);
+    if (access && access.added) await loadLibrary();
+  }
   // first start: nothing to show until a folder is added
   if (!ctx.lib.roots.length) ctx.openSettings();
 }

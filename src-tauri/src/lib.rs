@@ -1,8 +1,15 @@
+#[cfg(target_os = "android")]
+pub mod android;
 pub mod backup;
 pub mod import;
 pub mod loudness;
 pub mod lyrics;
 pub mod media;
+// desktop windows, tray and updater; phones get stand-ins with the same names
+#[cfg(desktop)]
+pub mod mini;
+#[cfg(mobile)]
+#[path = "mobile/mini.rs"]
 pub mod mini;
 pub mod naming;
 pub mod commands;
@@ -19,17 +26,31 @@ pub mod scan;
 pub mod state;
 pub mod tags;
 pub mod text;
+#[cfg(desktop)]
 pub mod tray;
+#[cfg(mobile)]
+#[path = "mobile/tray.rs"]
+pub mod tray;
+#[cfg(desktop)]
+pub mod update;
+#[cfg(mobile)]
+#[path = "mobile/update.rs"]
 pub mod update;
 
 use tauri::Manager;
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        // must be the first plugin: a second launch only wakes the running app
+    let builder = tauri::Builder::default();
+    // must be the first plugin: a second launch only wakes the running app
+    #[cfg(desktop)]
+    let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show(app)))
+        .plugin(tauri_plugin_updater::Builder::new().build());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(android::plugin());
+    builder
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(tray::on_window_event)
         .register_asynchronous_uri_scheme_protocol("cover", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
@@ -143,6 +164,8 @@ pub fn run() {
             commands::lyrics::lyrics_settings,
             commands::lyrics::lyrics_set_settings,
             commands::lyrics::cover_color,
+            #[cfg(target_os = "android")]
+            android::android_music_access,
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Linger")
