@@ -168,6 +168,10 @@ pub fn run() {
             android::android_music_access,
             #[cfg(target_os = "android")]
             android::android_insets,
+            #[cfg(target_os = "android")]
+            android::android_sleep_timer,
+            #[cfg(target_os = "android")]
+            android::android_system_bars,
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Linger")

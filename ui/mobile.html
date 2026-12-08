@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<title>Linger</title>
+<link rel="stylesheet" href="css/mobile.css">
+<script type="module" src="js/m/app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+<symbol id="i-pl" viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h7"/><path d="M19 15v6M16 18h6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.5v15l13-7.5z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.5v15l11-7.5zM17 4h3v16h-3z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M19 4.5v15L8 12zM4 4h3v16H4z"/></symbol>
+<symbol id="i-shuf" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
+<symbol id="i-rep" viewBox="0 0 24 24"><path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+<symbol id="i-rep1" viewBox="0 0 24 24"><path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><path d="M11 10h1.5v5"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+<symbol id="i-heartf" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+<symbol id="i-vmore" viewBox="0 0 24 24"><circle fill="currentColor" stroke="none" cx="12" cy="5" r="1.6"/><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.6"/><circle fill="currentColor" stroke="none" cx="12" cy="19" r="1.6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 6h13M3 12h13M3 18h9"/><circle cx="18" cy="17" r="3"/><path d="M21 17V7"/></symbol>
+<symbol id="i-lyr" viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h16M4 21h9"/></symbol>
+<symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-nextup" viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h6"/><path fill="currentColor" stroke="none" d="M16 14l5 4-5 4z"/></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+</svg>
+
+<div id="app">
+  <div id="stage"></div>
+  <div id="mini" class="mini" hidden>
+    <button type="button" class="mini-open" id="miniopen">
+      <span class="cv" id="minicv"></span>
+      <span class="mini-t"><b id="minititle"></b><span id="miniartist"></span></span>
+    </button>
+    <button type="button" class="ib" id="minipp"><svg class="i"><use href="#i-play"/></svg></button>
+    <button type="button" class="ib" id="mininext"><svg class="i"><use href="#i-next"/></svg></button>
+    <span class="mini-prog"><i id="miniprog"></i></span>
+  </div>
+  <nav id="nav" class="nav">
+    <button type="button" data-tab="home"><svg class="i"><use href="#i-home"/></svg><span data-i18n="m.tab.home"></span></button>
+    <button type="button" data-tab="lib"><svg class="i"><use href="#i-lib"/></svg><span data-i18n="m.tab.library"></span></button>
+    <button type="button" data-tab="pl"><svg class="i"><use href="#i-pl"/></svg><span data-i18n="m.tab.playlists"></span></button>
+    <button type="button" data-tab="search"><svg class="i"><use href="#i-search"/></svg><span data-i18n="m.tab.search"></span></button>
+  </nav>
+</div>
+
+<div id="np" class="np" hidden>
+  <div class="np-head">
+    <button type="button" class="ib" id="npclose"><svg class="i"><use href="#i-down"/></svg></button>
+    <span class="np-kicker" id="npkicker"></span>
+    <button type="button" class="ib" id="npmore"><svg class="i"><use href="#i-vmore"/></svg></button>
+  </div>
+  <div class="np-pager" id="nppager">
+    <div class="np-pane np-disc-pane"><div class="disc-wrap"><div class="disc" id="npdisc"><span class="disc-label" id="nplabel"></span></div></div></div>
+    <div class="np-pane np-ly-pane"><div class="np-ly" id="nply"></div><div class="np-ly-state" id="nplystate"></div></div>
+  </div>
+  <div class="dots" id="npdots"><i class="on"></i><i></i></div>
+  <div class="np-title">
+    <div class="np-t"><b id="nptitle"></b><span id="npartist"></span></div>
+    <button type="button" class="ib" id="npfav"><svg class="i"><use href="#i-heart"/></svg></button>
+  </div>
+  <div class="np-seek"><input type="range" id="npseek" min="0" max="1000" value="0"></div>
+  <div class="np-tm"><span id="nppos">0:00</span><span id="npdur">0:00</span></div>
+  <div class="np-ctl">
+    <button type="button" class="ib" id="npshuf"><svg class="i"><use href="#i-shuf"/></svg></button>
+    <button type="button" class="ib big" id="npprev"><svg class="i"><use href="#i-prev"/></svg></button>
+    <button type="button" class="pp" id="nppp"><svg class="i"><use href="#i-play"/></svg></button>
+    <button type="button" class="ib big" id="npnext"><svg class="i"><use href="#i-next"/></svg></button>
+    <button type="button" class="ib" id="nprep"><svg class="i"><use href="#i-rep"/></svg></button>
+  </div>
+  <div class="np-foot">
+    <button type="button" id="npqueue"><svg class="i"><use href="#i-queue"/></svg><span data-i18n="m.queue"></span></button>
+    <button type="button" id="nplyrics"><svg class="i"><use href="#i-lyr"/></svg><span data-i18n="m.lyrics"></span></button>
+    <button type="button" id="nptimer"><svg class="i"><use href="#i-timer"/></svg><span id="nptimerlbl" data-i18n="m.timer"></span></button>
+  </div>
+</div>
+
+<div id="scrim" class="scrim" hidden></div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" class="toast" hidden></div>
+</body>
+</html>

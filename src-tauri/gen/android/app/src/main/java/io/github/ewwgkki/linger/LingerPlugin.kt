@@ -3,6 +3,9 @@ package io.github.ewwgkki.linger
 import android.Manifest
 import android.app.Activity
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.core.view.WindowCompat
 import app.tauri.PermissionState
 import app.tauri.annotation.Command
 import app.tauri.annotation.Permission
@@ -84,5 +87,29 @@ class LingerPlugin(private val activity: Activity) : Plugin(activity) {
     r.put("left", SafeArea.left.toDouble())
     r.put("right", SafeArea.right.toDouble())
     invoke.resolve(r)
+  }
+
+  private val main = Handler(Looper.getMainLooper())
+  private val sleep = Runnable { MediaHub.send("pause") }
+
+  /** Sleep timer: pauses after `ms` milliseconds (0 cancels). Runs natively, so it fires in the background too. */
+  @Command
+  fun sleepTimer(invoke: Invoke) {
+    val ms = invoke.getArgs().optLong("ms", 0L)
+    main.removeCallbacks(sleep)
+    if (ms > 0) main.postDelayed(sleep, ms)
+    invoke.resolve()
+  }
+
+  /** Status bar and gesture bar icons: dark icons on a light page (`light` true), light icons on a dark one. */
+  @Command
+  fun systemBars(invoke: Invoke) {
+    val light = invoke.getArgs().optBoolean("light", true)
+    activity.runOnUiThread {
+      val c = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+      c.isAppearanceLightStatusBars = light
+      c.isAppearanceLightNavigationBars = light
+    }
+    invoke.resolve()
   }
 }

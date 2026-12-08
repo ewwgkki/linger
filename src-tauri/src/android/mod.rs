@@ -77,3 +77,27 @@ pub fn android_insets(app: AppHandle) -> Result<Insets, String> {
     let native = app.state::<Native<tauri::Wry>>();
     native.0.run_mobile_plugin("insets", ()).map_err(|e| e.to_string())
 }
+
+#[derive(Serialize)]
+struct SleepArgs {
+    ms: u64,
+}
+
+/// Pauses playback after `ms` milliseconds (0 cancels). The timer runs in Android, not in the page.
+#[tauri::command(async)]
+pub fn android_sleep_timer(app: AppHandle, ms: u64) -> Result<(), String> {
+    let native = app.state::<Native<tauri::Wry>>();
+    native.0.run_mobile_plugin::<()>("sleepTimer", SleepArgs { ms }).map_err(|e| e.to_string())
+}
+
+#[derive(Serialize)]
+struct BarsArgs {
+    light: bool,
+}
+
+/// Dark status bar icons over a light page (`light`), light icons over a dark one.
+#[tauri::command(async)]
+pub fn android_system_bars(app: AppHandle, light: bool) -> Result<(), String> {
+    let native = app.state::<Native<tauri::Wry>>();
+    native.0.run_mobile_plugin::<()>("systemBars", BarsArgs { light }).map_err(|e| e.to_string())
+}
