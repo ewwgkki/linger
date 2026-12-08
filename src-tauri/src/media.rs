@@ -4,9 +4,12 @@
 #[cfg(any(windows, target_os = "macos"))]
 pub use imp::{init, notify};
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(target_os = "android")]
+pub use crate::android::media::{init, notify};
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "android")))]
 pub fn init(_app: &tauri::AppHandle) {}
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "macos", target_os = "android")))]
 pub fn notify(_app: &tauri::AppHandle) {}
 
 #[cfg(any(windows, target_os = "macos"))]

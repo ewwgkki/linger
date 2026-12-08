@@ -22,6 +22,10 @@ import app.tauri.plugin.Plugin
   ]
 )
 class LingerPlugin(private val activity: Activity) : Plugin(activity) {
+  init {
+    MediaHub.init(activity)
+  }
+
   private fun musicAlias() = if (Build.VERSION.SDK_INT >= 33) "audio" else "storage"
 
   private fun musicResult(): JSObject {
@@ -43,5 +47,31 @@ class LingerPlugin(private val activity: Activity) : Plugin(activity) {
   @PermissionCallback
   private fun musicAccessCallback(invoke: Invoke) {
     invoke.resolve(musicResult())
+  }
+
+  /** The current song and play state, for the notification and lock screen. */
+  @Command
+  fun updateMedia(invoke: Invoke) {
+    val a = invoke.getArgs()
+    MediaHub.update(
+      NowPlaying(
+        active = a.optBoolean("active", false),
+        id = a.optString("id", ""),
+        title = a.optString("title", ""),
+        artist = a.optString("artist", ""),
+        album = a.optString("album", ""),
+        durationMs = a.optLong("durationMs", 0),
+        positionMs = a.optLong("positionMs", 0),
+        playing = a.optBoolean("playing", false),
+        cover = if (a.isNull("cover")) null else a.optString("cover"),
+      )
+    )
+    invoke.resolve()
+  }
+
+  /** Resolves with the next button press `{ cmd, value }`; Rust calls it in a loop. */
+  @Command
+  fun waitMediaCommand(invoke: Invoke) {
+    MediaHub.waitCommand(invoke)
   }
 }

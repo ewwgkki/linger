@@ -5,6 +5,8 @@ use tauri::{AppHandle, Manager, Runtime, State};
 
 use crate::state::AppState;
 
+pub mod media;
+
 /// The phone's shared storage ("Internal storage" in the Files app).
 pub const MUSIC_ROOT: &str = "/storage/emulated/0";
 

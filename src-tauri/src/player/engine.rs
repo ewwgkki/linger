@@ -48,6 +48,14 @@ const CHUNKS_PER_SEC: usize = 10;
 const PREFETCH_CHUNKS: usize = 40;
 /// Short fade on pause, resume, skip and seek, so sound never cuts with a click.
 const FADE: Duration = Duration::from_millis(180);
+/// Android: a paused or idle player closes the audio output after this long, so the phone
+/// does not keep its audio hardware awake playing silence; Play reopens it.
+#[cfg(target_os = "android")]
+const RELEASE_AFTER: Duration = Duration::from_secs(15);
+/// Android: playing but no samples pulled for this long means the stream was disconnected
+/// (a call, a Bluetooth device switching): reopen the output where the song was.
+#[cfg(target_os = "android")]
+const STALL_AFTER: Duration = Duration::from_millis(1500);
 
 impl Engine {
     /// `on_event(epoch, event)`: `epoch` is the value returned by the `load`/`seek` that
@@ -427,6 +435,11 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
     let mut track: Option<Track> = None;
     let mut last_pos = Instant::now();
     let mut fading: Vec<Fading> = Vec::new();
+    #[cfg(target_os = "android")]
+    let mut quiet_since: Option<Instant> = None;
+    // (samples played, when that count last changed)
+    #[cfg(target_os = "android")]
+    let mut progress: (u64, Instant) = (0, Instant::now());
 
     loop {
         let received = rx.recv_timeout(TICK);
@@ -468,12 +481,30 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
             }
             Ok(Cmd::Play) => {
                 if let Some(t) = track.as_mut() {
+                    // Android: the audio route may have changed while paused (a call, Bluetooth):
+                    // continue on a fresh output instead of a stream that may be dead
+                    #[cfg(target_os = "android")]
+                    if t.sink.as_ref().is_some_and(|s| s.is_paused()) {
+                        t.offset = t.position();
+                        t.sink = None;
+                        t.pending = None;
+                        output = None;
+                    }
                     t.playing = true;
                     t.pause_at = None;
                     t.controls.set_fade(FADE);
                     t.controls.fade_to(1.0);
                     match &t.sink {
                         Some(s) => s.play(),
+                        // the output was closed while paused: reopen and continue where it stopped
+                        None if t.pending.is_none() => {
+                            if output.is_none() {
+                                output = open_output();
+                            }
+                            let at = t.offset;
+                            t.restart(at, &mut fading);
+                            t.fade_in = true;
+                        }
                         // reopened partway through a song: it should not start abruptly
                         None => t.fade_in = true,
                     }
@@ -522,6 +553,25 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
             Err(RecvTimeoutError::Disconnected) => break,
         }
 
+        #[cfg(target_os = "android")]
+        {
+            let quiet = fading.is_empty() && track.as_ref().is_none_or(|t| !t.playing && t.pause_at.is_none());
+            if !quiet || output.is_none() {
+                quiet_since = None;
+            } else if quiet_since.get_or_insert(now).elapsed() >= RELEASE_AFTER {
+                quiet_since = None;
+                if let Some(t) = track.as_mut() {
+                    // keep the place: Play restarts the decoder here
+                    t.offset = t.position();
+                    t.sink = None;
+                    t.pending = None;
+                    t.shared = Arc::default();
+                    t.frame_samples = 0.0;
+                }
+                output = None;
+            }
+        }
+
         let Some(t) = track.as_mut() else { continue };
         if t.pause_at.is_some_and(|at| Instant::now() >= at) {
             t.pause_at = None;
@@ -550,6 +600,9 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
                     continue;
                 }
             };
+            if output.is_none() {
+                output = open_output(); // closed while idle (Android), or a device came back
+            }
             let sink = match output.as_ref().map(|(_, h)| Sink::try_new(h)) {
                 Some(Ok(s)) => s,
                 _ => {
@@ -602,6 +655,24 @@ fn run(rx: Receiver<Cmd>, epoch: Arc<AtomicU64>, on_event: Box<dyn Fn(u64, Engin
             emit(ep, EngineEvent::Position(pos));
             emit(ep, EngineEvent::Ended);
             continue;
+        }
+        #[cfg(target_os = "android")]
+        if t.playing && t.pause_at.is_none() && t.sink.as_ref().is_some_and(|s| !s.is_paused()) {
+            let played = t.shared.played.load(Ordering::Relaxed);
+            if played != progress.0 {
+                progress = (played, Instant::now());
+            } else if progress.1.elapsed() >= STALL_AFTER {
+                eprintln!("linger: audio output stalled, reopening");
+                let at = t.position();
+                t.sink = None;
+                output = open_output();
+                t.restart(at, &mut fading);
+                t.fade_in = true;
+                progress = (0, Instant::now());
+                continue;
+            }
+        } else {
+            progress = (t.shared.played.load(Ordering::Relaxed), Instant::now());
         }
         if t.playing && t.sink.is_some() && last_pos.elapsed() >= POS_EVERY {
             last_pos = Instant::now();
