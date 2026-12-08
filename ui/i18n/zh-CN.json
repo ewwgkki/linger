@@ -14,6 +14,7 @@
   "side.lastScan": "上次更新：{time}",
   "side.offlineFolders": "{n} 个文件夹无法访问",
   "root.offline": "无法访问",
+  "root.phone": "手机存储",
 
   "nav.songs": "歌曲",
   "nav.artists": "歌手",

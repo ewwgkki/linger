@@ -1,6 +1,7 @@
 // App shell: boot, sidebar, routing between views, history navigation.
 import { initI18n, applyI18n, rememberLanguage, t, lang, onLanguage } from './i18n.js';
 import { api, isMock } from './api.js';
+import { isAndroid, initPlatform } from './platform.js';
 import { esc, playable, icon } from './util.js';
 import { info } from './library.js';
 import { renderSongs, QUALITIES, qLabel, rootLabel, fullPath, rowHeight } from './views/songs.js';
@@ -18,10 +19,10 @@ import { askName, confirmBox } from './dialogs.js';
 import { createSelection, clickSelect, selectAll, selectedInOrder, pruneSelection, clearSelection } from './selection.js';
 import { openSongMenu, openFolderMenu, closeMenus, menuOpen, playIds, queueIds, removeIds, savableIds } from './menu.js';
 import { saveSongs, pickerOpen, closePicker } from './savepicker.js';
-import { initQueue } from './queue.js';
+import { initQueue, queueOpen, closeQueue } from './queue.js';
 import { initLyrics } from './lyrics.js';
-import { initLyricsPanel } from './lyricspanel.js';
-import { initNowPlaying, nowPlayingOpen, openNowPlaying, openNowPlayingFor } from './nowplaying.js';
+import { initLyricsPanel, lyricsOpen, closeLyrics } from './lyricspanel.js';
+import { initNowPlaying, nowPlayingOpen, openNowPlaying, openNowPlayingFor, closeNowPlaying } from './nowplaying.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -249,6 +250,20 @@ if (!isMock) {
 function closeDrawer() { $('side').classList.remove('open'); $('scrim').classList.remove('open'); }
 $('menubtn').onclick = () => { $('side').classList.add('open'); $('scrim').classList.add('open'); };
 $('scrim').onclick = closeDrawer;
+
+/** Android back button: closes what is on top; false when nothing is open (then Android goes back). */
+function closeTopmost() {
+  if (menuOpen()) { closeMenus(); return true; }
+  if (pickerOpen()) { closePicker(); return true; }
+  const dlg = [...document.querySelectorAll('dialog[open]')].pop();
+  if (dlg) { dlg.close(); return true; }
+  if ($('side').classList.contains('open')) { closeDrawer(); return true; }
+  if (nowPlayingOpen()) { closeNowPlaying(); return true; }
+  if (lyricsOpen()) { closeLyrics(); return true; }
+  if (queueOpen()) { closeQueue(); return true; }
+  return false;
+}
+if (isAndroid) window.__lingerBack = closeTopmost;
 
 // ---------- views ----------
 function render() {
@@ -527,6 +542,7 @@ function fromHash() {
 
 // ---------- boot ----------
 async function boot() {
+  initPlatform();
   const qs = new URLSearchParams(location.search);
   if (isMock && ['light', 'dark'].includes(qs.get('theme'))) document.documentElement.dataset.theme = qs.get('theme');
   // a language picked in the installer wins once, then Settings is in charge again
@@ -558,7 +574,7 @@ async function boot() {
   initMini(onLanguage);
   initRename(ctx, { toast });
   // Android: ask for the music permission; the first time, the phone's storage becomes the library
-  if (!isMock && /Android/i.test(navigator.userAgent)) {
+  if (isAndroid) {
     const access = await api.invoke('android_music_access').catch(() => null);
     if (access && access.added) await loadLibrary();
   }

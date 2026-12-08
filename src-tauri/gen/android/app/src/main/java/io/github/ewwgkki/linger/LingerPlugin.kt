@@ -74,4 +74,15 @@ class LingerPlugin(private val activity: Activity) : Plugin(activity) {
   fun waitMediaCommand(invoke: Invoke) {
     MediaHub.waitCommand(invoke)
   }
+
+  /** Status bar / gesture bar / cutout sizes in CSS pixels. */
+  @Command
+  fun insets(invoke: Invoke) {
+    val r = JSObject()
+    r.put("top", SafeArea.top.toDouble())
+    r.put("bottom", SafeArea.bottom.toDouble())
+    r.put("left", SafeArea.left.toDouble())
+    r.put("right", SafeArea.right.toDouble())
+    invoke.resolve(r)
+  }
 }

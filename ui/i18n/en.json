@@ -16,6 +16,7 @@
   "side.offlineFolders": "{n} folders unreachable",
   "side.offlineFolders_one": "{n} folder unreachable",
   "root.offline": "unreachable",
+  "root.phone": "Phone storage",
 
   "nav.songs": "Songs",
   "nav.artists": "Artists",

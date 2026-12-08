@@ -1,4 +1,5 @@
 // Song context menu, and the song actions it shares with the selection bar.
+import { isAndroid } from './platform.js';
 import { openRename } from './rename.js';
 import { t } from './i18n.js';
 import { api } from './api.js';
@@ -124,7 +125,9 @@ export function openSongMenu(x, y, ids, ctx, { itemIds } = {}) {
   const items = [];
   if (live.length) {
     items.push(['play', 'play', 'menu.play', !canPlay], ['next', 'next', 'menu.playNext', !canPlay], ['queue', 'list', 'menu.addQueue', !canPlay],
-      ['save', 'heart', 'menu.saveTo', false], ['rename', 'edit', 'menu.renameFiles', false]);
+      ['save', 'heart', 'menu.saveTo', false]);
+    // renaming files is a desktop feature (the phone's music folder is read-only for Linger)
+    if (!isAndroid) items.push(['rename', 'edit', 'menu.renameFiles', false]);
     if (one) {
       items.push(['full', 'expand', 'np.fullLyrics', !playable(one, ctx.caps)], ['swap', 'edit', 'menu.swapNames', !!one.missing], ['-'], ['info', 'info', 'menu.details', false]);
       if (one.a) items.push(['artist', 'mic', 'menu.viewArtist', false]);
@@ -181,7 +184,7 @@ export function openQueueMenu(x, y, id, ctx, { onJump, onRemove } = {}) {
 export function openFolderMenu(x, y, root, run) {
   closeMenus();
   const items = [['rescan', 'refresh', root == null ? 'menu.refreshAll' : 'menu.refreshFolder']];
-  if (root != null) items.push(['rename', 'edit', 'menu.renameFolder']);
+  if (root != null && !isAndroid) items.push(['rename', 'edit', 'menu.renameFolder']);
   showMenu(x, y, items, (act) => run(act, root));
 }
 

@@ -166,6 +166,8 @@ pub fn run() {
             commands::lyrics::cover_color,
             #[cfg(target_os = "android")]
             android::android_music_access,
+            #[cfg(target_os = "android")]
+            android::android_insets,
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Linger")

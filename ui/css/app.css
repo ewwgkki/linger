@@ -77,7 +77,7 @@ svg.f{fill:currentColor;stroke:none}
 .scrim{display:none}
 
 .main{min-width:0;display:flex;flex-direction:column}
-.topbar{position:sticky;top:0;z-index:15;display:flex;gap:10px;align-items:center;padding:14px 32px;padding-top:max(14px,env(safe-area-inset-top,0px));background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent}
+.topbar{position:sticky;top:0;z-index:15;display:flex;gap:10px;align-items:center;padding:14px 32px;padding-top:max(14px,var(--safe-top,env(safe-area-inset-top,0px)));background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent}
 .topbar.scrolled{border-bottom-color:var(--line)}
 .menu-btn{display:none}
 .search{position:relative;flex:1;max-width:560px}
@@ -90,7 +90,7 @@ svg.f{fill:currentColor;stroke:none}
 .top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
 .mtabs{display:none}
 
-.content{width:100%;max-width:1200px;margin:0 auto;padding:8px 32px calc(var(--player-h) + 56px);padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+.content{width:100%;max-width:1200px;margin:0 auto;padding:8px 32px calc(var(--player-h) + 56px);padding-left:max(32px,var(--safe-left,env(safe-area-inset-left,0px)));padding-right:max(32px,var(--safe-right,env(safe-area-inset-right,0px)));display:flex;flex-direction:column;gap:22px}
 
 /* Hero */
 .hero{display:flex;gap:26px;align-items:flex-end;padding-top:14px}
@@ -185,7 +185,7 @@ mark{background:color-mix(in srgb,var(--accent) 25%,transparent);color:inherit;b
 .empty svg.i{width:44px;height:44px;color:var(--faint);stroke-width:1.4}
 
 /* Player bar */
-.player{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:saturate(1.5) blur(18px);-webkit-backdrop-filter:saturate(1.5) blur(18px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.player{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:saturate(1.5) blur(18px);-webkit-backdrop-filter:saturate(1.5) blur(18px);border-top:1px solid var(--line);padding-bottom:var(--safe-bottom,env(safe-area-inset-bottom,0px))}
 .pl-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:6px 24px;align-items:center;padding:12px 24px}
 .pl-now{display:flex;gap:12px;align-items:center;min-width:0}
 .pl-cover{flex:none;display:block;padding:0;border:0;background:none;border-radius:8px;cursor:pointer;transition:transform .15s}
@@ -257,18 +257,18 @@ details.help .hint{margin-top:8px}
 /* Narrow: the sidebar becomes a drawer, tabs move to the top bar */
 @media (max-width:760px){
   .app{grid-template-columns:minmax(0,1fr)}
-  .side{position:fixed;left:0;top:0;bottom:0;z-index:50;width:min(280px,84vw);transform:translateX(-102%);transition:transform .25s ease;box-shadow:var(--shadow);padding-top:max(22px,env(safe-area-inset-top,0px))}
+  .side{position:fixed;left:0;top:0;bottom:0;z-index:50;width:min(280px,84vw);transform:translateX(-102%);transition:transform .25s ease;box-shadow:var(--shadow);padding-top:max(22px,var(--safe-top,env(safe-area-inset-top,0px)))}
   .side.open{transform:none}
   .scrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s}
   .scrim.open{opacity:1;pointer-events:auto}
   .menu-btn{display:inline-grid}
-  .topbar{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));flex-wrap:wrap}
+  .topbar{padding-left:max(16px,var(--safe-left,env(safe-area-inset-left,0px)));padding-right:max(16px,var(--safe-right,env(safe-area-inset-right,0px)));flex-wrap:wrap}
   .top-actions .txt{display:none}
   .top-actions .btn{width:38px;height:38px;padding:0}
   .mtabs{display:flex;order:5;width:100%}
   .mtabs .seg{width:100%}
   .mtabs .seg button{flex:1}
-  .content{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .content{padding-left:max(16px,var(--safe-left,env(safe-area-inset-left,0px)));padding-right:max(16px,var(--safe-right,env(safe-area-inset-right,0px)))}
   .hero{gap:16px;align-items:center}
   .art.lg{width:108px}
   .hero.has-cv{flex-direction:row}
@@ -428,7 +428,7 @@ dialog.small{width:min(420px,calc(100vw - 24px))}
 #queuebtn[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft)}
 .queue{position:fixed;top:0;right:0;bottom:min(var(--player-h),40vh);z-index:32;width:360px;max-width:100vw;background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;animation:qin .2s ease-out}
 @keyframes qin{from{transform:translateX(24px);opacity:0}}
-.q-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px 20px;padding-top:max(16px,env(safe-area-inset-top,0px))}
+.q-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px 20px;padding-top:max(16px,var(--safe-top,env(safe-area-inset-top,0px)))}
 .q-head h2{margin:0;font-size:18px;flex:1}
 .q-head .icon-btn{width:34px;height:34px;border:0}
 .q-head .icon-btn:hover{background:var(--surface-2)}
@@ -548,7 +548,7 @@ button.ly-line:hover{color:var(--ink)}
 body.np-open .selbar{display:none}
 html:has(body.np-open){scrollbar-width:none}
 body.np-open .player{--danger:#ffb9a8;--ink:var(--np-ink,#fbfaf7);--muted:var(--np-mute);--bg:var(--np-bottom,#101014);--surface-2:rgba(255,255,255,.13);--line:rgba(255,255,255,.22);--accent:var(--np-ink,#fbfaf7);--accent-soft:rgba(255,255,255,.16);background:var(--np-bottom,#101014);border-top-color:rgba(255,255,255,.12);color:var(--ink)}
-.np-close{position:absolute;top:max(14px,env(safe-area-inset-top,0px));left:18px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:7px 14px 7px 10px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
+.np-close{position:absolute;top:max(14px,var(--safe-top,env(safe-area-inset-top,0px)));left:18px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:7px 14px 7px 10px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
 .np-close:hover{background:rgba(255,255,255,.22)}
 .np-close svg.i{width:16px;height:16px;transform:rotate(90deg)}
 .np-close:focus-visible,.nowplaying .ly-tbtn:focus-visible,.nowplaying .btn:focus-visible,.nowplaying .ly-line:focus-visible{outline:2px solid var(--np-ink,#fbfaf7);outline-offset:1px}
@@ -668,3 +668,10 @@ body.np-open .player{--danger:#ffb9a8;--ink:var(--np-ink,#fbfaf7);--muted:var(--
   .set-row{gap:12px}
   .set-select{min-width:128px}
 }
+
+/* Android: desktop-only controls (mini window, tray, folder picker, file renaming, updater) */
+html.android [data-desktop],html.android [data-pl-export],html.android [data-import]{display:none!important}
+/* Android: dialogs stay clear of the status bar and gesture bar */
+html.android dialog:modal{top:var(--safe-top,0px);bottom:var(--safe-bottom,0px);max-height:calc(100dvh - var(--safe-top,0px) - var(--safe-bottom,0px) - 24px)}
+html.android #settings{height:calc(100dvh - var(--safe-top,0px) - var(--safe-bottom,0px) - 24px)}
+html.android .set-x{top:calc(var(--safe-top,0px) + 24px)}

@@ -37,7 +37,8 @@ export function badges(s) {
 }
 
 export const artistName = (a) => a || t('song.unknownArtist');
-export const rootLabel = (r) => (r ? r.path.split(/[\\/]/).filter(Boolean).pop() || r.path : '');
+// Android's shared storage is /storage/emulated/0: call it what the phone calls it
+export const rootLabel = (r) => (!r ? '' : r.path === '/storage/emulated/0' ? t('root.phone') : r.path.split(/[\\/]/).filter(Boolean).pop() || r.path);
 
 /** Absolute path of a song, using the root's separator style. */
 export function fullPath(roots, s) {

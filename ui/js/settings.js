@@ -3,6 +3,7 @@ import { t, lang, onLanguage, setLanguage, LANGS, LANG_NAMES } from './i18n.js';
 import { api } from './api.js';
 import { SKINS, currentSkin, setSkin } from './skin.js';
 import { rootLabel } from './views/songs.js';
+import { isAndroid } from './platform.js';
 import { esc, icon, applyOnline } from './util.js';
 import { missingText, summaryKey } from './importview.js';
 import { ly, setNetease } from './lyrics.js';
@@ -118,8 +119,9 @@ function renderRoots() {
     const name = rootLabel(r);
     const menu = rootMenu === r.id ? `<div class="set-pop" role="menu">
         <button type="button" role="menuitem" data-root-act="refresh" data-id="${r.id}">${esc(t('menu.refreshFolder'))}</button>
+${isAndroid ? '' : `
         <button type="button" role="menuitem" data-root-act="open" data-id="${r.id}">${esc(t('settings.openFolder'))}</button>
-        <button type="button" role="menuitem" class="danger" data-root-act="remove" data-id="${r.id}">${esc(t('settings.remove'))}</button>
+        <button type="button" role="menuitem" class="danger" data-root-act="remove" data-id="${r.id}">${esc(t('settings.remove'))}</button>`}
       </div>` : '';
     return `<div class="set-folder${r.online ? '' : ' off'}" title="${esc(r.path)}">${icon(r.online ? 'folder' : 'cloud-off')}
       <span class="nm">${esc(name)}</span><span class="ct">${esc(count)}</span>
@@ -183,7 +185,8 @@ function languageChanged() {
 }
 
 function ffmpegInfo() {
-  $('ffmpegrow').hidden = !!ctx.caps.ffmpeg;
+  // the FFmpeg note is about desktop installs; a phone build has no FFmpeg to add
+  $('ffmpegrow').hidden = !!ctx.caps.ffmpeg || isAndroid;
   $('ffmpeginfo').textContent = ctx.caps.ffmpeg ? '' : t('settings.ffmpegMissing');
 }
 

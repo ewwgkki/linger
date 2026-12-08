@@ -122,7 +122,7 @@
       <div class="seek"><span id="tcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" data-i18n-aria-label="player.seek"><span id="tdur">0:00</span></div>
     </div>
     <div class="pl-right">
-      <button class="tbtn" id="minibtn" type="button" aria-pressed="false" data-i18n-title="mini.open" data-i18n-aria-label="mini.open"><svg class="i"><use href="#i-mini"/></svg></button>
+      <button class="tbtn" id="minibtn" data-desktop type="button" aria-pressed="false" data-i18n-title="mini.open" data-i18n-aria-label="mini.open"><svg class="i"><use href="#i-mini"/></svg></button>
       <button class="tbtn" id="lyricsbtn" type="button" aria-pressed="false" aria-controls="lyrics" data-i18n-title="lyrics.open" data-i18n-aria-label="lyrics.title"><svg class="i"><use href="#i-lyrics"/></svg></button>
       <button class="tbtn" id="npbtn" type="button" aria-pressed="false" aria-controls="nowplaying" data-i18n-title="np.fullLyrics" data-i18n-aria-label="np.fullLyrics"><svg class="i"><use href="#i-expand"/></svg></button>
       <button class="tbtn" id="queuebtn" type="button" aria-pressed="false" aria-controls="queue" data-i18n-title="queue.open" data-i18n-aria-label="queue.title"><svg class="i"><use href="#i-list"/></svg></button>
@@ -217,7 +217,7 @@
         <h3 data-i18n="settings.tab.general"></h3>
         <div class="set-row"><label for="langsel" data-i18n="settings.language"></label><select class="set-select" id="langsel"></select></div>
         <div class="set-row"><span data-i18n="settings.theme"></span><div class="seg" id="skinseg" role="group" data-i18n-aria-label="settings.theme"></div></div>
-        <div class="set-row"><label for="closesel" data-i18n="settings.closeAction"></label><select class="set-select" id="closesel"><option value="tray" data-i18n="settings.close.tray"></option><option value="quit" data-i18n="settings.close.quit"></option></select></div>
+        <div class="set-row" data-desktop><label for="closesel" data-i18n="settings.closeAction"></label><select class="set-select" id="closesel"><option value="tray" data-i18n="settings.close.tray"></option><option value="quit" data-i18n="settings.close.quit"></option></select></div>
         <div class="set-row"><div><label for="xfadesel" data-i18n="settings.crossfade"></label><p class="set-sub" data-i18n="settings.crossfadeHint"></p></div><select class="set-select" id="xfadesel"></select></div>
         <div class="set-row"><div><label for="normsw" data-i18n="settings.normalize"></label><p class="set-sub" id="normhint"></p></div><span class="set-sw"><input type="checkbox" role="switch" id="normsw"><i></i></span></div>
         <div class="set-row"><div><label for="lyneteasesw" data-i18n="settings.netease"></label><p class="set-sub" data-i18n="lyrics.neteaseHint"></p></div><span class="set-sw"><input type="checkbox" role="switch" id="lyneteasesw"><i></i></span></div>
@@ -225,19 +225,19 @@
 
       <section class="set-pane" id="setpane-library" role="tabpanel" aria-labelledby="settab-library" hidden>
         <h3 data-i18n="settings.tab.library"></h3>
-        <div class="set-row slim"><span data-i18n="top.folders"></span><button class="btn" type="button" id="addfolder"><svg class="i"><use href="#i-new"/></svg><span data-i18n="settings.add"></span></button></div>
+        <div class="set-row slim"><span data-i18n="top.folders"></span><button class="btn" type="button" id="addfolder" data-desktop><svg class="i"><use href="#i-new"/></svg><span data-i18n="settings.add"></span></button></div>
         <p class="set-sub" id="rootsmsg" aria-live="polite"></p>
         <div id="rootlist"></div>
         <div class="set-row"><div><span data-i18n="settings.library"></span><p class="set-sub" id="scaninfo"></p></div><button class="btn" type="button" id="scanbtn"><span data-i18n="settings.startScan"></span></button></div>
         <div class="progress" id="scanprog" hidden><i></i></div>
         <p class="set-sub" id="scanmsg" aria-live="polite"></p>
         <details class="help" id="skipbox" hidden><summary id="skipsum"></summary><ul class="skips" id="skips"></ul></details>
-        <div class="set-row" id="renameundorow" hidden><div><span data-i18n="rename.undoTitle"></span><p class="set-sub" id="renameundoinfo"></p></div><button class="btn" type="button" id="renameundo" data-i18n="rename.undo"></button></div>
-        <div class="set-row"><span data-i18n="import.title"></span><button class="btn" type="button" id="importopen" data-i18n="settings.importOpen"></button></div>
+        <div class="set-row" id="renameundorow" data-desktop hidden><div><span data-i18n="rename.undoTitle"></span><p class="set-sub" id="renameundoinfo"></p></div><button class="btn" type="button" id="renameundo" data-i18n="rename.undo"></button></div>
+        <div class="set-row" data-desktop><span data-i18n="import.title"></span><button class="btn" type="button" id="importopen" data-i18n="settings.importOpen"></button></div>
         <div class="set-row"><div><span data-i18n="backup.title"></span><p class="set-sub" data-i18n="backup.hint"></p></div><button class="btn" type="button" id="backupnow" data-i18n="backup.now"></button></div>
         <p class="set-sub" id="backupmsg" aria-live="polite"></p>
         <div id="backuplist"></div>
-        <div class="set-row slim last bak-acts"><button class="set-link" type="button" id="backupall" hidden></button><span class="bak-gap"></span><button class="btn" type="button" id="backupfile" data-i18n="backup.restoreFile"></button><button class="btn" type="button" id="backupfolder" data-i18n="backup.openFolder"></button></div>
+        <div class="set-row slim last bak-acts"><button class="set-link" type="button" id="backupall" hidden></button><span class="bak-gap"></span><button class="btn" type="button" id="backupfile" data-desktop data-i18n="backup.restoreFile"></button><button class="btn" type="button" id="backupfolder" data-desktop data-i18n="backup.openFolder"></button></div>
         <div class="set-sheet" id="importsheet" hidden>
           <h3 data-i18n="import.title"></h3>
           <p class="set-sub" data-i18n="import.step1"></p>
@@ -250,8 +250,8 @@
       <section class="set-pane" id="setpane-about" role="tabpanel" aria-labelledby="settab-about" hidden>
         <h3 data-i18n="settings.tab.about"></h3>
         <div class="set-brand"><span class="set-mark" aria-hidden="true"><i></i></span><div><b data-i18n="settings.brand"></b><p class="set-sub" id="setversion"></p></div></div>
-        <div class="upd-card" id="updcard" aria-live="polite"></div>
-        <div class="set-row"><div><label for="updautosw" data-i18n="update.auto"></label><p class="set-sub" data-i18n="update.autoHint"></p></div><span class="set-sw"><input type="checkbox" role="switch" id="updautosw"><i></i></span></div>
+        <div class="upd-card" id="updcard" data-desktop aria-live="polite"></div>
+        <div class="set-row" data-desktop><div><label for="updautosw" data-i18n="update.auto"></label><p class="set-sub" data-i18n="update.autoHint"></p></div><span class="set-sw"><input type="checkbox" role="switch" id="updautosw"><i></i></span></div>
         <div class="set-row" id="ffmpegrow" hidden><p class="set-sub set-bad" id="ffmpeginfo"></p></div>
         <div class="set-links"><button type="button" data-link="home" data-i18n="settings.github"></button><button type="button" data-link="licenses" data-i18n="settings.licenses"></button></div>
       </section>

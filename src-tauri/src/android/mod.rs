@@ -62,3 +62,18 @@ pub fn android_music_access(app: AppHandle, state: State<'_, AppState>) -> Resul
     }
     Ok(MusicAccess { granted: true, added })
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct Insets {
+    pub top: f64,
+    pub bottom: f64,
+    pub left: f64,
+    pub right: f64,
+}
+
+/// How much of the screen the status bar, gesture bar and camera cutout cover (CSS pixels).
+#[tauri::command(async)]
+pub fn android_insets(app: AppHandle) -> Result<Insets, String> {
+    let native = app.state::<Native<tauri::Wry>>();
+    native.0.run_mobile_plugin("insets", ()).map_err(|e| e.to_string())
+}
