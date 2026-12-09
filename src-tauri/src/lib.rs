@@ -113,6 +113,8 @@ pub fn run() {
             commands::library::add_roots,
             commands::library::remove_root,
             commands::library::start_scan,
+            commands::library::excluded_folders,
+            commands::library::set_excluded_folders,
             commands::library::swap_title_artist,
             commands::player::player_crossfade,
             commands::player::player_set_crossfade,
@@ -168,6 +170,8 @@ pub fn run() {
             android::android_music_access,
             #[cfg(target_os = "android")]
             android::android_insets,
+            #[cfg(target_os = "android")]
+            android::android_list_dirs,
             #[cfg(target_os = "android")]
             android::android_sleep_timer,
             #[cfg(target_os = "android")]

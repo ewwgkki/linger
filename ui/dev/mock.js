@@ -355,6 +355,14 @@ export function createMock() {
       lib.roots = lib.roots.filter((r) => r.id !== id);
       return lib.roots.map((r) => ({ ...r }));
     },
+    excluded_folders: () => [...(globalThis.__skipped || [])],
+    set_excluded_folders: ({ paths }) => (globalThis.__skipped = [...new Set(paths)].sort()),
+    android_list_dirs: ({ path = '/storage/emulated/0' } = {}) => {
+      const top = '/storage/emulated/0';
+      const tree = { '': ['Alarms', 'DCIM', 'Download', 'Music', 'Notifications', 'Recordings', 'Ringtones'], Music: ['周杰伦', 'Jazz', 'Recordings'], Download: ['歌'] };
+      const rel = path === top ? '' : path.slice(top.length + 1);
+      return { path, parent: path === top ? null : path.slice(0, path.lastIndexOf('/')), dirs: (tree[rel] || []).map((name) => ({ name, path: `${path}/${name}` })) };
+    },
     set_app_title: () => {},
     sound_settings: () => ({ normalize: !!globalThis.__normalize, running: !!globalThis.__normalize, done: globalThis.__normalize ? 123 : 0, total: 400 }),
     sound_set_normalize: ({ enabled }) => {

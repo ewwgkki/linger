@@ -92,17 +92,25 @@ pub fn dir_cover(dir: &Path) -> Option<PathBuf> {
 
 /// Full scan holding `&mut Db` (tests, CLI).
 pub fn scan(db: &mut Db, roots: &[Root], online: &HashSet<i64>, progress: &mut dyn FnMut(Progress)) -> ScanReport {
+    scan_skipping(db, roots, online, &[], progress)
+}
+
+/// Same as [`scan`], leaving out the folders in `skip` (absolute paths) and everything under them.
+/// Songs already in the library from those folders are removed.
+pub fn scan_skipping(db: &mut Db, roots: &[Root], online: &HashSet<i64>, skip: &[PathBuf], progress: &mut dyn FnMut(Progress)) -> ScanReport {
     let cell = RefCell::new(db);
-    scan_with(&mut |f| f(&mut cell.borrow_mut()), roots, online, progress)
+    scan_with(&mut |f| f(&mut cell.borrow_mut()), roots, online, skip, progress)
 }
 
 /// Same as [`scan`], but locks the shared database only for each individual read/write,
 /// so the UI can query the library while a scan runs.
-pub fn scan_shared(db: &Mutex<Db>, roots: &[Root], online: &HashSet<i64>, progress: &mut dyn FnMut(Progress)) -> ScanReport {
+/// `skip` works as in [`scan_skipping`].
+pub fn scan_shared(db: &Mutex<Db>, roots: &[Root], online: &HashSet<i64>, skip: &[PathBuf], progress: &mut dyn FnMut(Progress)) -> ScanReport {
     scan_with(
         &mut |f| f(&mut db.lock().unwrap_or_else(|e| e.into_inner())),
         roots,
         online,
+        skip,
         progress,
     )
 }
@@ -159,7 +167,8 @@ fn mtime_of(m: &std::fs::Metadata) -> i64 {
     }
 }
 
-fn walk(root: &Path) -> Walk {
+/// `skip`: absolute folders left out, with everything under them.
+fn walk(root: &Path, skip: &[PathBuf]) -> Walk {
     let mut w = Walk { dirs: BTreeMap::new(), failed: vec![] };
     let mut stack = vec![String::new()];
     while let Some(sub) = stack.pop() {
@@ -186,8 +195,10 @@ fn walk(root: &Path) -> Walk {
             if ft.is_dir() {
                 // Android: app data and app media (voice notes, ringtones of apps) are not music
                 let android_apps = cfg!(target_os = "android") && sub.is_empty() && name == "Android";
-                if !SKIP_DIRS.contains(&name.as_str()) && !android_apps {
-                    stack.push(join_rel(&sub, &name));
+                let child = join_rel(&sub, &name);
+                let skipped = !skip.is_empty() && skip.iter().any(|s| s.as_path() == abs_path(root, &child));
+                if !SKIP_DIRS.contains(&name.as_str()) && !android_apps && !skipped {
+                    stack.push(child);
                 }
                 continue;
             }
@@ -366,12 +377,12 @@ fn display(p: &Path) -> String {
     p.to_string_lossy().into_owned()
 }
 
-fn scan_with(with: &mut WithDb, roots: &[Root], online: &HashSet<i64>, progress: &mut dyn FnMut(Progress)) -> ScanReport {
+fn scan_with(with: &mut WithDb, roots: &[Root], online: &HashSet<i64>, skip: &[PathBuf], progress: &mut dyn FnMut(Progress)) -> ScanReport {
     let mut rep = ScanReport::default();
     let walks: Vec<(&Root, Walk)> = roots
         .iter()
         .filter(|r| online.contains(&r.id))
-        .map(|r| (r, walk(Path::new(&r.path))))
+        .map(|r| (r, walk(Path::new(&r.path), skip)))
         .collect();
     let total: usize = walks.iter().flat_map(|(_, w)| w.dirs.values()).map(|d| d.audio.len()).sum();
     let mut done = 0usize;
@@ -570,6 +581,22 @@ mod tests {
     }
 
     #[test]
+    fn skipped_folders_are_left_out_and_their_songs_removed() {
+        let t = tempfile::tempdir().unwrap();
+        for rel in ["Music/a.mp3", "Recordings/call.mp3", "Recordings/sub/memo.mp3", "Music/Ringtones/r.mp3"] {
+            put(t.path(), rel, &mp3("x"));
+        }
+        let (mut db, roots, online) = setup(t.path());
+        assert_eq!(scan(&mut db, &roots, &online, &mut |_| {}).count, 4);
+        let skip = vec![t.path().join("Recordings"), t.path().join("Music").join("Ringtones")];
+        let rep = scan_skipping(&mut db, &roots, &online, &skip, &mut |_| {});
+        assert_eq!(rep.count, 1);
+        assert_eq!(db.all_songs().unwrap()[0].rel, "Music/a.mp3");
+        // taking a folder off the list brings its songs back
+        assert_eq!(scan_skipping(&mut db, &roots, &online, &skip[..1], &mut |_| {}).count, 2);
+    }
+
+    #[test]
     fn scan_skips_fake_mp3_with_reason() {
         let t = tempfile::tempdir().unwrap();
         put(t.path(), "fake.mp3", &[&b"MZ\x90\0"[..], &[0u8; 1000]].concat());
@@ -703,7 +730,7 @@ mod tests {
         put(t.path(), "a/x.mp3", &mp3("x"));
         let (db, roots, online) = setup(t.path());
         let m = Mutex::new(db);
-        assert_eq!(scan_shared(&m, &roots, &online, &mut |_| {}).count, 1);
+        assert_eq!(scan_shared(&m, &roots, &online, &[], &mut |_| {}).count, 1);
     }
 
     #[test]

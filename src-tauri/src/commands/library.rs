@@ -1,7 +1,7 @@
 //! Library commands and events for the frontend.
 
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -296,7 +296,8 @@ fn scan_pass(app: &AppHandle, state: &AppState) {
     if let Ok(dto) = roots_dto(&state.db(), &online) {
         let _ = app.emit("library://roots", dto);
     }
-    let rep = scan_shared(&state.db, &roots, &online, &mut |p| {
+    let skip: Vec<PathBuf> = excluded(&state.db()).into_iter().map(PathBuf::from).collect();
+    let rep = scan_shared(&state.db, &roots, &online, &skip, &mut |p| {
         let _ = app.emit("scan://progress", p);
     });
     super::player::follow_renames(app, &rep.moved);
@@ -336,6 +337,38 @@ fn spawn_scan_for(app: AppHandle, root: Option<i64>) {
     if spawned.is_err() {
         app.state::<AppState>().scan.abort();
     }
+}
+
+/// Settings key: JSON list of absolute folders the scan leaves out.
+pub const EXCLUDED_KEY: &str = "excluded_folders";
+
+/// Folders the scan leaves out (absolute paths); `None` when never set.
+pub fn excluded_setting(db: &Db) -> Option<Vec<String>> {
+    db.setting(EXCLUDED_KEY).ok().flatten().and_then(|v| serde_json::from_str(&v).ok())
+}
+
+pub fn excluded(db: &Db) -> Vec<String> {
+    excluded_setting(db).unwrap_or_default()
+}
+
+/// Saves the skipped folders: normalized, without blanks or duplicates, sorted.
+pub fn set_excluded(db: &Db, paths: &[String]) -> crate::db::Result<Vec<String>> {
+    let mut v: Vec<String> = paths.iter().map(|p| normalize_root(p)).filter(|p| !p.is_empty()).collect();
+    v.sort();
+    v.dedup();
+    db.set_setting(EXCLUDED_KEY, &serde_json::to_string(&v).unwrap_or_else(|_| "[]".into()))?;
+    Ok(v)
+}
+
+#[tauri::command(async)]
+pub fn excluded_folders(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    Ok(excluded(&state.db()))
+}
+
+/// Replaces the list of skipped folders. The caller starts a scan to apply it.
+#[tauri::command(async)]
+pub fn set_excluded_folders(paths: Vec<String>, state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    set_excluded(&state.db(), &paths).map_err(err)
 }
 
 /// Shows a music folder in File Explorer or Finder. Only folders already in the library can be opened.

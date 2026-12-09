@@ -484,7 +484,7 @@ function results(el) {
 }
 
 // ---------- settings ----------
-let xfade = 0, normalize = false, scanning = false, scanText = '';
+let xfade = 0, normalize = false, scanning = false, scanText = '', skipped = [];
 const CROSSFADE = [0, 2, 4, 6, 8, 10, 12];
 function renderSettings(el) {
   const sw = (id, on) => `<span class="sw${on ? ' on' : ''}" id="${id}"></span>`;
@@ -500,6 +500,7 @@ function renderSettings(el) {
       <button type="button" class="srow" id="netease"><span class="t">${esc(t('settings.netease'))}<small>${esc(t('m.set.neteaseHint'))}</small></span>${sw('neteasesw', ly.netease)}</button>
     </div>
     <div class="gl">${esc(t('m.library'))}</div><div class="group">
+      ${isAndroid || isMock ? `<button type="button" class="srow" id="folders"><span class="t">${esc(t('m.folders.title'))}<small>${esc(t('m.folders.summary', { n: ctx.lib.roots.length, k: skipped.length }))}</small></span><span class="v">${chev}</span></button>` : ''}
       <button type="button" class="srow" id="rescan"><span class="t">${esc(t('m.set.rescan'))}<small id="scaninfo">${esc(scanning ? scanText : t('m.set.rescanInfo', { n: ctx.lib.songs.length, when: last || '-' }))}</small></span><span class="v">${chev}</span></button>
       <button type="button" class="srow" id="backup"><span class="t">${esc(t('backup.title'))}<small>${esc(t('m.set.backupHint'))}</small></span><span class="v">${chev}</span></button>
     </div>
@@ -513,6 +514,8 @@ function renderSettings(el) {
   el.querySelector('#norm').onclick = () => api.invoke('sound_set_normalize', { enabled: !normalize }).then(() => { normalize = !normalize; renderSettings(el); }).catch((e) => toast(String(e)));
   el.querySelector('#netease').onclick = () => setNetease(!ly.netease).then(() => renderSettings(el)).catch((e) => toast(String(e)));
   el.querySelector('#rescan').onclick = () => startScan();
+  const fb = el.querySelector('#folders');
+  if (fb) fb.onclick = () => push('home', renderFolders);
   el.querySelector('#backup').onclick = () => backupSheet();
   el.querySelector('#langbtn').onclick = () => {
     const follow = store.get('langFollow', true);
@@ -524,6 +527,103 @@ function renderSettings(el) {
   };
   const ver = globalThis.__TAURI__ && globalThis.__TAURI__.app;
   if (ver) ver.getVersion().then((v) => { const s = el.querySelector('#ver'); if (s) s.textContent = v; }).catch(() => {});
+}
+
+// ---------- music folders (Android) ----------
+const STORAGE = '/storage/emulated/0';
+const under = (p, dir) => p === dir || p.startsWith(dir.replace(/\/+$/, '') + '/');
+/** "Music/Rock" for a folder in shared storage; the storage itself is "Phone storage". */
+function folderName(p) {
+  if (p === STORAGE) return t('m.folders.storage');
+  return p.startsWith(STORAGE + '/') ? p.slice(STORAGE.length + 1) : p;
+}
+
+function renderFolders(el) {
+  const roots = ctx.lib.roots;
+  const x = icon('x');
+  el.innerHTML = `<div class="hdr"><button type="button" class="ib back" id="back">${icon('back')}</button><h1 style="font-size:22px">${esc(t('m.folders.title'))}</h1></div>
+    <p class="hint" style="padding:0 6px 4px">${esc(t('m.folders.intro'))}</p>
+    <div class="gl">${esc(t('m.folders.scan'))}</div><div class="group">
+      ${roots.map((r) => `<div class="srow"><span class="t">${esc(folderName(r.path))}<small>${esc(t('settings.folderCount', { n: r.count }))}</small></span><button type="button" class="ib" data-rmroot="${r.id}" aria-label="${esc(t('m.remove'))}">${x}</button></div>`).join('')}
+      <button type="button" class="srow" id="addroot"><span class="t">${esc(t('m.folders.add'))}</span><span class="v">${icon('plus')}</span></button>
+    </div>
+    <div class="gl">${esc(t('m.folders.skip'))}</div><div class="group">
+      ${skipped.map((p, i) => `<div class="srow"><span class="t">${esc(folderName(p))}</span><button type="button" class="ib" data-rmskip="${i}" aria-label="${esc(t('m.remove'))}">${x}</button></div>`).join('')}
+      <button type="button" class="srow" id="addskip"><span class="t">${esc(t('m.folders.addSkip'))}<small>${esc(t('m.folders.skipHint'))}</small></span><span class="v">${icon('plus')}</span></button>
+    </div>`;
+  el.querySelector('#back').onclick = pop;
+  el.querySelector('#addroot').onclick = () => push('home', (p) => renderPicker(p, 'root'));
+  el.querySelector('#addskip').onclick = () => push('home', (p) => renderPicker(p, 'skip'));
+  el.querySelectorAll('[data-rmroot]').forEach((b) => { b.onclick = () => removeFolder(roots.find((r) => r.id === +b.dataset.rmroot)); });
+  el.querySelectorAll('[data-rmskip]').forEach((b) => { b.onclick = () => setSkipped(skipped.filter((_, i) => i !== +b.dataset.rmskip)); });
+}
+
+async function removeFolder(r) {
+  if (!r) return;
+  if (!(await confirmSheet(t('m.folders.removeTitle', { name: folderName(r.path) }), t('m.folders.removeText', { n: r.count }), t('m.remove'), true))) return;
+  try {
+    await api.invoke('remove_root', { id: r.id });
+    await loadLibrary();
+  } catch (e) { toast(String(e)); }
+}
+
+async function setSkipped(list) {
+  try {
+    skipped = await api.invoke('set_excluded_folders', { paths: list });
+    repaintAll();
+    startScan();
+  } catch (e) { toast(String(e)); }
+}
+
+/** Picks a folder in shared storage: `mode` 'root' adds it to the library, 'skip' leaves it out. */
+function renderPicker(el, mode, page) {
+  const st = el._pick || (el._pick = { path: STORAGE, list: null, err: '' });
+  const pathName = folderName(st.path);
+  const rows = st.list ? st.list.dirs.map((d, i) => `<button type="button" class="srow" data-dir="${i}"><span class="t">${esc(d.name)}</span><span class="v">${icon('chev')}</span></button>`).join('') : '';
+  el.innerHTML = `<div class="hdr"><button type="button" class="ib back" id="back">${icon('back')}</button><h1 style="font-size:20px">${esc(t(mode === 'root' ? 'm.folders.pickRoot' : 'm.folders.pickSkip'))}</h1></div>
+    <div class="group">
+      ${st.list && st.list.parent ? `<button type="button" class="srow" id="up"><span class="t">${esc(t('m.folders.up'))}</span><span class="v">${icon('back')}</span></button>` : ''}
+      <div class="srow"><span class="t"><b>${esc(pathName)}</b></span><button type="button" class="btn pri" id="choose">${esc(t('m.folders.choose'))}</button></div>
+    </div>
+    <div class="gl"></div><div class="group">${rows || `<p class="hint">${esc(st.err ? t(st.err) : st.list ? t('m.folders.noSub') : t('m.folders.loading'))}</p>`}</div>`;
+  const go = (path) => {
+    st.path = path; st.list = null; st.err = '';
+    renderPicker(el, mode);
+    api.invoke('android_list_dirs', { path }).then((l) => { if (st.path === path) { st.list = l; renderPicker(el, mode); } })
+      .catch((e) => { if (st.path === path) { st.err = String(e).startsWith('m.') ? String(e) : 'm.folders.unreadable'; renderPicker(el, mode); } });
+  };
+  el.querySelector('#back').onclick = pop;
+  const up = el.querySelector('#up');
+  if (up) up.onclick = () => go(st.list.parent);
+  el.querySelectorAll('[data-dir]').forEach((b) => { b.onclick = () => go(st.list.dirs[+b.dataset.dir].path); });
+  el.querySelector('#choose').onclick = () => (mode === 'root' ? chooseRoot(st.path) : chooseSkip(st.path));
+  if (!st.list && !st.err && !st.loading) { st.loading = true; go(st.path); }
+}
+
+async function chooseRoot(path) {
+  const roots = ctx.lib.roots;
+  if (roots.some((r) => r.path === path)) { toast(t('m.folders.already')); return; }
+  const outer = roots.filter((r) => under(path, r.path));
+  if (outer.length) {
+    // e.g. the whole phone is scanned and Music is picked: scan only Music from now on
+    const ok = await confirmSheet(t('m.folders.onlyTitle', { name: folderName(path) }), t('m.folders.onlyText', { outer: folderName(outer[0].path), name: folderName(path) }), t('m.ok'));
+    if (!ok) return;
+  }
+  try {
+    await api.invoke('add_roots', { paths: [path] });
+    // folders now covered by the new one, and the one it replaces
+    for (const r of roots) if (r.path !== path && (under(r.path, path) || outer.includes(r))) await api.invoke('remove_root', { id: r.id });
+    await loadLibrary();
+    pop();
+    startScan();
+  } catch (e) { toast(String(e)); }
+}
+
+async function chooseSkip(path) {
+  if (ctx.lib.roots.some((r) => r.path === path)) { toast(t('m.folders.skipRoot')); return; }
+  if (!ctx.lib.roots.some((r) => under(path, r.path))) { toast(t('m.folders.notScanned')); return; }
+  if (!skipped.includes(path)) await setSkipped([...skipped, path]);
+  pop();
 }
 
 function startScan() {
@@ -597,6 +697,7 @@ async function boot() {
   systemBars();
   api.invoke('player_crossfade').then((n) => { xfade = n || 0; }).catch(() => {});
   api.invoke('sound_settings').then((s) => { normalize = !!(s && s.normalize); }).catch(() => {});
+  api.invoke('excluded_folders').then((v) => { skipped = v || []; }).catch(() => {});
   api.listen('scan://progress', ({ done, total }) => { scanning = true; scanText = t('scan.progress', { done, total }); repaintScan(); });
   api.listen('scan://finished', ({ count }) => {
     scanning = false;
@@ -608,7 +709,10 @@ async function boot() {
   if (isMock) devShot(new URLSearchParams(location.search).get('go'));
   if (isAndroid) {
     const access = await api.invoke('android_music_access').catch(() => null);
-    if (access && access.added) { scanning = true; scanText = t('m.scanning'); repaintScan(); }
+    if (access && (access.added || access.cleaning)) {
+      scanning = true; scanText = t('m.scanning'); repaintScan();
+      api.invoke('excluded_folders').then((v) => { skipped = v || []; }).catch(() => {});
+    }
     else if (access && !access.granted) toast(t('m.needPermission'), 6000);
   }
 }
@@ -638,6 +742,8 @@ function devShot(go) {
     else if (go === 'pl') showTab('pl');
     else if (go === 'fav') { showTab('pl'); openPlaylist(FAV); }
     else if (go === 'settings') push('home', renderSettings);
+    else if (go === 'folders') { push('home', renderSettings); push('home', renderFolders); }
+    else if (go === 'picker') { push('home', renderSettings); push('home', renderFolders); push('home', (p) => renderPicker(p, 'root')); }
     else if (go.startsWith('search')) { showTab('search'); const q = document.getElementById('q'); q.value = go.slice(7) || ''; state.q = q.value; results(stacks.search[0].el); q.blur(); }
   })();
 }
