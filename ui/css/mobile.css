@@ -452,7 +452,7 @@ html.shot *,html.shot *::before,html.shot *::after{transition:none!important;ani
 [data-mtheme="record"] .rhero-disc.on{animation-play-state:running}
 [data-mtheme="fresh"] .np-seek{--np-ink:var(--accent)}
 
-/* ---------- wine: flat cream library, burgundy player (fixed colour, not from the cover) ---------- */
+/* ---------- wine: flat cream library, burgundy accents; the player page is tinted by the cover ---------- */
 :root[data-mtheme="wine"]{
   --bg:#faf4ea; --card:#fffaf2; --soft:#f1e8dc; --ink:#222222; --muted:#7a7268; --faint:#aa9f93; --line:#e8ded2;
   --accent:#ff8a00; --accent-ink:#fff; --accent-soft:#ffecd4; --bar:#6b1f1e; --bar-ink:#fff6ec; --wine:#6b1f1e; --wine-deep:#3a1211;
@@ -488,8 +488,6 @@ html.shot *,html.shot *::before,html.shot *::after{transition:none!important;ani
 [data-mtheme="wine"] .nav{background:var(--bg);border-top:1px solid var(--line)}
 [data-mtheme="wine"] .nav button{color:var(--faint)}
 [data-mtheme="wine"] .nav button.on{color:var(--accent)}
-[data-mtheme="wine"] .np{background:radial-gradient(120% 60% at 50% 22%,#8a2c27 0%,var(--wine) 45%,var(--wine-deep) 100%);color:#fff6ec}
-[data-mtheme="wine"] .np>*{--np-ink:#fff6ec;--np-mute:rgba(255,238,224,.68);--np-off:rgba(255,238,224,.45);--np-top:var(--wine);--np-track:rgba(255,255,255,.2);--np-press:rgba(255,255,255,.12)}
 [data-mtheme="wine"] .np-seek{--np-ink:var(--accent)}
 [data-mtheme="wine"] .np-ctl .ib.on,[data-mtheme="wine"] #npfav.on,[data-mtheme="wine"] .np-foot button.on{color:var(--accent)}
 [data-mtheme="wine"] .np-ctl .pp{background:#fbefe3;box-shadow:0 10px 24px rgba(0,0,0,.3)}
