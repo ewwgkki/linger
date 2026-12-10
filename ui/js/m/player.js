@@ -106,7 +106,9 @@ const darkMode = matchMedia('(prefers-color-scheme: dark)');
 /** Status bar icons: light over the player page, else following the page colours. */
 export function systemBars() {
   if (isMock) return;
-  api.invoke('android_system_bars', { light: !npOpen && !darkMode.matches }).catch(() => {});
+  // the record theme's player page is a dark backdrop; the others stay light unless the phone is dark
+  const darkPage = npOpen && document.documentElement.dataset.mtheme === 'record';
+  api.invoke('android_system_bars', { light: !darkPage && !darkMode.matches }).catch(() => {});
 }
 export const nowPlayingOpen = () => npOpen;
 
@@ -117,6 +119,7 @@ function paintCover() {
   shownCover = key;
   $('nplabel').className = 'disc-label ' + (s ? cover(s).match(/cv (g\d)/)[1] : 'g6');
   $('nplabel').innerHTML = s ? cover(s).replace(/^<span[^>]*>|<\/span>$/g, '') : '';
+  $('npart').innerHTML = s ? cover(s) + '<span class="np-art-rec"><i class="' + $('nplabel').className + '">' + $('nplabel').innerHTML + '</i></span>' : '';
   const seq = ++colorSeq;
   if (!s) return;
   api.invoke('cover_color', { id: s.id }).catch(() => null).then((rgb) => {

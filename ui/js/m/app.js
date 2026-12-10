@@ -227,39 +227,58 @@ function cardRow(songs, act) {
   return `<div class="hrow">${songs.map((s, i) => `<button type="button" class="card" data-${act}="${i}">${cover(s)}<b>${esc(s.t)}</b><span>${esc(artistOf(s))}</span></button>`).join('')}</div>`;
 }
 
+const THEMES = ['paper', 'record', 'fresh'];
+const theme = () => document.documentElement.dataset.mtheme || 'paper';
+/** Switches the phone theme (paper, record or fresh); it is kept for the next start too. */
+function setTheme(name) {
+  document.documentElement.dataset.mtheme = name;
+  store.set('theme', name);
+  repaintAll();
+  systemBars();
+}
+/** The sidebar record of the desktop app, as the paper theme's home logo. */
+const LOGO = '<svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16.6" fill="#26272c"/><path d="M7.6 14.2A11 11 0 0 1 14.2 7.6" fill="none" stroke="#fbf3e6" stroke-opacity=".45" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="18" r="6.6" fill="var(--accent)"/><circle cx="18" cy="18" r="1.7" fill="#26272c"/></svg>';
+const greeting = () => { const h = new Date().getHours(); return t(h < 11 ? 'm.greet.morning' : h < 18 ? 'm.greet.afternoon' : 'm.greet.evening'); };
+
 function renderHome(el) {
   const songs = ctx.lib.songs;
   const ps = playerState();
   const cur = ps.id && ctx.byId.get(ps.id);
   const g = groups();
-  let hero;
-  if (cur) {
-    const url = cover(cur).match(/src="([^"]+)"/);
-    hero = `<button type="button" class="hero ${tint(cur.b || cur.t)}" id="hero">${url ? `<img class="bgimg" src="${url[1]}" alt="">` : ''}
-      <small>${esc(t(ps.playing ? 'm.nowPlaying' : 'm.continue'))}</small><b>${esc(cur.t)}</b><small>${esc([artistOf(cur), cur.b].filter(Boolean).join(' · '))}</small>
-      <span class="pb" id="heropp">${icon(ps.playing ? 'pause' : 'play')}</span></button>`;
-  } else if (songs.length) {
-    hero = `<button type="button" class="hero g6" id="heroshuffle"><small>${esc(t('m.library'))}</small><b>${esc(t('m.shuffleAll'))}</b><small>${esc(songsMeta(songs))}</small><span class="pb">${icon('shuf')}</span></button>`;
-  } else hero = `<div class="hero empty">${esc(t(scanning ? 'm.scanning' : 'm.noSongs'))}${scanning ? `<br><small id="scanprog">${esc(scanText)}</small>` : ''}</div>`;
+  const th = theme();
   const recent = [...songs].sort((a, b) => (b.ad || 0) - (a.ad || 0)).slice(0, 12);
   const top = (topSongs || []).map((x) => ctx.byId.get(x.id)).filter(Boolean).slice(0, 12);
-  el.innerHTML = `<div class="hdr"><h1>Linger</h1><button type="button" class="ib" id="opensettings">${icon('gear')}</button></div>
-    ${hero}
-    <div class="tiles">
-      <button type="button" class="tile" data-go="songs">${icon('lib')}${esc(t('nav.songs'))}<small>${songs.length}</small></button>
-      <button type="button" class="tile" data-go="albums">${icon('disc')}${esc(t('nav.albums'))}<small>${g.albums.length}</small></button>
-      <button type="button" class="tile" data-go="artists">${icon('mic')}${esc(t('nav.artists'))}<small>${g.artists.length}</small></button>
-      <button type="button" class="tile" data-go="fav">${icon('heart')}${esc(t('m.favShort'))}<small>${pl.favItems.length}</small></button>
-    </div>
-    ${recent.length ? `<div class="sec"><h2>${esc(t('m.recentlyAdded'))}</h2><button type="button" data-go="added">${esc(t('m.all'))}${icon('chev')}</button></div>${cardRow(recent, 'recent')}` : ''}
+  const gear = `<button type="button" class="ib gear" id="opensettings">${icon('gear')}</button>`;
+  const shelves = `${recent.length ? `<div class="sec"><h2>${esc(t('m.recentlyAdded'))}</h2><button type="button" data-go="added">${esc(t('m.all'))}${icon('chev')}</button></div>${cardRow(recent, 'recent')}` : ''}
     ${top.length ? `<div class="sec"><h2>${esc(t('m.mostPlayed'))}</h2></div>${cardRow(top, 'top')}` : ''}`;
+  const empty = songs.length ? '' : `<div class="hero empty">${esc(t(scanning ? 'm.scanning' : 'm.noSongs'))}${scanning ? `<br><small id="scanprog">${esc(scanText)}</small>` : ''}</div>`;
+  const go = (k, ic, label, n) => `<button type="button" data-go="${k}">${icon(ic)}<span>${esc(label)}</span><small>${n}</small></button>`;
+  const links = [go('songs', 'lib', t('nav.songs'), songs.length), go('albums', 'disc', t('nav.albums'), g.albums.length),
+    go('artists', 'mic', t('nav.artists'), g.artists.length), go('fav', 'heart', t('m.favShort'), pl.favItems.length)];
+  if (th === 'paper') {
+    el.innerHTML = `<div class="hdr brand">${LOGO}<div class="brand-t"><b>Linger</b><small>${esc(songsMeta(songs))}</small></div>${gear}</div>
+      <button type="button" class="sfield" data-go="search">${icon('search')}<span>${esc(t('m.searchAll'))}</span></button>
+      ${empty || `<div class="group links">${go('shuffle', 'shuf', t('m.shuffleAll'), '')}${links.join('')}</div>`}${shelves}`;
+  } else if (th === 'record') {
+    el.innerHTML = `<div class="hdr"><h1>Linger</h1>${gear}</div>
+      ${empty || `<div class="rhero"><small>${esc(t('m.myLibrary'))}</small><b>${esc(t('meta.songs', { n: songs.length }))}</b><span>${esc(t('m.minutes', { n: minutes(songs) }))}</span>
+        <i class="rhero-disc${ps.playing ? ' on' : ''}"><i class="${cur ? tint(cur.b || cur.t) : 'g6'}">${cur ? cover(cur).replace(/^<span[^>]*>|<\/span>$/g, '') : ''}</i></i>
+        <button type="button" class="rhero-go" data-go="shuffle">${icon('shuf')}${esc(t('m.shuffle'))}</button></div>
+      <div class="tiles">${links.join('')}</div>`}${shelves}`;
+  } else {
+    el.innerHTML = `<div class="hdr"><small class="greet">${esc(greeting())}</small><span class="sp"></span>${gear}</div>
+      <h1 class="ask">${esc(t('m.ask1'))}<br><em>${esc(t('m.ask2'))}</em></h1>
+      ${cur ? `<button type="button" class="cont" id="hero">${cover(cur)}<span class="t"><small>${esc(t(ps.playing ? 'm.nowPlaying' : 'm.continue'))}</small><b>${esc(cur.t)}</b><span>${esc(artistOf(cur))}</span></span><span class="pb" id="heropp">${icon(ps.playing ? 'pause' : 'play')}</span></button>` : ''}
+      ${empty || `<div class="quick">${go('shuffle', 'shuf', t('m.shuffle'), songs.length)}${links[3]}${links[2]}${links[1]}</div>`}${shelves}`;
+  }
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'opensettings') push('home', renderSettings);
     else if (b.id === 'heropp' || e.target.closest('#heropp')) toggle();
     else if (b.id === 'hero') openNowPlaying();
-    else if (b.id === 'heroshuffle') playSongs(songs, 0, true);
+    else if (b.dataset.go === 'shuffle') playSongs(songs, 0, true);
+    else if (b.dataset.go === 'search') { showTab('search'); popToRoot('search'); }
     else if (b.dataset.go === 'fav') { showTab('pl'); popToRoot('pl'); openPlaylist(FAV); }
     else if (b.dataset.go) {
       if (b.dataset.go === 'added') { state.sort = 'added'; store.set('sort', 'added'); }
@@ -504,6 +523,9 @@ function renderSettings(el) {
       <button type="button" class="srow" id="rescan"><span class="t">${esc(t('m.set.rescan'))}<small id="scaninfo">${esc(scanning ? scanText : t('m.set.rescanInfo', { n: ctx.lib.songs.length, when: last || '-' }))}</small></span><span class="v">${chev}</span></button>
       <button type="button" class="srow" id="backup"><span class="t">${esc(t('backup.title'))}<small>${esc(t('m.set.backupHint'))}</small></span><span class="v">${chev}</span></button>
     </div>
+    <div class="gl">${esc(t('m.set.look'))}</div><div class="group">
+      <button type="button" class="srow" id="themebtn"><span class="t">${esc(t('m.theme'))}<small>${esc(t('m.theme.' + theme() + 'Hint'))}</small></span><span class="v">${esc(t('m.theme.' + theme()))}${chev}</span></button>
+    </div>
     <div class="gl">${esc(t('m.set.other'))}</div><div class="group">
       <button type="button" class="srow" id="langbtn"><span class="t">${esc(t('settings.language'))}</span><span class="v">${esc(langName)}${chev}</span></button>
     </div>
@@ -517,6 +539,8 @@ function renderSettings(el) {
   const fb = el.querySelector('#folders');
   if (fb) fb.onclick = () => push('home', renderFolders);
   el.querySelector('#backup').onclick = () => backupSheet();
+  el.querySelector('#themebtn').onclick = () => openSheet(`<div class="sh-title">${esc(t('m.theme'))}</div>${THEMES.map((k) => `<button type="button" class="sh-item theme-opt${k === theme() ? ' on' : ''}" data-act="${k}"><span class="swatch sw-${k}"><i></i><i></i><i></i></span><span class="t"><b>${esc(t('m.theme.' + k))}</b><small>${esc(t('m.theme.' + k + 'Hint'))}</small></span>${k === theme() ? icon('check') : ''}</button>`).join('')}`,
+    (act) => setTheme(act));
   el.querySelector('#langbtn').onclick = () => {
     const follow = store.get('langFollow', true);
     const opts = [['auto', t('m.followSystem'), follow], ...LANGS.map((l) => [l, LANG_NAMES[l], !follow && lang() === l])];
@@ -742,6 +766,7 @@ function devShot(go) {
     else if (go === 'pl') showTab('pl');
     else if (go === 'fav') { showTab('pl'); openPlaylist(FAV); }
     else if (go === 'settings') push('home', renderSettings);
+    else if (go === 'theme') { push('home', renderSettings); setTimeout(() => document.getElementById('themebtn').click(), 50); }
     else if (go === 'folders') { push('home', renderSettings); push('home', renderFolders); }
     else if (go === 'picker') { push('home', renderSettings); push('home', renderFolders); push('home', (p) => renderPicker(p, 'root')); }
     else if (go.startsWith('search')) { showTab('search'); const q = document.getElementById('q'); q.value = go.slice(7) || ''; state.q = q.value; results(stacks.search[0].el); q.blur(); }
