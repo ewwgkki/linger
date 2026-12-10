@@ -13,7 +13,7 @@ import { renderPlaylist, defaultPlSort } from './views/playlist.js';
 import { initPlayer, playList, markRows, libraryChanged, showSaved } from './player.js';
 import { initSettings, openSettings, openImport, startScan, toast } from './settings.js';
 import { initUpdate } from './update.js';
-import { enterPage, sortScope, rememberedSort, pruneSorts } from './filters.js';
+import { enterPage, sortScope, rememberedSort, pruneSorts, nextSort } from './filters.js';
 import { pl, FAV, initPlaylists, loadItems, createPlaylist, renamePlaylist, deletePlaylist, errKey } from './playlists.js';
 import { askName, confirmBox } from './dialogs.js';
 import { createSelection, clickSelect, selectAll, selectedInOrder, pruneSelection, clearSelection } from './selection.js';
@@ -389,7 +389,7 @@ $('view').addEventListener('click', (e) => {
   const ps = tg.closest('[data-psort]');
   if (ps) {
     const c = ps.dataset.psort, cur = state.plSort || defaultPlSort(state.tab);
-    state.plSort = { col: c, dir: cur.col === c ? -cur.dir : (c === 's' || c === 'br' || c === 'ad' ? -1 : 1) };
+    state.plSort = nextSort(cur, c, c === 's' || c === 'br' || c === 'ad' ? -1 : 1);
     rememberSort(state.plSort);
     render(); return;
   }
@@ -412,7 +412,7 @@ $('view').addEventListener('click', (e) => {
   if (a) { e.stopPropagation(); go({ artist: a.dataset.artist, album: null, sort: { col: 'b', dir: 1 } }); return; }
   if (b) { e.stopPropagation(); go({ album: b.dataset.album, artist: null, sort: { col: 'n', dir: 1 } }); return; }
   const srt = tg.closest('[data-sort]');
-  if (srt) { const c = srt.dataset.sort; state.sort = { col: c, dir: state.sort.col === c ? -state.sort.dir : (c === 's' || c === 'br' || c === 'fa' ? -1 : 1) }; rememberSort(state.sort); render(); return; }
+  if (srt) { const c = srt.dataset.sort; state.sort = nextSort(state.sort, c, c === 's' || c === 'br' || c === 'fa' ? -1 : 1); rememberSort(state.sort); render(); return; }
   if (tg.closest('[data-fullscreen]')) { openNowPlaying(); return; }
   // the playing row's cover or title opens the full-screen page too (Ctrl/Shift+click still selects)
   if (tg.closest('.song.now .art, .song.now .t') && !tg.closest('.song.missing') && !(e.ctrlKey || e.metaKey || e.shiftKey)) { openNowPlaying(); return; }

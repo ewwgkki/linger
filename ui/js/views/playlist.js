@@ -5,7 +5,7 @@ import { api } from '../api.js';
 import { mountVList } from '../vlist.js';
 import { attachReorder } from '../reorder.js';
 import { pl, FAV, cachedItems, loadItems, itemsToRows, selectRows, errKey, moveCached, refetchItems } from '../playlists.js';
-import { art, withCover, rowHtml, rowHeight, SORTS, chips, pageQualityBar, toolbarLeft } from './songs.js';
+import { art, withCover, rowHtml, rowHeight, SORTS, RANDOM, sortBtn, chips, pageQualityBar, toolbarLeft } from './songs.js';
 import { byPageQuality } from '../filters.js';
 import { toast } from '../settings.js';
 
@@ -78,9 +78,9 @@ export function renderPlaylist(el, ctx) {
     return none(list);
   }
   const { col, dir } = state.plSort || defaultPlSort(state.tab);
-  const sorts = [fav ? ['ad', 'sort.added'] : ['pos', 'sort.custom'], ...SORTS];
+  const sorts = [fav ? ['ad', 'sort.added'] : ['pos', 'sort.custom'], ...SORTS, RANDOM];
   html += `<div class="toolbar">${toolbarLeft(pageQualityBar(matched, state.pageQ), chips(ctx))}<div class="sorts"><span>${esc(t('sort.label'))}</span><div class="seg" id="plsort">${
-    sorts.map(([c, k]) => `<button data-psort="${c}" aria-pressed="${col === c}" data-dir="${dir > 0 ? '↑' : '↓'}">${esc(t(k))}</button>`).join('')}</div></div></div>`;
+    sorts.map((x) => sortBtn('data-psort', x, col, dir)).join('')}</div></div></div>`;
   if (!list.length) {
     el.innerHTML = html + emptyBox('search', '', t('empty.noMatch'));
     return none(list);

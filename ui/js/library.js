@@ -48,9 +48,28 @@ function sortValue(s, col) {
   }
 }
 
+/** A new seed for the random sort ('r'): each one gives a different order. */
+export const newSeed = () => Math.floor(Math.random() * 0x100000000) >>> 0;
+
+/** Position key of song `id` in the random order for `seed`: same seed, same order (no jumping on repaint). */
+export function shuffleKey(id, seed) {
+  let h = (seed ^ 0x9e3779b9) >>> 0;
+  for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return h >>> 0;
+}
+
+/** `list` in the random order of `seed`. */
+export function shuffled(list, seed) {
+  const k = list.map((s) => [s, shuffleKey(s.id, seed)]);
+  k.sort((a, b) => a[1] - b[1]);
+  return k.map((e) => e[0]);
+}
+
 /** Search / artist / album / quality / folder filters, then the web version's sort. */
 export function selectSongs(songs, state) {
-  const { col, dir } = state.sort || { col: 'a', dir: 1 };
+  const { col, dir, seed } = state.sort || { col: 'a', dir: 1 };
+  if (col === 'r') return shuffled(filterSongs(songs, state, true), seed || 0);
   const list = filterSongs(songs, state, true).map((s) => ({ s, v: sortValue(s, col) }));
   list.sort(({ s: x, v: a }, { s: y, v: b }) => {
     if (a < b) return -dir;

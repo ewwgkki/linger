@@ -70,3 +70,14 @@ test('deleted folders and lists forget their sort, so a reused id starts fresh',
   assert.deepEqual(pruneSorts(m, 'root', [2]), { 'root:2': 2, 'pl:3': 3, 'pl:4': 4, fav: 5 });
   assert.deepEqual(pruneSorts(m, 'pl', [4]), { 'root:1': 1, 'root:2': 2, 'pl:4': 4, fav: 5 });
 });
+
+test('random sort: every click reshuffles; a remembered random sort returns with a fresh seed', async () => {
+  const { nextSort } = await import('../js/filters.js');
+  const r1 = nextSort({ col: 'a', dir: 1 }, 'r', 1), r2 = nextSort(r1, 'r', 1);
+  assert.equal(r1.col, 'r'); assert.equal(r2.col, 'r');
+  assert.notEqual(r1.seed, r2.seed);
+  assert.deepEqual(nextSort({ col: 'a', dir: 1 }, 'a', 1), { col: 'a', dir: -1 });
+  const back = rememberedSort({ 'pl:3': { col: 'r', dir: 1 } }, 'pl:3', null);
+  assert.equal(back.col, 'r'); assert.equal(typeof back.seed, 'number');
+  assert.equal(rememberedSort({ 'root:2': { col: 'r', dir: 1 } }, 'root:2', null).col, 'r');
+});

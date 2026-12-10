@@ -73,6 +73,12 @@ export function emptyLibrary() {
 const joinNames = (names, max) => names.slice(0, max).join(t('list.sep')) + (names.length > max ? t('list.etc') : '');
 
 export const SORTS = [['a', 'sort.artist'], ['t', 'sort.title'], ['b', 'sort.album'], ['s', 'sort.duration'], ['br', 'sort.quality']];
+/** Random order: songs, folders and lists (not artist / album pages). */
+export const RANDOM = ['r', 'sort.random'];
+
+/** One sort button; `attr` is data-sort or data-psort. Random has no arrow and a "click again" tip. */
+export const sortBtn = (attr, [c, k], col, dir) => `<button ${attr}="${c}" aria-pressed="${col === c}" data-dir="${c === 'r' ? '' : dir > 0 ? '↑' : '↓'}"${
+  c === 'r' ? ` title="${esc(t('sort.reshuffle'))}"` : ''}>${esc(t(k))}</button>`;
 
 /** Row height from CSS (72px, 64px on narrow windows). */
 export const rowHeight = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--row-h')) || 72;
@@ -150,10 +156,11 @@ export function renderSongs(el, ctx) {
   }
   const { col, dir } = state.sort;
   const sorts = state.album != null ? [['n', 'sort.track'], ...SORTS.filter((x) => x[0] !== 'b')]
-    : state.root != null ? [...SORTS, ['fa', 'sort.dateAdded']] : SORTS;
+    : state.artist != null ? SORTS
+    : state.root != null ? [...SORTS, ['fa', 'sort.dateAdded'], RANDOM] : [...SORTS, RANDOM];
   const bar = isScopedPage(state) ? pageQualityBar(selectSongs(lib.songs, { ...state, pageQ: null }), state.pageQ) : '';
   hero += `<div class="toolbar">${toolbarLeft(bar, chips(ctx))}<div class="sorts"><span>${esc(t('sort.label'))}</span><div class="seg" id="songsort">${
-    sorts.map(([c, k]) => `<button data-sort="${c}" aria-pressed="${col === c}" data-dir="${dir > 0 ? '↑' : '↓'}">${esc(t(k))}</button>`).join('')}</div></div></div>`;
+    sorts.map((x) => sortBtn('data-sort', x, col, dir)).join('')}</div></div></div>`;
   if (!list.length) {
     el.innerHTML = hero + `<div class="empty">${icon('search')}<p>${esc(t('empty.noMatch'))}<br>${esc(t('empty.noMatchHint'))}</p></div>`;
     return { list, vlist: null, refresh() {} };

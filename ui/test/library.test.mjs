@@ -85,3 +85,16 @@ test('date added sorts newest first and undated songs last', () => {
   const l = [song({ id: 'old', ad: 100 }), song({ id: 'none' }), song({ id: 'new', ad: 300 })];
   assert.deepEqual(ids(selectSongs(l, { ...base, sort: { col: 'fa', dir: -1 } })), ['new', 'old', 'none']);
 });
+
+test('random sort: same seed keeps the order, a new seed changes it, filters still apply', async () => {
+  const { selectSongs } = await import('../js/library.js');
+  const songs = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, t: 'Song ' + i, a: i % 2 ? 'X' : 'Y', b: '', s: 100, br: 320, r: i % 3 }));
+  const ids = (l) => l.map((s) => s.id);
+  const a = ids(selectSongs(songs, { q: '', sort: { col: 'r', dir: 1, seed: 7 } }));
+  assert.deepEqual(ids(selectSongs(songs, { q: '', sort: { col: 'r', dir: 1, seed: 7 } })), a);
+  assert.notDeepEqual(ids(selectSongs(songs, { q: '', sort: { col: 'r', dir: 1, seed: 8 } })), a);
+  assert.deepEqual([...a].sort((x, y) => x - y), ids(songs));
+  assert.notDeepEqual(a, ids(songs));
+  const inRoot = selectSongs(songs, { q: '', root: 1, sort: { col: 'r', dir: 1, seed: 7 } });
+  assert.ok(inRoot.length && inRoot.every((s) => s.r === 1));
+});

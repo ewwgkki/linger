@@ -270,6 +270,8 @@
   "sort.dateAdded": "加入时间",
   "sort.custom": "自定义顺序",
   "sort.added": "收藏时间",
+  "sort.random": "随机",
+  "sort.reshuffle": "再点一次换个随机顺序",
 
   "save.added": "已收藏 {n} 首",
   "save.removed": "已移除 {n} 首",
