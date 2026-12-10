@@ -112,6 +112,43 @@ fn usable(tag: &str) -> Option<String> {
     (!t.is_empty() && !is_unknown(t) && !junk.is_match(t)).then(|| t.to_string())
 }
 
+/// An artist tag that names a collection or a category rather than a singer, as left behind by
+/// compilations ripped from the web: "016英文抒情老歌", "经典老歌", "华语金曲合集", "Various Artists".
+fn category_label(tag: &str) -> bool {
+    static WORDS: OnceLock<Regex> = OnceLock::new();
+    static NUMBERED: OnceLock<Regex> = OnceLock::new();
+    let s = fast2s::convert(tag);
+    let s = s.trim();
+    re(&WORDS, r"(?i)老歌|抒情|金曲|经典|精选|合集|合辑|串烧|热歌|新歌|好歌|歌曲|排行|榜单|车载|发烧|无损|大全|必听|歌单|主题曲|插曲|^群星$|^various( artists)?$|^va$|^v\.a\.?$")
+        .is_match(s)
+        // a track or disc number glued to the front: "016英文抒情老歌"
+        || re(&NUMBERED, r"^\d{2,}\p{Han}").is_match(s)
+}
+
+/// A title tag that holds a half of the file name with extra words around it: a film or show it
+/// came from ("電影主題曲-新娘百分百-She 1"), a track number or a copy number.
+fn noisy_title(title: &str, halves: [&str; 2]) -> bool {
+    static NOISE: OnceLock<Regex> = OnceLock::new();
+    let k = key(title);
+    let holds = halves.iter().any(|h| {
+        let h = key(h);
+        long_enough(&h) && k != h && k.contains(&h)
+    });
+    holds
+        && re(&NOISE, r"(?i)主题曲|插曲|片头曲|片尾曲|电影|电视剧|原声|\bost\b|\bbgm\b|\s\d{1,3}$|^\d{1,3}[\s._-]")
+            .is_match(&fast2s::convert(title))
+}
+
+/// Two Chinese characters, or three other letters, before a name counts as found inside another.
+fn long_enough(k: &str) -> bool {
+    let n = k.chars().count();
+    n >= 3 || (n == 2 && k.chars().all(|c| !c.is_ascii()))
+}
+
+fn usable_artist(tag: &str) -> Option<String> {
+    usable(tag).filter(|a| !category_label(a))
+}
+
 fn artist_parts(s: &str) -> impl Iterator<Item = &str> {
     s.split(['/', ',', ';', '&', '、']).map(str::trim).filter(|p| !p.is_empty())
 }
@@ -125,7 +162,7 @@ fn parse(n: &NameInput) -> Option<Parsed> {
     let stem = file.rsplit_once('.').map_or(file, |(s, _)| s);
     let plain = re(&NUM, r"^\d{1,3}[\s._-]+").replace(stem, "");
     let title = usable(&n.tag_title);
-    let artist = usable(&n.tag_artist);
+    let artist = usable_artist(&n.tag_artist);
     let claim_for = |l: &str, r: &str| match (&title, &artist) {
         (Some(t), Some(a)) if near(l, a) && near(r, t) && !(near(l, t) && near(r, a)) => Some(Order::ArtistFirst),
         (Some(t), Some(a)) if near(l, t) && near(r, a) && !(near(l, a) && near(r, t)) => Some(Order::TitleFirst),
@@ -160,7 +197,7 @@ fn looks_like_artists(s: &str) -> bool {
 fn known_artists(inputs: &[NameInput], parsed: &[Option<Parsed>]) -> HashMap<String, HashSet<usize>> {
     let mut seen: HashMap<String, HashSet<usize>> = HashMap::new();
     for (i, n) in inputs.iter().enumerate() {
-        if let Some(a) = usable(&n.tag_artist) {
+        if let Some(a) = usable_artist(&n.tag_artist) {
             for part in artist_parts(&a) {
                 seen.entry(key(part)).or_default().insert(i);
             }
@@ -222,8 +259,11 @@ pub fn resolve(inputs: &[NameInput]) -> Vec<Option<(String, String)>> {
         .map(|(i, p)| {
             let p = p.as_ref()?;
             if let (None, None, Some(t), Some(a)) = (p.claim, p.hint, &p.tag_title, &p.tag_artist) {
-                // the tags name the song and the file name matches neither: the tags win
-                return Some((t.clone(), a.clone()));
+                // the tags name the song and the file name matches neither: the tags win,
+                // unless the title is the file name's with junk around it
+                if !noisy_title(t, [&p.left, &p.right]) {
+                    return Some((t.clone(), a.clone()));
+                }
             }
             let (title_votes, artist_votes) = votes.get(&p.folder).copied().unwrap_or((0, 0));
             let order = decided[i].unwrap_or_else(|| {
@@ -411,6 +451,40 @@ mod tests {
         let r = resolve(&[n("x/Adele - Hello.mp3", "Adele - Hello", ""), n("y/Hello - Adele.mp3", "Hello - Adele", "")]);
         assert_eq!(r[0], pair("Adele", "Hello"), "no clue at all: the name reads title - artist");
         assert_eq!(r[1], pair("Hello", "Adele"));
+    }
+
+    #[test]
+    fn junk_tags_lose_to_a_clean_file_name() {
+        let r = resolve(&[
+            n("Kai/She - Elvis Costello.mp3", "電影主題曲-新娘百分百-She 1", "016英文抒情老歌"),
+            n("Kai/Yesterday Once More - Carpenters.mp3", "Yesterday Once More", "经典老歌"),
+            n("Kai/晴天 - 周杰伦.mp3", "晴天", "华语金曲合集"),
+            n("Kai/Hello - Adele.mp3", "02 Hello", "Various Artists"),
+            n("Kai2/She - Elvis Costello.mp3", "電影主題曲-新娘百分百-She 1", "Someone Else"),
+        ]);
+        assert_eq!(r[0], pair("She", "Elvis Costello"));
+        assert_eq!(r[1], pair("Yesterday Once More", "Carpenters"));
+        assert_eq!(r[2], pair("晴天", "周杰伦"));
+        assert_eq!(r[3], pair("Hello", "Adele"));
+        assert_eq!(r[4], pair("She", "Elvis Costello"), "a noisy title with a stray artist tag");
+    }
+
+    #[test]
+    fn real_names_are_not_mistaken_for_junk() {
+        let r = resolve(&[
+            n("x/红豆 - 王菲.mp3", "Red Beans", "Faye Wong"),
+            n("x/Song - Band.mp3", "Rubber Soul", "10cc"),
+            n("x/Am - Zombie.mp3", "Dreams 2", "The Cranberries"),
+            n("x/Lemon - 米津玄師.mp3", "Lemon", "米津玄師"),
+            n("x/晴天 - 周杰伦.mp3", "晴天 2", "Someone"),
+        ]);
+        assert_eq!(r[0], pair("Red Beans", "Faye Wong"));
+        assert_eq!(r[1], pair("Rubber Soul", "10cc"));
+        assert_eq!(r[2], pair("Dreams 2", "The Cranberries"), "a number alone is no junk without the name inside");
+        assert_eq!(r[3], pair("Lemon", "米津玄師"));
+        assert_eq!(r[4], pair("晴天", "周杰伦"), "but a copy number around the name is");
+        assert!(!category_label("鲍家街43号") && !category_label("2PM") && !category_label("Beyond"));
+        assert!(category_label("016英文抒情老歌") && category_label("經典老歌") && category_label("群星"));
     }
 
     #[test]

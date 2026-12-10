@@ -301,9 +301,15 @@ export function createMock() {
     },
     backup_open_folder: () => null,
     window_mini: () => null,
-    rename_preview: ({ ids, root }) => {
+    rename_preview: ({ ids, root, names = {} }) => {
       const list = root != null ? lib.songs.filter((x) => x.r === root).slice(0, 12) : lib.songs.filter((x) => (ids || []).includes(x.id));
-      return list.map((x, k) => ({ id: x.id, old: `${x.a} - ${x.t}.flac`, new: `${x.t} - ${x.a}.flac`, skip: k % 5 === 4 ? 'rename.same' : k % 7 === 6 ? 'rename.taken' : null }));
+      return list.map((x, k) => {
+        const typed = names[x.id];
+        const row = { id: x.id, old: `${x.a} - ${x.t}.flac`, new: `${x.t} - ${x.a}.flac`, ext: 'flac', custom: typed != null,
+          skip: k % 5 === 4 ? 'rename.same' : k % 7 === 6 ? 'rename.taken' : null };
+        if (typed != null) Object.assign(row, { new: `${typed}.flac`, skip: row.old === `${typed}.flac` ? 'rename.same' : null });
+        return row;
+      });
     },
     rename_apply: ({ ids }) => { renamed = { created: now(), count: ids.length }; return { renamed: ids.length, failed: [] }; },
     rename_last: () => renamed,
