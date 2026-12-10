@@ -213,7 +213,8 @@ pub fn lyrics_set_settings(netease: bool, trans: bool, state: State<'_, AppState
     let _ = db.set_setting("lyrics_trans", if trans { "true" } else { "false" });
 }
 
-fn cover_color_of(state: &AppState, id: &str) -> Option<[u8; 3]> {
+/// The cached cover thumbnail of a song, if it has one.
+fn cover_jpeg(state: &AppState, id: &str) -> Option<Vec<u8>> {
     let (song, root_path) = {
         let db = state.db();
         let song = db.song(id).ok().flatten()?;
@@ -221,13 +222,26 @@ fn cover_color_of(state: &AppState, id: &str) -> Option<[u8; 3]> {
         (song, root.path)
     };
     let online = state.is_online(song.root_id);
-    let jpg = crate::cover::cached_cover(&state.data_dir, &root_path, &song, online)?;
-    crate::cover::dominant_color(&jpg)
+    crate::cover::cached_cover(&state.data_dir, &root_path, &song, online)
+}
+
+fn cover_color_of(state: &AppState, id: &str) -> Option<[u8; 3]> {
+    crate::cover::dominant_color(&cover_jpeg(state, id)?)
 }
 
 #[tauri::command]
 pub async fn cover_color(id: String, app: AppHandle) -> Option<[u8; 3]> {
     off_thread(app, move |state| Ok(cover_color_of(state, &id))).await.ok().flatten()
+}
+
+fn cover_palette_of(state: &AppState, id: &str) -> Option<crate::cover::Palette> {
+    crate::cover::palette(&cover_jpeg(state, id)?)
+}
+
+/// Dominant, secondary and accent colour of a song's cover (the phone's tinted player page).
+#[tauri::command]
+pub async fn cover_palette(id: String, app: AppHandle) -> Option<crate::cover::Palette> {
+    off_thread(app, move |state| Ok(cover_palette_of(state, &id))).await.ok().flatten()
 }
 
 #[cfg(test)]

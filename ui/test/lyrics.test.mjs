@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lineIndex, wordProgress, wordFill, clock, latest, STALE, seekTarget, scrollGate, lineFill, pickStillValid, backdropColors, searchArgs } from '../js/lyricsmodel.js';
+import { lineIndex, wordProgress, wordFill, clock, latest, STALE, seekTarget, scrollGate, lineFill, pickStillValid, backdropColors, paletteColors, searchArgs } from '../js/lyricsmodel.js';
 
 const L = (start, text = 'x') => ({ start, end: null, text, words: [], trans: null });
 
@@ -262,5 +262,21 @@ test('backdrop keeps the cover hue and has a default for no cover', () => {
   for (const bad of [null, undefined, [1, 2], ['a', 'b', 'c']]) {
     const d = backdropColors(bad);
     assert.ok(contrast(d.ink, d.top) >= 4.5 && contrast(d.ink, d.bottom) >= 4.5);
+  }
+});
+
+test('palette colours keep text and accent readable on every stop', () => {
+  const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const cases = [{ dominant: [90, 120, 170], secondary: [240, 190, 160], accent: [250, 120, 20] },
+    { dominant: [20, 20, 20], secondary: null, accent: null }, { dominant: [250, 250, 240], secondary: [255, 230, 0], accent: [255, 255, 0] }, null];
+  for (const p of cases) {
+    const c = paletteColors(p);
+    for (const bg of [c.top, c.mid, c.bottom]) {
+      assert.ok(ratio(c.ink, bg) >= 4.5, `ink ${JSON.stringify(p)}`);
+      assert.ok(ratio(c.mute, bg) >= 4.5, `mute ${JSON.stringify(p)}`);
+      assert.ok(ratio(c.off, bg) >= 4.5, `off ${JSON.stringify(p)}`);
+      assert.ok(ratio(c.accent, bg) >= 3, `accent ${JSON.stringify(p)}`);
+    }
   }
 });

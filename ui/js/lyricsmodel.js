@@ -158,3 +158,29 @@ export function backdropColors(rgb) {
   };
   return { top: hex(top), bottom: hex(bottom), ink: hex(BACKDROP_INK), mute: hex(level(0.74)), off: hex(level(0.6)) };
 }
+
+const unhex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** `c` mixed toward `to` just enough to reach `min`:1 on every colour of `bgs`. */
+function lift(c, to, bgs, min) {
+  for (let k = 0; k <= 1.0001; k += 0.02) {
+    const m = c.map((v, i) => Math.round(v + (to[i] - v) * k));
+    if (bgs.every((b) => ratio(m, b) >= min)) return m;
+  }
+  return to;
+}
+const DEFAULT_ACCENT = [255, 138, 0];
+
+/**
+ * Player page colours from a cover palette (`{dominant, secondary, accent}`, from cover_palette):
+ * as backdropColors for the dominant colour, plus `mid`, a middle stop from the secondary colour,
+ * and `accent` (progress, current-lyric marker) from the cover's accent or Linger orange. Text
+ * keeps 4.5:1 and the accent 3:1 on all three stops.
+ */
+export function paletteColors(p) {
+  const base = backdropColors(p && p.dominant);
+  const mid = p && p.secondary ? backdropColors(p.secondary).top : base.top;
+  const stops = [base.top, mid, base.bottom].map(unhex);
+  const text = (h) => hex(lift(unhex(h), BACKDROP_INK, stops, TEXT_MIN_CONTRAST));
+  const acc = Array.isArray(p && p.accent) && p.accent.length === 3 ? p.accent : DEFAULT_ACCENT;
+  return { ...base, mid, mute: text(base.mute), off: text(base.off), accent: hex(lift(acc, [255, 255, 255], stops, 3)) };
+}

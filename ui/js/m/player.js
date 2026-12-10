@@ -4,7 +4,7 @@ import { api, isMock } from '../api.js';
 import { t } from '../i18n.js';
 import { esc, mmss, playable } from '../util.js';
 import { ly, subscribe, holdView, reload, nowMs, isPlaying, onClock, onSong, onPos, seekTo } from '../lyrics.js';
-import { backdropColors, seekTarget, scrollGate } from '../lyricsmodel.js';
+import { paletteColors, seekTarget, scrollGate } from '../lyricsmodel.js';
 import { renderLines } from '../lyricslines.js';
 import { pl, FAV } from '../playlists.js';
 import { $, icon, cover, toast, openSheet, closeSheet } from './ui.js';
@@ -69,7 +69,7 @@ function paint() {
   $('nprep').querySelector('use').setAttribute('href', ps.repeat === 'one' ? '#i-rep1' : '#i-rep');
   paintFav();
   showPos(ps.pos);
-  if (npOpen) paintCover();
+  paintCover();
 }
 
 export function paintFav() {
@@ -122,12 +122,16 @@ function paintCover() {
   $('npart').innerHTML = s ? cover(s) + '<span class="np-art-rec"><i class="' + $('nplabel').className + '">' + $('nplabel').innerHTML + '</i></span>' : '';
   const seq = ++colorSeq;
   if (!s) return;
-  api.invoke('cover_color', { id: s.id }).catch(() => null).then((rgb) => {
+  api.invoke('cover_palette', { id: s.id }).catch(() => null).then((p) => {
     if (seq !== colorSeq) return;
-    const c = backdropColors(rgb || [150, 82, 44]);
+    const c = paletteColors(p || { dominant: [150, 82, 44] });
     const st = $('np').style;
-    st.setProperty('--np-top', c.top); st.setProperty('--np-bottom', c.bottom);
+    st.setProperty('--np-top', c.top); st.setProperty('--np-mid', c.mid); st.setProperty('--np-bottom', c.bottom);
     st.setProperty('--np-ink', c.ink); st.setProperty('--np-mute', c.mute); st.setProperty('--np-off', c.off);
+    st.setProperty('--np-accent', c.accent);
+    // the wine theme's mini player takes the cover's colour too (the library page itself does not)
+    $('mini').style.setProperty('--mini-tint', c.top);
+    $('mini').style.setProperty('--np-accent', c.accent);
   });
 }
 

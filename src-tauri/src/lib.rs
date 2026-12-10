@@ -166,6 +166,7 @@ pub fn run() {
             commands::lyrics::lyrics_settings,
             commands::lyrics::lyrics_set_settings,
             commands::lyrics::cover_color,
+            commands::lyrics::cover_palette,
             #[cfg(target_os = "android")]
             android::android_music_access,
             #[cfg(target_os = "android")]

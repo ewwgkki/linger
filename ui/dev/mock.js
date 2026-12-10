@@ -75,6 +75,17 @@ function lyricsCommands(lib) {
     if (k === 'retry') return { id, ...lyLine(off) };
     return { id, status: 'none', kind: 'plain', source: '', lines: [], offset: off };
   };
+  const coverColor = async ({ id }) => {
+    const qs = new URLSearchParams(location.search);
+    // &npslow=<ms>: the first answer arrives late (a slow reply for the previous song)
+    if (qs.has('npslow') && !slowDone) { slowDone = true; await new Promise((r) => setTimeout(r, +qs.get('npslow'))); return [255, 0, 0]; }
+    // &npcolor=r,g,b or &npcolor=none: force the cover colour
+    if (qs.has('npcolor')) return qs.get('npcolor') === 'none' ? null : qs.get('npcolor').split(',').map(Number);
+    const i = index.get(id);
+    if (i == null || i % 5 === 4) return null;
+    const h = hash(id);
+    return [60 + (h & 127), 60 + ((h >> 7) & 127), 60 + ((h >> 14) & 127)];
+  };
   return {
     lyrics_get: ({ id }) => get(id),
     lyrics_search: ({ id, title, artist }) => {
@@ -100,17 +111,12 @@ function lyricsCommands(lib) {
     lyrics_set_offset: ({ id, ms }) => { const v = Math.max(-30000, Math.min(30000, Math.round(ms))); offsets.set(id, v); return v; },
     lyrics_settings: () => ({ ...settings }),
     lyrics_set_settings: ({ netease, trans }) => { settings = { netease: !!netease, trans: !!trans }; },
-    cover_color: async ({ id }) => {
-      const qs = new URLSearchParams(location.search);
-      // &npslow=<ms>: the first answer arrives late (a slow reply for the previous song)
-      if (qs.has('npslow') && !slowDone) { slowDone = true; await new Promise((r) => setTimeout(r, +qs.get('npslow'))); return [255, 0, 0]; }
-      // &npcolor=r,g,b or &npcolor=none: force the cover colour
-      if (qs.has('npcolor')) return qs.get('npcolor') === 'none' ? null : qs.get('npcolor').split(',').map(Number);
-      const i = index.get(id);
-      if (i == null || i % 5 === 4) return null;
-      const h = hash(id);
-      return [60 + (h & 127), 60 + ((h >> 7) & 127), 60 + ((h >> 14) & 127)];
+    cover_palette: async ({ id }) => {
+      const c = await coverColor({ id });
+      if (!c) return null;
+      return { dominant: c, secondary: [255 - c[2] / 2, 200 - c[0] / 3, 160 + c[1] / 4].map(Math.round), accent: [250, 130, 40] };
     },
+    cover_color: coverColor,
   };
 }
 
