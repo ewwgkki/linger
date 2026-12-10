@@ -13,13 +13,15 @@
 </p>
 
 <p align="center">
-  Available for Windows and macOS. Android in development.
+  Available for Windows, macOS and Android.
 </p>
 
 <p align="center">
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-Setup.exe"><b>Download for Windows</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
+  ·
+  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.9.7/Linger-0.9.7-arm64.apk"><b>Download for Android</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases</a>
 </p>
@@ -137,6 +139,16 @@ For Apple silicon Macs (M1 or later) with macOS 13 or later. Intel Macs are not 
 4. To play music from a NAS, first connect to it in Finder (**Go > Connect to Server**), then add the folder under `/Volumes`. Allow access when macOS asks.
 
 WMA, APE and Opus support is included. Later updates install from **Settings > About**, and you don't need to run the commands again. Mac and Windows keep separate libraries and playlists; move playlists between them with a playlist backup file.
+
+## Install on Android
+
+For phones with Android 7 or later (64-bit ARM, which is nearly every phone from the last several years).
+
+1. On the phone, [download Linger-0.9.7-arm64.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.9.7/Linger-0.9.7-arm64.apk).
+2. Open it and allow installing apps from your browser or file manager when Android asks.
+3. Open Linger and allow access to music. It finds the songs on the phone by itself; choose which folders to scan or skip in **Settings > Music folders**.
+
+Pick a look in **Settings > Theme**: Paper, Record, Fresh or Wine. Updates are installed the same way, over the old version, and keep your playlists. Other Android releases are listed under [All releases](https://github.com/ewwgkki/linger/releases).
 
 ## Privacy
 
