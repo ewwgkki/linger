@@ -21,13 +21,13 @@ jobs:
     env:
       FFMPEG_SHA256: 1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Rust
         run: rustup default stable && rustc --version
 
       - name: Cache Rust
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
@@ -39,7 +39,7 @@ jobs:
 
       - name: Cache FFmpeg
         id: ffmpeg
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: src-tauri/binaries/installer/ffmpeg-aarch64-apple-darwin
           key: macos-ffmpeg-${{ env.FFMPEG_SHA256 }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
@@ -115,7 +115,7 @@ jobs:
             --config "{\"version\":\"0.0.1\",\"plugins\":{\"updater\":{\"endpoints\":[\"$url\"]}}}"
           COPYFILE_DISABLE=1 tar -czf out/Linger-update-test-0.0.1.app.tar.gz -C src-tauri/target/release/bundle/macos Linger.app
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Linger-macOS-AppleSilicon
           path: out/*

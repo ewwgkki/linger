@@ -110,7 +110,6 @@
   "player.play": "播放",
   "player.pause": "暂停",
   "player.playPause": "播放/暂停（空格）",
-  "player.repeatOff": "不循环",
   "player.repeatAll": "列表循环",
   "player.repeatOne": "单曲循环",
   "player.seek": "播放进度",

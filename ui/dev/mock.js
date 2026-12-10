@@ -176,7 +176,7 @@ export function createMock() {
 
   const subs = new Map();
   const emit = (ev, payload) => (subs.get(ev) || []).forEach((cb) => setTimeout(() => cb(payload)));
-  const ps = { id: null, playing: false, pos: 0, dur: 0, shuffle: false, repeat: 'off', volume: 100 };
+  const ps = { id: null, playing: false, pos: 0, dur: 0, shuffle: false, repeat: 'all', volume: 100 };
   // the play source (`queue`, position `qi`) plus the user queue `up`, played first (simplified: no
   // shuffle order, the source is kept as given)
   let queue = [], qi = 0, up = [], timer = 0;
@@ -194,7 +194,7 @@ export function createMock() {
   const advance = () => {
     if (up.length) playId(up.shift());
     else if (qi + 1 < queue.length) load(qi + 1);
-    else if (ps.repeat === 'all' && queue.length) load(0);
+    else if (queue.length) load(0); // never runs out: the list starts over
     else { ps.playing = false; pushState(); }
   };
   const part = (p) => { if (p !== 'up' && p !== 'ctx') throw 'queue.badPart'; return p; };
@@ -420,7 +420,7 @@ export function createMock() {
     },
     player_play_list: ({ ids, start, shuffle }) => { queue = ids.slice(); up = []; ps.shuffle = !!shuffle || ps.shuffle; load(start || 0); },
     player_toggle: () => { if (ps.id) { ps.playing = !ps.playing; pushState(); } },
-    player_next: () => { if (up.length || queue.length) { const r = ps.repeat; ps.repeat = 'all'; advance(); ps.repeat = r; } },
+    player_next: () => { if (up.length || queue.length) advance(); },
     player_prev: () => { if (ps.pos > 4) { ps.pos = 0; pushState(); } else if (qi > 0) load(qi - 1); },
     player_seek: ({ secs }) => { ps.pos = Math.max(0, Math.min(ps.dur, secs)); pushState(); },
     player_set_volume: ({ volume }) => { ps.volume = volume; pushState(); },

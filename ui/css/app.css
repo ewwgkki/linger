@@ -322,7 +322,6 @@ body.mini .pl-cover,body.mini #plnow{pointer-events:none}
 .prow.off>svg.i{color:var(--danger)}
 #ffmpeginfo.warn{color:var(--danger)}
 #skipbox .skips{margin-top:8px;max-height:220px}
-#repeat[aria-pressed="false"]{color:var(--faint)}
 
 /* Playlists: sidebar section, missing rows, small dialogs */
 .fav-nav{margin-top:2px}

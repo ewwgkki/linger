@@ -41,8 +41,11 @@ struct Parsed {
     left: String,
     right: String,
     tight: bool,
+    tag_title: Option<String>,
     tag_artist: Option<String>,
     claim: Option<Order>,
+    /// The order one tag points to when the tags do not match both halves (see [`hint`]).
+    hint: Option<Order>,
 }
 
 impl Parsed {
@@ -58,8 +61,9 @@ fn re(cell: &'static OnceLock<Regex>, pat: &str) -> &'static Regex {
     cell.get_or_init(|| Regex::new(pat).expect("valid regex"))
 }
 
+/// Compares names leniently: case, punctuation and traditional/simplified Chinese are ignored.
 fn key(s: &str) -> String {
-    s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+    fast2s::convert(s).chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
 }
 
 fn same(a: &str, b: &str) -> bool {
@@ -68,6 +72,36 @@ fn same(a: &str, b: &str) -> bool {
         return false;
     }
     a == b || (a.chars().count().min(b.chars().count()) >= 4 && (a.contains(&b) || b.contains(&a)))
+}
+
+/// [`same`], or one name starting with the other ("陈一发" / "陈一发儿", "童话镇" / "童话镇 (Live)").
+fn near(a: &str, b: &str) -> bool {
+    if same(a, b) {
+        return true;
+    }
+    let (a, b) = (key(a), key(b));
+    let (short, long) = if a.chars().count() <= b.chars().count() { (a, b) } else { (b, a) };
+    short.chars().count() >= 2 && long.starts_with(&short)
+}
+
+/// The order one matching tag points to, when the tags do not match both halves of the name:
+/// "少年錦時 - 趙雷" with title "少年锦时" and an artist tag that names someone else.
+/// A tag that holds the whole name ("A - B" as the title) says nothing and is ignored.
+fn hint(left: &str, right: &str, title: Option<&str>, artist: Option<&str>) -> Option<Order> {
+    let whole = |tag: &str| {
+        let k = key(tag);
+        k.contains(&key(left)) && k.contains(&key(right))
+    };
+    let title = title.filter(|t| !whole(t));
+    let artist = artist.filter(|a| !whole(a));
+    let m = |side: &str, tag: Option<&str>| tag.is_some_and(|t| near(side, t));
+    let title_first = m(left, title) || m(right, artist);
+    let artist_first = m(left, artist) || m(right, title);
+    match (title_first, artist_first) {
+        (true, false) => Some(Order::TitleFirst),
+        (false, true) => Some(Order::ArtistFirst),
+        _ => None,
+    }
 }
 
 fn usable(tag: &str) -> Option<String> {
@@ -93,8 +127,8 @@ fn parse(n: &NameInput) -> Option<Parsed> {
     let title = usable(&n.tag_title);
     let artist = usable(&n.tag_artist);
     let claim_for = |l: &str, r: &str| match (&title, &artist) {
-        (Some(t), Some(a)) if same(l, a) && same(r, t) => Some(Order::ArtistFirst),
-        (Some(t), Some(a)) if same(l, t) && same(r, a) => Some(Order::TitleFirst),
+        (Some(t), Some(a)) if near(l, a) && near(r, t) && !(near(l, t) && near(r, a)) => Some(Order::ArtistFirst),
+        (Some(t), Some(a)) if near(l, t) && near(r, a) && !(near(l, a) && near(r, t)) => Some(Order::TitleFirst),
         _ => None,
     };
     let (left, right, tight) = if let Some(m) = re(&SPACED, r"^(.+?)\s+-\s+(.+)$").captures(&plain) {
@@ -110,14 +144,17 @@ fn parse(n: &NameInput) -> Option<Parsed> {
         return None;
     }
     let claim = claim_for(&left, &right);
-    Some(Parsed { folder: (n.root_id, dir.to_string()), left, right, tight, tag_artist: artist, claim })
+    let hint = if claim.is_none() { hint(&left, &right, title.as_deref(), artist.as_deref()) } else { None };
+    Some(Parsed { folder: (n.root_id, dir.to_string()), left, right, tight, tag_title: title, tag_artist: artist, claim, hint })
 }
 
 /// "Wiz Khalifa&Charlie Puth": several names, at least one of more than one word. Single words
-/// joined by "&" ("Love & Hate") are as likely a title, so they do not count.
+/// joined by "&" ("Love & Hate") are as likely a title, so they do not count. "A feat. B" counts.
 fn looks_like_artists(s: &str) -> bool {
+    static FEAT: OnceLock<Regex> = OnceLock::new();
     let parts: Vec<&str> = artist_parts(s).collect();
-    parts.len() >= 2 && parts.iter().any(|p| p.split_whitespace().count() >= 2)
+    (parts.len() >= 2 && parts.iter().any(|p| p.split_whitespace().count() >= 2))
+        || re(&FEAT, r"(?i)\s(feat\.?|ft\.)\s").is_match(s)
 }
 
 fn known_artists(inputs: &[NameInput], parsed: &[Option<Parsed>]) -> HashMap<String, HashSet<usize>> {
@@ -184,9 +221,14 @@ pub fn resolve(inputs: &[NameInput]) -> Vec<Option<(String, String)>> {
         .enumerate()
         .map(|(i, p)| {
             let p = p.as_ref()?;
+            if let (None, None, Some(t), Some(a)) = (p.claim, p.hint, &p.tag_title, &p.tag_artist) {
+                // the tags name the song and the file name matches neither: the tags win
+                return Some((t.clone(), a.clone()));
+            }
             let (title_votes, artist_votes) = votes.get(&p.folder).copied().unwrap_or((0, 0));
             let order = decided[i].unwrap_or_else(|| {
-                let majority = if title_votes > artist_votes { Order::TitleFirst } else { Order::ArtistFirst };
+                // with no clue at all a file name reads "Title - Artist"
+                let majority = if artist_votes > title_votes { Order::ArtistFirst } else { Order::TitleFirst };
                 let total = title_votes + artist_votes;
                 let share = title_votes.max(artist_votes) as f64 / total.max(1) as f64;
                 let folder_sure = total >= FOLDER_MIN_VOTES && share >= FOLDER_MIN_SHARE;
@@ -194,6 +236,8 @@ pub fn resolve(inputs: &[NameInput]) -> Vec<Option<(String, String)>> {
                     // "A - B - C" has no clear pair, so it keeps the long-standing reading
                     None if p.right.contains(" - ") => Order::ArtistFirst,
                     None if folder_sure => majority,
+                    // one of the song's own tags matches one half of the name
+                    None if p.hint.is_some() => p.hint.unwrap_or(Order::ArtistFirst),
                     // no tags and a mixed folder: an artist known from other songs, then an artist list
                     None => {
                         let known = |side: &str| artist_parts(side).any(|x| others(x, i) > 0);
@@ -288,13 +332,13 @@ mod tests {
     }
 
     #[test]
-    fn untagged_songs_follow_their_folder() {
+    fn untagged_songs_read_title_first() {
         let mut v: Vec<NameInput> = (0..3).map(|i| n(&format!("k/T{i}x - Singer.mp3"), &format!("T{i}x"), "Singer")).collect();
         v.push(n("k/海浪 - 黄品源.mp3", "Track 04", "www.example.cn"));
         v.push(n("other/黄品源 - 海浪.mp3", "", ""));
         let r = resolve(&v);
         assert_eq!(r[3], pair("海浪", "黄品源"));
-        assert_eq!(r[4], pair("海浪", "黄品源"));
+        assert_eq!(r[4], pair("黄品源", "海浪"), "no clue at all: the name reads title - artist");
     }
 
     #[test]
@@ -332,6 +376,41 @@ mod tests {
             n("o/初音ミク - 歌.mp3", "歌", "初音ミク"),
         ]);
         assert_eq!(r[0], pair("梦", "青木月光,初音ミク"));
+    }
+
+    #[test]
+    fn title_first_names_with_loosely_matching_tags() {
+        // one song per artist, so the library cannot help; the song's own tags must
+        let v = vec![
+            n("Music/Beyond - 海阔天空.mp3", "海阔天空", "Beyond"),
+            n("Music/少年錦時 - 趙雷.mp3", "少年锦时", "赵雷"),
+            n("Music/童话镇 - 陈一发.mp3", "童话镇", "陈一发儿"),
+            n("Music/我真的需要 - 鲍家街43号.mp3", "我真的需要", ""),
+            n("Music/道别是一件难事 - 上海彩虹室内合唱团.mp3", "道别是一件难事", "上海彩虹室内合唱团"),
+            n("Music/起风了 (Live) - 周深.mp3", "", "周深"),
+            n("Music/王菲 - 红豆.mp3", "红豆 (Live)", "Faye Wong"),
+        ];
+        let r = resolve(&v);
+        assert_eq!(r[0], pair("海阔天空", "Beyond"));
+        assert_eq!(r[1], pair("少年錦時", "趙雷"), "traditional and simplified Chinese");
+        assert_eq!(r[2], pair("童话镇", "陈一发"), "a tag that starts with the name");
+        assert_eq!(r[3], pair("我真的需要", "鲍家街43号"), "only the title tag");
+        assert_eq!(r[4], pair("道别是一件难事", "上海彩虹室内合唱团"));
+        assert_eq!(r[5], pair("起风了 (Live)", "周深"), "only the artist tag");
+        assert_eq!(r[6], pair("红豆", "王菲"), "only the title tag, artist first");
+    }
+
+    #[test]
+    fn tags_that_match_neither_half_win() {
+        let r = resolve(&[n("x/红豆 - 王菲.mp3", "Red Beans", "Faye Wong")]);
+        assert_eq!(r[0], pair("Red Beans", "Faye Wong"));
+    }
+
+    #[test]
+    fn a_tag_holding_the_whole_name_is_no_clue() {
+        let r = resolve(&[n("x/Adele - Hello.mp3", "Adele - Hello", ""), n("y/Hello - Adele.mp3", "Hello - Adele", "")]);
+        assert_eq!(r[0], pair("Adele", "Hello"), "no clue at all: the name reads title - artist");
+        assert_eq!(r[1], pair("Hello", "Adele"));
     }
 
     #[test]
