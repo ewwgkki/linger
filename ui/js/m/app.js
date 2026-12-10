@@ -248,6 +248,8 @@ function renderHome(el) {
   const th = theme();
   const recent = [...songs].sort((a, b) => (b.ad || 0) - (a.ad || 0)).slice(0, 12);
   const top = (topSongs || []).map((x) => ctx.byId.get(x.id)).filter(Boolean).slice(0, 12);
+  // a repaint (a song started, a cover arrived) must not scroll the card rows back to the start
+  const rowScroll = [...el.querySelectorAll('.hrow')].map((r) => r.scrollLeft);
   const gear = `<button type="button" class="ib gear" id="opensettings">${icon('gear')}</button>`;
   const shelves = `${recent.length ? `<div class="sec"><h2>${esc(t('m.recentlyAdded'))}</h2><button type="button" data-go="added">${esc(t('m.all'))}${icon('chev')}</button></div>${cardRow(recent, 'recent')}` : ''}
     ${top.length ? `<div class="sec"><h2>${esc(t('m.mostPlayed'))}</h2></div>${cardRow(top, 'top')}` : ''}`;
@@ -271,6 +273,7 @@ function renderHome(el) {
       ${cur ? `<button type="button" class="cont" id="hero">${cover(cur)}<span class="t"><small>${esc(t(ps.playing ? 'm.nowPlaying' : 'm.continue'))}</small><b>${esc(cur.t)}</b><span>${esc(artistOf(cur))}</span></span><span class="pb" id="heropp">${icon(ps.playing ? 'pause' : 'play')}</span></button>` : ''}
       ${empty || `<div class="quick">${go('shuffle', 'shuf', t('m.shuffle'), songs.length)}${links[3]}${links[2]}${links[1]}</div>`}${shelves}`;
   }
+  el.querySelectorAll('.hrow').forEach((r, i) => { if (rowScroll[i]) r.scrollLeft = rowScroll[i]; });
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;

@@ -161,6 +161,11 @@ fn itunes_picture(url: &str) -> Option<String> {
 /// The matching hit's picture address: a hit from the song's own album first, then any matching
 /// version of the song (same title, a shared artist or a close length).
 pub fn choose(hits: &[Hit], q: &Query) -> Option<String> {
+    // the Taiwan store writes traditional characters (半島鐵盒): compare in simplified
+    let simp = |s: &str| fast2s::convert(s);
+    let q = &Query { title: simp(&q.title), artist: simp(&q.artist), album: q.album.clone(), duration: q.duration };
+    let hits: Vec<Hit> = hits.iter().map(|h| Hit { title: simp(&h.title), artist: simp(&h.artist), ..h.clone() }).collect();
+    let hits = &hits[..];
     let album = compact(&q.album);
     let same_album: Vec<Hit> = if album.is_empty() {
         Vec::new()
@@ -550,6 +555,8 @@ mod tests {
             hit("晴天 (翻唱)", "某人", "x", 269.0, "cover"),
         ];
         assert_eq!(choose(&hits, &q("晴天", "周杰伦", "葉惠美", 269.0)).as_deref(), Some("studio"));
+        // traditional characters in the result (Taiwan store)
+        assert_eq!(choose(&[hit("半島鐵盒", "周杰倫", "八度空間", 317.0, "tw")], &q("半岛铁盒", "周杰伦", "", 318.0)).as_deref(), Some("tw"));
         // no album tag: any matching version
         assert_eq!(choose(&hits, &q("晴天", "周杰伦", "", 270.0)).as_deref(), Some("live"));
         // another artist with the same title and a clearly different length: nothing
@@ -665,7 +672,8 @@ mod tests {
 
     /// Against the real services (needs network): `cargo test live_lookup -- --ignored --nocapture`.
     #[test] #[ignore] fn live_lookup() {
-        let songs = [("晴天", "周杰伦", "叶惠美", 269.0), ("后来", "刘若英", "", 341.0), ("平凡之路", "朴树", "", 301.0),
+        let songs = [("半岛铁盒", "周杰伦", "", 317.0), ("Baby Blue", "Badfinger", "", 216.0), ("Baby Blue", "", "", 216.0),
+            ("Baby Blue", "George Strait", "", 216.0), ("晴天", "周杰伦", "叶惠美", 269.0), ("后来", "刘若英", "", 341.0), ("平凡之路", "朴树", "", 301.0),
             ("稻香", "周杰伦", "", 223.0), ("Hotel California", "Eagles", "", 391.0)];
         let srcs: [&dyn Source; 2] = [&Netease, &Itunes];
         for (t, a, b, d) in songs {
@@ -674,7 +682,7 @@ mod tests {
                 match s.search(&query) {
                     Err(_) => println!("{t} / {}: search error", s.name()),
                     Ok(hits) => {
-                        let first: Vec<String> = hits.iter().take(3).map(|h| format!("{}|{}|{}|{:.0}", h.title, h.artist, h.album, h.dur)).collect();
+                        let first: Vec<String> = hits.iter().take(6).map(|h| format!("{}|{}|{}|{:.0}", h.title, h.artist, h.album, h.dur)).collect();
                         let pick = choose(&hits, &query);
                         let dl = pick.as_deref().map(|u| match s.download(u) {
                             Ok(Some(b)) => format!("{} bytes, thumb {}", b.len(), crate::cover::thumbnail(&b, 360).is_some()),
