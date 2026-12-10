@@ -1,4 +1,6 @@
 //! Play queue — mirrors the web version's `player` object (queue/order/i), plus repeat modes.
+//! Playback never runs out by itself: at the end of the list it starts over (with a fresh
+//! shuffle when shuffle is on). Only the user stops it.
 
 use std::collections::HashMap;
 
@@ -8,7 +10,6 @@ use serde::{Deserialize, Serialize};
 pub enum Repeat {
     All,
     One,
-    Off,
 }
 
 impl Repeat {
@@ -16,14 +17,13 @@ impl Repeat {
         match self {
             Repeat::All => "all",
             Repeat::One => "one",
-            Repeat::Off => "off",
         }
     }
     pub fn parse(s: &str) -> Option<Repeat> {
         match s {
-            "all" => Some(Repeat::All),
+            // "off" was a mode before 0.9.7 (stop at the end of the list); it now loops too
+            "all" | "off" => Some(Repeat::All),
             "one" => Some(Repeat::One),
-            "off" => Some(Repeat::Off),
             _ => None,
         }
     }
@@ -58,6 +58,9 @@ pub struct QueueSnapshot {
     pub pos: usize,
 }
 
+/// How many songs at the end of a shuffle round are kept out of the start of the next one.
+const RECENT: usize = 5;
+
 #[derive(Clone)]
 pub struct Queue {
     /// user queue, played before the rest of the source
@@ -78,7 +81,7 @@ impl Queue {
     pub fn new(seed: u64) -> Queue {
         // xorshift64* needs a non-zero state
         let rng = seed ^ 0x9E37_79B9_7F4A_7C15;
-        Queue { up: Vec::new(), extra: None, items: Vec::new(), order: Vec::new(), pos: 0, shuffle: false, repeat: Repeat::Off, rng: rng.max(1) }
+        Queue { up: Vec::new(), extra: None, items: Vec::new(), order: Vec::new(), pos: 0, shuffle: false, repeat: Repeat::All, rng: rng.max(1) }
     }
 
     /// Like the web version: an empty list is ignored; `shuffle = true` turns shuffle on,
@@ -167,10 +170,10 @@ impl Queue {
         }
         if self.pos + 1 < self.order.len() {
             self.pos += 1;
-        } else if self.repeat == Repeat::All || !auto {
-            self.pos = 0;
+        } else if self.shuffle {
+            self.reshuffle();
         } else {
-            return None; // an extra song stays current
+            self.pos = 0;
         }
         self.extra = None;
         self.current()
@@ -329,14 +332,39 @@ impl Queue {
         self.current()
     }
 
+    /// A new random round once the shuffled list is used up. The last few songs of the round
+    /// that just ended stay out of the first few places of the new one, so nothing repeats
+    /// right away.
+    fn reshuffle(&mut self) {
+        let n = self.items.len();
+        let k = (n / 2).min(RECENT);
+        let recent: Vec<usize> = self.order[self.order.len().saturating_sub(k)..].to_vec();
+        let mut idx = self.shuffled(n);
+        for slot in 0..k {
+            if recent.contains(&idx[slot]) {
+                // n - k >= k, so a song that was not just played is always left further on
+                let free: Vec<usize> = (k..n).filter(|&j| !recent.contains(&idx[j])).collect();
+                let j = free[(self.rand() % free.len() as u64) as usize];
+                idx.swap(slot, j);
+            }
+        }
+        self.order = idx;
+        self.pos = 0;
+    }
+
+    fn shuffled(&mut self, n: usize) -> Vec<usize> {
+        let mut idx: Vec<usize> = (0..n).collect();
+        for k in (1..n).rev() {
+            let j = (self.rand() % (k as u64 + 1)) as usize;
+            idx.swap(k, j);
+        }
+        idx
+    }
+
     fn build_order(&mut self, start: usize) {
         let n = self.items.len();
         if self.shuffle {
-            let mut idx: Vec<usize> = (0..n).collect();
-            for k in (1..n).rev() {
-                let j = (self.rand() % (k as u64 + 1)) as usize;
-                idx.swap(k, j);
-            }
+            let mut idx = self.shuffled(n);
             if let Some(p) = idx.iter().position(|&i| i == start) {
                 idx.remove(p);
                 idx.insert(0, start);
@@ -389,10 +417,14 @@ mod tests {
             assert_eq!(q.snapshot(), before);
             assert_eq!(peek.as_deref(), q.next(true));
         }
-        let mut last = Queue::new(1);
-        last.play_list(items(2), 0, false);
-        last.next(true);
-        assert_eq!(last.peek_next_auto(), None, "end of the queue");
+        // at the end of a shuffle round the peek sees the same fresh round that next() makes
+        let mut q = Queue::new(9);
+        q.play_list(items(6), 0, true);
+        for _ in 0..30 {
+            let peek = q.peek_next_auto();
+            assert!(peek.is_some(), "the queue never runs out");
+            assert_eq!(peek.as_deref(), q.next(true));
+        }
     }
 
     #[test]
@@ -463,20 +495,16 @@ mod tests {
     }
 
     #[test]
-    fn sequential_order_rotates_from_start() {
+    fn sequential_order_rotates_from_start_and_never_ends() {
         let mut q = Queue::new(1);
-        q.set_repeat(Repeat::Off);
         q.play_list(items(5), 2, false);
         assert_eq!(walk(&mut q, true, 5), ["c", "d", "e", "a", "b"]);
-        assert_eq!(q.next(true), None);
-        // stopping leaves the last song current
-        assert_eq!(q.current(), Some("b"));
+        assert_eq!(q.next(true), Some("c"), "the list starts over by itself");
     }
 
     #[test]
-    fn manual_next_wraps_even_when_repeat_off() {
+    fn manual_next_wraps() {
         let mut q = Queue::new(1);
-        q.set_repeat(Repeat::Off);
         q.play_list(items(3), 0, false);
         q.next(false);
         q.next(false);
@@ -517,12 +545,10 @@ mod tests {
     fn shuffle_puts_start_first_and_covers_all() {
         for seed in [1u64, 7, 42, 0xdead_beef] {
             let mut q = Queue::new(seed);
-            q.set_repeat(Repeat::Off);
             q.play_list(items(20), 13, true);
             assert!(q.shuffle());
             let mut got = walk(&mut q, true, 20);
             assert_eq!(got[0], "n");
-            assert_eq!(q.next(true), None);
             got.sort();
             assert_eq!(got, items(20));
         }
@@ -539,14 +565,12 @@ mod tests {
     #[test]
     fn toggling_shuffle_keeps_current() {
         let mut q = Queue::new(3);
-        q.set_repeat(Repeat::Off);
         q.play_list(items(10), 0, false);
         q.next(false);
         q.next(false); // "c"
         q.set_shuffle(true);
         assert_eq!(q.current(), Some("c"));
         let mut got = walk(&mut q, true, 10);
-        assert_eq!(q.next(true), None);
         got.sort();
         assert_eq!(got, items(10));
 
@@ -578,10 +602,53 @@ mod tests {
 
     #[test]
     fn repeat_round_trips() {
-        for r in [Repeat::All, Repeat::One, Repeat::Off] {
+        for r in [Repeat::All, Repeat::One] {
             assert_eq!(Repeat::parse(r.as_str()), Some(r));
         }
+        assert_eq!(Repeat::parse("off"), Some(Repeat::All), "the old stop-at-end mode loops now");
         assert_eq!(Repeat::parse("x"), None);
+    }
+
+    #[test]
+    fn shuffle_keeps_going_with_fresh_rounds() {
+        for seed in [1u64, 2, 3, 42, 0xdead_beef] {
+            for n in [1usize, 2, 3, 7, 20] {
+                let mut q = Queue::new(seed);
+                q.play_list(items(n), 0, true);
+                let played = walk(&mut q, true, n * 6);
+                for (r, round) in played.chunks(n).enumerate() {
+                    let mut got = round.to_vec();
+                    got.sort();
+                    assert_eq!(got, items(n), "each round plays every song once (seed {seed}, n {n}, round {r})");
+                }
+                // no song comes back within RECENT songs of itself across a round boundary
+                let gap = (n / 2).min(RECENT);
+                for b in (n..played.len()).step_by(n) {
+                    let tail = &played[b - gap..b];
+                    let head = &played[b..b + gap];
+                    assert!(head.iter().all(|s| !tail.contains(s)), "seed {seed}, n {n}: {tail:?} then {head:?}");
+                }
+                if n >= 2 {
+                    assert!(played.windows(2).all(|w| w[0] != w[1]), "never the same song twice in a row");
+                }
+            }
+        }
+        // a later round is shuffled anew, not the first one again
+        let mut q = Queue::new(5);
+        q.play_list(items(20), 0, true);
+        let played = walk(&mut q, true, 60);
+        assert!(played[..20] != played[20..40] || played[20..40] != played[40..]);
+    }
+
+    #[test]
+    fn manual_next_at_the_end_of_a_shuffle_round_reshuffles() {
+        let mut q = Queue::new(11);
+        q.play_list(items(8), 0, true);
+        let first = walk(&mut q, false, 8);
+        let last = first.last().unwrap().clone();
+        let next = q.next(false).unwrap().to_string();
+        assert_ne!(next, last);
+        assert_eq!(q.upcoming(99).1, 7, "a whole new round lies ahead");
     }
 
     fn s(v: &[&str]) -> Vec<String> {
