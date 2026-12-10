@@ -597,4 +597,30 @@ mod tests {
         let left: Vec<_> = std::fs::read_dir(data.path().join(DIR)).unwrap().flatten().collect();
         assert_eq!(left.len(), 1);
     }
+
+    /// Against the real services (needs network): `cargo test live_lookup -- --ignored --nocapture`.
+    #[test] #[ignore] fn live_lookup() {
+        let songs = [("晴天", "周杰伦", "叶惠美", 269.0), ("后来", "刘若英", "", 341.0), ("平凡之路", "朴树", "", 301.0),
+            ("稻香", "周杰伦", "", 223.0), ("Hotel California", "Eagles", "", 391.0)];
+        let srcs: [&dyn Source; 2] = [&Netease, &Itunes];
+        for (t, a, b, d) in songs {
+            let query = q(t, a, b, d);
+            for s in srcs {
+                match s.search(&query) {
+                    Err(_) => println!("{t} / {}: search error", s.name()),
+                    Ok(hits) => {
+                        let first: Vec<String> = hits.iter().take(3).map(|h| format!("{}|{}|{}|{:.0}", h.title, h.artist, h.album, h.dur)).collect();
+                        let pick = choose(&hits, &query);
+                        let dl = pick.as_deref().map(|u| match s.download(u) {
+                            Ok(Some(b)) => format!("{} bytes, thumb {}", b.len(), crate::cover::thumbnail(&b, 360).is_some()),
+                            Ok(None) => "404/too big".into(),
+                            Err(_) => "download error".into(),
+                        });
+                        println!("{t} / {}: {} hits {first:?} pick={pick:?} dl={dl:?}", s.name(), hits.len());
+                    }
+                }
+            }
+            println!("{t}: lookup = {:?}", lookup(&srcs, &query).map(|o| o.map(|(s, j)| (s, j.len()))));
+        }
+    }
 }

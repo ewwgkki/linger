@@ -1,0 +1,13 @@
+name: Cover lookup live check (temporary)
+on:
+  push:
+    branches: [claude/project-thread-vpljo8]
+    paths: ['src-tauri/src/netcover.rs', '.github/workflows/netcover-live.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: mkdir -p ui && cd src-tauri && cargo test --lib live_lookup -- --ignored --nocapture
