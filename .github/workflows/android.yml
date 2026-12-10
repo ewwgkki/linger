@@ -1,0 +1,93 @@
+name: Android build
+
+# Builds an installable arm64 APK from the android branch, to download straight onto the phone.
+# Signing: with the repository secrets ANDROID_KEYSTORE_B64 (the keystore file in base64),
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD the APK is signed with that
+# key, so it installs over a copy signed with the same key (for the debug keystore of Android
+# Studio: password "android", alias "androiddebugkey"). Without them it gets a throwaway key of
+# its own: installable, but only after removing any other copy of Linger from the phone.
+
+on:
+  push:
+    branches: [android]
+    paths-ignore: ['**.md', 'assets/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Rust
+        run: rustup default stable && rustup target add aarch64-linux-android && rustc --version
+
+      - name: Cache Rust
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-tauri
+            src-tauri/target
+          key: android-rust-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: android-rust-
+
+      - name: Test the interface
+        run: node --test ui/test/index.js
+
+      - name: Install the Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37" > /dev/null
+
+      - name: Install Tauri CLI
+        run: command -v cargo-tauri || cargo install tauri-cli --version "^2" --locked
+
+      - name: Build the APK
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo tauri android build --apk --target aarch64
+
+      - name: Sign the APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -n 1)
+          test -n "$apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          ks="$RUNNER_TEMP/sign.keystore"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$ks"
+            alias="${KEY_ALIAS:-androiddebugkey}"; pass="${KEYSTORE_PASSWORD:-android}"; kpass="${KEY_PASSWORD:-$pass}"
+            echo "Signing with the repository key"
+          else
+            alias=linger; pass=$(openssl rand -hex 16); kpass="$pass"
+            keytool -genkeypair -keystore "$ks" -alias "$alias" -storepass "$pass" -keypass "$kpass" \
+              -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Linger test build" > /dev/null
+            echo "::warning::No signing secrets: this APK has a throwaway key. Remove any other Linger from the phone before installing it."
+          fi
+          mkdir -p out
+          version=$(grep -m1 '"version"' src-tauri/tauri.conf.json | sed 's/.*"\([0-9][^"]*\)".*/\1/')
+          "$tools/zipalign" -f -p 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias "$alias" --ks-pass "pass:$pass" --key-pass "pass:$kpass" \
+            --out "out/Linger-$version-arm64.apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify "out/Linger-$version-arm64.apk"
+          rm -f "$ks"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Linger-Android-arm64
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 14
