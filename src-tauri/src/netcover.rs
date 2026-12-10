@@ -130,7 +130,8 @@ fn netease_picture(url: &str) -> Option<String> {
     Some(format!("https://{base}?param=600y600"))
 }
 
-/// iTunes Search: `results[].artworkUrl100`, enlarged to 600 px.
+/// iTunes Search: `results[].artworkUrl100`, enlarged to 600 px. The Taiwan store is asked: the
+/// mainland one answers nothing, and the others hardly carry Chinese music.
 pub fn parse_itunes(json: &str) -> Vec<Hit> {
     let Ok(v) = serde_json::from_str::<Value>(json) else { return Vec::new() };
     let Some(items) = v.get("results").and_then(Value::as_array) else { return Vec::new() };
@@ -202,7 +203,7 @@ impl Source for Itunes {
     fn name(&self) -> &'static str { "itunes" }
     fn search(&self, q: &Query) -> Result<Vec<Hit>, NetError> {
         let term = format!("{} {}", q.title, q.artist);
-        let params = [("term", term.trim()), ("media", "music"), ("entity", "song"), ("limit", "15"), ("country", "cn")];
+        let params = [("term", term.trim()), ("media", "music"), ("entity", "song"), ("limit", "15"), ("country", "tw")];
         let body = http_get("https://itunes.apple.com/search", &params, &[])?.ok_or(NetError)?;
         Ok(parse_itunes(&body))
     }
@@ -666,12 +667,6 @@ mod tests {
     #[test] #[ignore] fn live_lookup() {
         let songs = [("晴天", "周杰伦", "叶惠美", 269.0), ("后来", "刘若英", "", 341.0), ("平凡之路", "朴树", "", 301.0),
             ("稻香", "周杰伦", "", 223.0), ("Hotel California", "Eagles", "", 391.0)];
-        for c in ["cn", "tw", "hk", "us", ""] {
-            let mut p = vec![("term", "晴天 周杰伦"), ("media", "music"), ("entity", "song"), ("limit", "5")];
-            if !c.is_empty() { p.push(("country", c)); }
-            let r = http_get("https://itunes.apple.com/search", &p, &[]);
-            println!("itunes country={c:?}: {:?}", r.map(|b| b.map(|b| parse_itunes(&b).iter().map(|h| format!("{}|{}|{}", h.title, h.artist, h.album)).collect::<Vec<_>>())));
-        }
         let srcs: [&dyn Source; 2] = [&Netease, &Itunes];
         for (t, a, b, d) in songs {
             let query = q(t, a, b, d);

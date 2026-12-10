@@ -503,7 +503,7 @@ function results(el) {
 }
 
 // ---------- settings ----------
-let xfade = 0, normalize = false, netcovers = true, scanning = false, scanText = '', skipped = [];
+let xfade = 0, normalize = false, netcovers = true, coverCounts = null, scanning = false, scanText = '', skipped = [];
 const CROSSFADE = [0, 2, 4, 6, 8, 10, 12];
 function renderSettings(el) {
   const sw = (id, on) => `<span class="sw${on ? ' on' : ''}" id="${id}"></span>`;
@@ -520,7 +520,7 @@ function renderSettings(el) {
     </div>
     <div class="gl">${esc(t('m.library'))}</div><div class="group">
       ${isAndroid || isMock ? `<button type="button" class="srow" id="folders"><span class="t">${esc(t('m.folders.title'))}<small>${esc(t('m.folders.summary', { n: ctx.lib.roots.length, k: skipped.length }))}</small></span><span class="v">${chev}</span></button>` : ''}
-      <button type="button" class="srow" id="netcovers"><span class="t">${esc(t('settings.netcovers'))}<small>${esc(t('m.set.netcoversHint'))}</small></span>${sw('netcoversw', netcovers)}</button>
+      <button type="button" class="srow" id="netcovers"><span class="t">${esc(t('settings.netcovers'))}<small id="netcoverinfo">${esc(netcovers && coverCounts && coverCounts.missing ? t('m.set.netcoversCount', coverCounts) : t('m.set.netcoversHint'))}</small></span>${sw('netcoversw', netcovers)}</button>
       <button type="button" class="srow" id="rescan"><span class="t">${esc(t('m.set.rescan'))}<small id="scaninfo">${esc(scanning ? scanText : t('m.set.rescanInfo', { n: ctx.lib.songs.length, when: last || '-' }))}</small></span><span class="v">${chev}</span></button>
       <button type="button" class="srow" id="backup"><span class="t">${esc(t('backup.title'))}<small>${esc(t('m.set.backupHint'))}</small></span><span class="v">${chev}</span></button>
     </div>
@@ -538,6 +538,11 @@ function renderSettings(el) {
   el.querySelector('#netease').onclick = () => setNetease(!ly.netease).then(() => renderSettings(el)).catch((e) => toast(String(e)));
   el.querySelector('#netcovers').onclick = () => api.invoke('cover_set_online', { online: !netcovers }).then(() => { netcovers = !netcovers; renderSettings(el); }).catch((e) => toast(String(e)));
   el.querySelector('#rescan').onclick = () => startScan();
+  api.invoke('cover_settings').then((c) => {
+    coverCounts = c;
+    const info = el.querySelector('#netcoverinfo');
+    if (info && c && c.online && c.missing) info.textContent = t('m.set.netcoversCount', c);
+  }).catch(() => {});
   const fb = el.querySelector('#folders');
   if (fb) fb.onclick = () => push('home', renderFolders);
   el.querySelector('#backup').onclick = () => backupSheet();
@@ -737,7 +742,7 @@ async function boot() {
   systemBars();
   api.invoke('player_crossfade').then((n) => { xfade = n || 0; }).catch(() => {});
   api.invoke('sound_settings').then((s) => { normalize = !!(s && s.normalize); }).catch(() => {});
-  api.invoke('cover_settings').then((c) => { netcovers = !!(c && c.online); }).catch(() => {});
+  api.invoke('cover_settings').then((c) => { netcovers = !!(c && c.online); coverCounts = c; }).catch(() => {});
   api.invoke('excluded_folders').then((v) => { skipped = v || []; }).catch(() => {});
   api.listen('scan://progress', ({ done, total }) => { scanning = true; scanText = t('scan.progress', { done, total }); repaintScan(); });
   api.listen('scan://finished', ({ count }) => {

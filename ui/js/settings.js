@@ -53,7 +53,12 @@ export function openSettings(tab) {
   scanInfo();
   ffmpegInfo();
   $('lyneteasesw').checked = ly.netease;
-  api.invoke('cover_settings').then((c) => { $('netcoversw').checked = !!(c && c.online); })
+  api.invoke('cover_settings').then((c) => {
+    $('netcoversw').checked = !!(c && c.online);
+    const info = $('netcoverinfo');
+    info.hidden = !(c && c.online && c.missing);
+    if (!info.hidden) info.textContent = t('settings.netcoversCount', c);
+  })
     .catch((e) => console.error('cover_settings', e));
   refreshSound();
   api.invoke('player_crossfade').then((n) => { crossfade = n || 0; paintCrossfade(); })
