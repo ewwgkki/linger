@@ -46,12 +46,10 @@ jobs:
         run: node --test ui/test/index.js
 
       - name: Install the Android platform
+        # compileSdk 37; anything else missing Gradle downloads itself
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          ls "$ANDROID_HOME/platforms"
-          if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
-            "$sdk" --install "platforms;android-37" || { "$sdk" --list | grep 'platforms;' ; exit 1; }
-          fi
+          ls "$ANDROID_HOME/platforms" | grep -q '^android-37' || "$sdk" --install "platforms;android-37.0"
 
       - name: Install Tauri CLI
         run: command -v cargo-tauri || cargo install tauri-cli --version "^2" --locked
