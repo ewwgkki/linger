@@ -96,6 +96,9 @@ const MIGRATIONS: &[&str] = &[
     "CREATE TABLE plays(id INTEGER PRIMARY KEY, song_id TEXT NOT NULL, at INTEGER NOT NULL, secs REAL NOT NULL,
        title TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL);
      CREATE INDEX plays_at ON plays(at);",
+    // v9: covers looked up online for songs without one, per album (or per song without album).
+    // status 'ok' (a picture is cached on disk) or 'none' (nothing matched; looked again later)
+    "CREATE TABLE net_covers(key TEXT PRIMARY KEY, status TEXT NOT NULL, source TEXT, checked INTEGER NOT NULL);",
 ];
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -995,6 +998,34 @@ impl Db {
         tx.commit()?;
         Ok(n)
     }
+    /// (status, checked) of an online cover lookup.
+    pub fn net_cover(&self, key: &str) -> Result<Option<(String, i64)>> {
+        Ok(self.conn.query_row("SELECT status, checked FROM net_covers WHERE key=?1", [key],
+            |r| Ok((r.get(0)?, r.get(1)?))).optional()?)
+    }
+    pub fn put_net_cover(&self, key: &str, status: &str, source: Option<&str>, checked: i64) -> Result<()> {
+        self.conn.execute(
+            "INSERT OR REPLACE INTO net_covers(key, status, source, checked) VALUES(?1,?2,?3,?4)",
+            params![key, status, source, checked])?;
+        Ok(())
+    }
+    /// Every lookup row: key -> (status, checked).
+    pub fn net_covers(&self) -> Result<HashMap<String, (String, i64)>> {
+        let mut st = self.conn.prepare("SELECT key, status, checked FROM net_covers")?;
+        let v = st.query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
+            .collect::<std::result::Result<HashMap<_, _>, _>>()?;
+        Ok(v)
+    }
+    /// Keys of the covers that were found.
+    pub fn net_cover_ok_keys(&self) -> Result<std::collections::HashSet<String>> {
+        let mut st = self.conn.prepare("SELECT key FROM net_covers WHERE status='ok'")?;
+        let v = st.query_map([], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+    pub fn delete_net_cover(&self, key: &str) -> Result<()> {
+        self.conn.execute("DELETE FROM net_covers WHERE key=?1", [key])?;
+        Ok(())
+    }
     pub fn setting(&self, key: &str) -> Result<Option<String>> {
         Ok(self.conn.query_row("SELECT value FROM settings WHERE key=?1", [key], |r| r.get(0)).optional()?)
     }
@@ -1103,6 +1134,18 @@ mod tests {
         db.remove_root(r.id).unwrap();
         assert!(db.all_songs().unwrap().is_empty());
         assert!(db.roots().unwrap().is_empty());
+    }
+    #[test] fn net_covers_roundtrip() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(db.net_cover("k").unwrap(), None);
+        db.put_net_cover("k", "none", None, 5).unwrap();
+        db.put_net_cover("k", "ok", Some("netease"), 9).unwrap();
+        db.put_net_cover("j", "none", None, 7).unwrap();
+        assert_eq!(db.net_cover("k").unwrap(), Some(("ok".into(), 9)));
+        assert_eq!(db.net_cover_ok_keys().unwrap(), std::collections::HashSet::from(["k".to_string()]));
+        assert_eq!(db.net_covers().unwrap().len(), 2);
+        db.delete_net_cover("k").unwrap();
+        assert!(db.net_cover_ok_keys().unwrap().is_empty());
     }
     #[test] fn settings_roundtrip() {
         let db = Db::open_in_memory().unwrap();

@@ -12,6 +12,7 @@ pub mod mini;
 #[path = "mobile/mini.rs"]
 pub mod mini;
 pub mod naming;
+pub mod netcover;
 pub mod commands;
 pub mod cover;
 pub mod cue;
@@ -86,6 +87,7 @@ pub fn run() {
             commands::player::init(app.handle());
             resume::init(app.handle());
             loudness::init(app.handle());
+            netcover::init(app.handle());
             backup::init(app.handle());
             media::init(app.handle());
             if let Err(e) = tray::init(app.handle()) {
@@ -167,6 +169,8 @@ pub fn run() {
             commands::lyrics::lyrics_set_settings,
             commands::lyrics::cover_color,
             commands::lyrics::cover_palette,
+            netcover::cover_settings,
+            netcover::cover_set_online,
             #[cfg(target_os = "android")]
             android::android_music_access,
             #[cfg(target_os = "android")]

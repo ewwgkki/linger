@@ -503,7 +503,7 @@ function results(el) {
 }
 
 // ---------- settings ----------
-let xfade = 0, normalize = false, scanning = false, scanText = '', skipped = [];
+let xfade = 0, normalize = false, netcovers = true, scanning = false, scanText = '', skipped = [];
 const CROSSFADE = [0, 2, 4, 6, 8, 10, 12];
 function renderSettings(el) {
   const sw = (id, on) => `<span class="sw${on ? ' on' : ''}" id="${id}"></span>`;
@@ -520,6 +520,7 @@ function renderSettings(el) {
     </div>
     <div class="gl">${esc(t('m.library'))}</div><div class="group">
       ${isAndroid || isMock ? `<button type="button" class="srow" id="folders"><span class="t">${esc(t('m.folders.title'))}<small>${esc(t('m.folders.summary', { n: ctx.lib.roots.length, k: skipped.length }))}</small></span><span class="v">${chev}</span></button>` : ''}
+      <button type="button" class="srow" id="netcovers"><span class="t">${esc(t('settings.netcovers'))}<small>${esc(t('m.set.netcoversHint'))}</small></span>${sw('netcoversw', netcovers)}</button>
       <button type="button" class="srow" id="rescan"><span class="t">${esc(t('m.set.rescan'))}<small id="scaninfo">${esc(scanning ? scanText : t('m.set.rescanInfo', { n: ctx.lib.songs.length, when: last || '-' }))}</small></span><span class="v">${chev}</span></button>
       <button type="button" class="srow" id="backup"><span class="t">${esc(t('backup.title'))}<small>${esc(t('m.set.backupHint'))}</small></span><span class="v">${chev}</span></button>
     </div>
@@ -535,6 +536,7 @@ function renderSettings(el) {
     (act) => api.invoke('player_set_crossfade', { secs: +act }).then(() => { xfade = +act; el.parentNode && renderSettings(el); }).catch((e) => toast(String(e))));
   el.querySelector('#norm').onclick = () => api.invoke('sound_set_normalize', { enabled: !normalize }).then(() => { normalize = !normalize; renderSettings(el); }).catch((e) => toast(String(e)));
   el.querySelector('#netease').onclick = () => setNetease(!ly.netease).then(() => renderSettings(el)).catch((e) => toast(String(e)));
+  el.querySelector('#netcovers').onclick = () => api.invoke('cover_set_online', { online: !netcovers }).then(() => { netcovers = !netcovers; renderSettings(el); }).catch((e) => toast(String(e)));
   el.querySelector('#rescan').onclick = () => startScan();
   const fb = el.querySelector('#folders');
   if (fb) fb.onclick = () => push('home', renderFolders);
@@ -690,6 +692,19 @@ async function loadLibrary() {
   refreshPlayer();
 }
 
+// Covers found online for songs without one: show them without reloading the library.
+let coverPaint = 0;
+function coversFound({ ids }) {
+  let changed = false;
+  for (const id of ids || []) {
+    const s = ctx.byId && ctx.byId.get(id);
+    if (s && !s.pc) { s.pc = 3; changed = true; }
+  }
+  if (!changed) return;
+  clearTimeout(coverPaint);
+  coverPaint = setTimeout(() => { repaintAll(); refreshPlayer(); }, 400);
+}
+
 async function boot() {
   initPlatform();
   if (!isMock && store.get('langFollow', true)) try { localStorage.removeItem('linger.lang'); } catch (_) { /* ignore */ }
@@ -707,6 +722,7 @@ async function boot() {
   ctx.playlistsChanged = () => { cached.clear(); repaintAll(); paintFav(); };
   await initPlaylists(ctx).catch((e) => console.error('playlists', e));
   await loadLibrary().catch((e) => { console.error('get_library', e); toast(String(e)); });
+  api.listen('covers://found', coversFound);
   initLyrics();
   await initPlayer(ctx);
   songMenuForNow(songMenu);
@@ -721,6 +737,7 @@ async function boot() {
   systemBars();
   api.invoke('player_crossfade').then((n) => { xfade = n || 0; }).catch(() => {});
   api.invoke('sound_settings').then((s) => { normalize = !!(s && s.normalize); }).catch(() => {});
+  api.invoke('cover_settings').then((c) => { netcovers = !!(c && c.online); }).catch(() => {});
   api.invoke('excluded_folders').then((v) => { skipped = v || []; }).catch(() => {});
   api.listen('scan://progress', ({ done, total }) => { scanning = true; scanText = t('scan.progress', { done, total }); repaintScan(); });
   api.listen('scan://finished', ({ count }) => {
