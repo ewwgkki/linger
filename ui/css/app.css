@@ -120,18 +120,11 @@ svg.f{fill:currentColor;stroke:none}
 .s-l1{display:flex;align-items:center;gap:6px;min-width:0}
 .t{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .song.now .t{color:var(--accent)}
-/* the cover and the title open the full-screen player */
-.art-go{all:unset;position:relative;display:block;border-radius:8px;cursor:pointer;line-height:0}
-.art-go .art{transition:box-shadow .15s}
-.art-go:hover .art{box-shadow:var(--shadow)}
-.art-ov{position:absolute;inset:0;display:grid;place-items:center;border-radius:8px;background:rgb(0 0 0/.38);color:#fff;opacity:0;transition:opacity .15s;pointer-events:none}
-.art-ov svg.i{width:22px;height:22px}
-.art-go:hover .art-ov,.art-go:focus-visible .art-ov{opacity:1}
-.art-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.t-go{all:unset;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;cursor:pointer;border-radius:4px}
-.t-go:hover{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
-.t-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.song.now .t-go{color:var(--accent)}
+/* the playing row: its cover and title open the full-screen page */
+.song.now:not(.missing) .art,.song.now:not(.missing) .t{cursor:pointer}
+.song.now:not(.missing) .t:hover{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.song.now:not(.missing) .art::after{content:"";position:absolute;inset:0;background:rgb(0 0 0/.38) no-repeat center/22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5'/%3E%3C/svg%3E");opacity:0;transition:opacity .15s;pointer-events:none}
+.song.now:not(.missing) .art:hover::after{opacity:1}
 .tn{font-size:12.5px;color:var(--faint);font-weight:500;margin-right:2px;font-variant-numeric:tabular-nums}
 .badge{flex:none;font-size:10.5px;font-weight:700;line-height:1;padding:3px 5px;border-radius:4px;letter-spacing:.03em;color:#fff;white-space:nowrap}
 .badge.fmt{background:none;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
