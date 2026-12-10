@@ -754,7 +754,7 @@ function devShot(go) {
   const songs = sortedSongs();
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   (async () => {
-    if (/^(np|lyrics|queue|timer|playing)/.test(go)) { playSongs(songs, 3); await wait(400); }
+    if (/^(np|lyrics|queue|timer|playing)/.test(go)) { playSongs(songs, +(new URLSearchParams(location.search).get('at') || 3)); await wait(400); }
     if (go === 'playing') return;
     if (go === 'np') openNowPlaying();
     else if (go === 'lyrics') { await api.invoke('player_seek', { secs: 21 }); openNowPlaying(true); }
