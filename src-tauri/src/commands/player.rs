@@ -92,7 +92,7 @@ struct ErrorEvent {
 pub fn load_settings(db: &Db) -> (bool, Repeat, u8) {
     let get = |k: &str| db.setting(k).ok().flatten();
     let shuffle = get("shuffle").is_some_and(|v| v == "true");
-    let repeat = get("repeat").and_then(|v| Repeat::parse(&v)).unwrap_or(Repeat::Off);
+    let repeat = get("repeat").and_then(|v| Repeat::parse(&v)).unwrap_or(Repeat::All);
     let volume = get("volume").and_then(|v| v.parse::<u8>().ok()).map(|v| v.min(100)).unwrap_or(100);
     (shuffle, repeat, volume)
 }
@@ -942,14 +942,14 @@ mod tests {
     #[test]
     fn settings_round_trip_with_defaults() {
         let db = Db::open_in_memory().unwrap();
-        assert_eq!(load_settings(&db), (false, Repeat::Off, 100));
+        assert_eq!(load_settings(&db), (false, Repeat::All, 100));
         db.set_setting("shuffle", "true").unwrap();
         db.set_setting("repeat", "one").unwrap();
         db.set_setting("volume", "35").unwrap();
         assert_eq!(load_settings(&db), (true, Repeat::One, 35));
         db.set_setting("repeat", "bogus").unwrap();
         db.set_setting("volume", "900").unwrap();
-        assert_eq!(load_settings(&db), (true, Repeat::Off, 100));
+        assert_eq!(load_settings(&db), (true, Repeat::All, 100));
         let p = Player::new(&db);
         assert!(p.inner().queue.shuffle());
     }
@@ -988,10 +988,11 @@ mod tests {
     }
 
     #[test]
-    fn ended_at_queue_end_stops() {
+    fn ended_at_queue_end_starts_over() {
+        // playback never stops by itself: the last song ending starts the list again
         let mut i = inner_with(1, 4);
-        assert_eq!(apply_event(&mut i, 4, EngineEvent::Ended), Effect::Stopped);
-        assert_eq!((i.playing, i.loaded, i.pos, i.queue.current()), (false, false, 0.0, Some("s0")));
+        assert_eq!(apply_event(&mut i, 4, EngineEvent::Ended), Effect::Load);
+        assert_eq!(i.queue.current(), Some("s0"));
         let mut i = inner_with(1, 4);
         assert_eq!(apply_event(&mut i, 4, EngineEvent::NoOutput), Effect::NoOutput);
         assert!(!i.playing && !i.loaded);

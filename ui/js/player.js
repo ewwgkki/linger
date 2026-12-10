@@ -11,8 +11,9 @@ import { onSong, onPos, seekTo } from './lyrics.js';
 import { closeNowPlaying, refreshNowPlaying } from './nowplaying.js';
 
 const $ = (id) => document.getElementById(id);
-const REPEAT_NEXT = { all: 'one', one: 'off', off: 'all' };
-const REPEAT_KEY = { all: 'player.repeatAll', one: 'player.repeatOne', off: 'player.repeatOff' };
+// Playback never stops by itself (0.9.7): the list always loops, so there is no "off" mode.
+const REPEAT_NEXT = { all: 'one', one: 'all' };
+const REPEAT_KEY = { all: 'player.repeatAll', one: 'player.repeatOne' };
 
 let ctx = null;
 /** Last state from the backend. */
@@ -105,7 +106,7 @@ function applyState(st) {
   $('shuffle').setAttribute('aria-pressed', String(!!ps.shuffle));
   const rep = REPEAT_KEY[ps.repeat] ? ps.repeat : 'all';
   const rb = $('repeat');
-  rb.setAttribute('aria-pressed', String(rep !== 'off'));
+  rb.setAttribute('aria-pressed', 'true');
   rb.dataset.mode = rep;
   rb.title = t(REPEAT_KEY[rep]);
   rb.setAttribute('aria-label', t(REPEAT_KEY[rep]));

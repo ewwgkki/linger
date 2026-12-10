@@ -24,7 +24,7 @@
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><g stroke-width="2.2"><path d="M3 7h3c2.8 0 4.2 1.4 5.8 5s3 5 5.8 5H20.3"/><path d="M3 17h3c2.2 0 3.5-.9 4.6-2.8M13.6 9.4c1.2-1.7 2.6-2.4 4.3-2.4h2.4"/><path d="M17.6 4.2 20.4 7l-2.8 2.8M17.6 14.2l2.8 2.8-2.8 2.8"/></g></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5h2v14H6zm13 .9v12.2a1 1 0 0 1-1.55.83L9 12.83a1 1 0 0 1 0-1.66l8.45-5.1A1 1 0 0 1 19 6.9z"/></symbol>
@@ -117,7 +117,7 @@
         <button class="tbtn minor" id="prev" type="button" data-i18n-title="player.prev" data-i18n-aria-label="player.prev"><svg class="i f"><use href="#i-prev"/></svg></button>
         <button class="tbtn big" id="playpause" type="button" data-i18n-title="player.playPause" data-i18n-aria-label="player.play"><svg class="i f"><use href="#i-play" id="ppicon"/></svg></button>
         <button class="tbtn" id="next" type="button" data-i18n-title="player.next" data-i18n-aria-label="player.next"><svg class="i f"><use href="#i-next"/></svg></button>
-        <button class="tbtn minor" id="repeat" type="button" aria-pressed="false" data-i18n-title="player.repeatOff" data-i18n-aria-label="player.repeatOff"><svg class="i"><use href="#i-repeat" id="repicon"/></svg></button>
+        <button class="tbtn minor" id="repeat" type="button" aria-pressed="true" data-i18n-title="player.repeatAll" data-i18n-aria-label="player.repeatAll"><svg class="i"><use href="#i-repeat" id="repicon"/></svg></button>
       </div>
       <div class="seek"><span id="tcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" data-i18n-aria-label="player.seek"><span id="tdur">0:00</span></div>
     </div>
