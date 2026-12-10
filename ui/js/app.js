@@ -414,6 +414,8 @@ $('view').addEventListener('click', (e) => {
   const srt = tg.closest('[data-sort]');
   if (srt) { const c = srt.dataset.sort; state.sort = { col: c, dir: state.sort.col === c ? -state.sort.dir : (c === 's' || c === 'br' || c === 'fa' ? -1 : 1) }; rememberSort(state.sort); render(); return; }
   if (tg.closest('[data-fullscreen]')) { openNowPlaying(); return; }
+  // the playing row's cover or title opens the full-screen page too (Ctrl/Shift+click still selects)
+  if (tg.closest('.song.now .art, .song.now .t') && !tg.closest('.song.missing') && !(e.ctrlKey || e.metaKey || e.shiftKey)) { openNowPlaying(); return; }
   const hb = tg.closest('[data-heart]');
   if (hb) { saveSongs([hb.dataset.heart], hb, ctx); return; }
   if (tg.closest('a,button')) return;
