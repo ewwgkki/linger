@@ -2,7 +2,7 @@
 //! Linger writes to a music folder, and only after the user confirms the preview. Only the file
 //! name changes (and a same-named `.lrc` beside it); every batch is logged so it can be undone.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -50,12 +50,30 @@ pub fn new_name(title: &str, artist: &str, ext: &str) -> Option<String> {
     if t.is_empty() || a.is_empty() {
         return None;
     }
-    let mut stem = format!("{t} - {a}");
+    Some(finish(format!("{t} - {a}"), ext))
+}
+
+/// A file name the user typed (without extension, though a typed matching one is dropped),
+/// made safe the same way; None when nothing is left.
+pub fn custom_name(typed: &str, ext: &str) -> Option<String> {
+    let mut s = clean(typed);
+    if !ext.is_empty() && s.to_lowercase().ends_with(&format!(".{}", ext.to_lowercase())) {
+        s.truncate(s.len() - ext.len() - 1);
+    }
+    let s = s.trim().trim_end_matches([' ', '.']).trim_start_matches('.').trim().to_string();
+    if s.is_empty() {
+        return None;
+    }
+    Some(finish(s, ext))
+}
+
+fn finish(stem: String, ext: &str) -> String {
+    let mut stem = stem;
     if stem.chars().count() > MAX_STEM {
         stem = stem.chars().take(MAX_STEM).collect();
     }
     let stem = stem.trim_end_matches([' ', '.']).to_string();
-    Some(if ext.is_empty() { stem } else { format!("{stem}.{ext}") })
+    if ext.is_empty() { stem } else { format!("{stem}.{ext}") }
 }
 
 fn split_rel(rel: &str) -> (&str, &str) {
@@ -77,10 +95,15 @@ pub struct PlanRow {
     pub new: String,
     /// None: will be renamed; otherwise the reason it is not
     pub skip: Option<&'static str>,
+    /// the new name was typed by the user
+    pub custom: bool,
+    /// the file's extension, which a typed name keeps
+    pub ext: String,
 }
 
-/// What a rename would do for each song. `taken(root, rel)` tells whether another file already uses a name.
-pub fn plan(sources: &[RenameSource], taken: &dyn Fn(i64, &str) -> bool) -> Vec<PlanRow> {
+/// What a rename would do for each song. `custom` holds names the user typed, by song id;
+/// `taken(root, rel)` tells whether another file already uses a name.
+pub fn plan(sources: &[RenameSource], custom: &HashMap<String, String>, taken: &dyn Fn(i64, &str) -> bool) -> Vec<PlanRow> {
     let mut claimed: HashSet<(i64, String)> = HashSet::new();
     let mut seen: HashSet<String> = HashSet::new();
     let mut rows = Vec::new();
@@ -89,7 +112,11 @@ pub fn plan(sources: &[RenameSource], taken: &dyn Fn(i64, &str) -> bool) -> Vec<
             continue;
         }
         let (dir, file) = split_rel(&s.rel);
-        let target = new_name(&s.title, &s.artist, ext_of(file));
+        let typed = custom.get(&s.song_id);
+        let target = match typed {
+            Some(t) => custom_name(t, ext_of(file)),
+            None => new_name(&s.title, &s.artist, ext_of(file)),
+        };
         let new = target.as_deref().map(|f| join_rel(dir, f)).unwrap_or_default();
         let skip = if s.shared {
             Some(SHARED)
@@ -104,7 +131,8 @@ pub fn plan(sources: &[RenameSource], taken: &dyn Fn(i64, &str) -> bool) -> Vec<
         } else {
             None
         };
-        rows.push(PlanRow { id: s.song_id.clone(), old: file.to_string(), new: target.unwrap_or_default(), skip });
+        rows.push(PlanRow { id: s.song_id.clone(), old: file.to_string(), new: target.unwrap_or_default(), skip,
+            custom: typed.is_some(), ext: ext_of(file).to_string() });
     }
     rows
 }
@@ -173,12 +201,13 @@ pub struct Outcome {
     pub moved: Vec<(String, String)>,
 }
 
-/// Renames the songs `ids` whose plan row has no skip reason. Each file is handled on its own.
-pub fn apply(db: &mut Db, ids: &[String]) -> (Outcome, Batch) {
+/// Renames the songs `ids` whose plan row has no skip reason, to the names typed in `custom` where
+/// there is one. Each file is handled on its own.
+pub fn apply(db: &mut Db, ids: &[String], custom: &HashMap<String, String>) -> (Outcome, Batch) {
     let mut seen = HashSet::new();
     let sources: Vec<RenameSource> = db.rename_sources(Some(ids), None).unwrap_or_default()
         .into_iter().filter(|s| seen.insert(s.song_id.clone())).collect();
-    let rows = plan(&sources, &|root, rel| db.file_taken(root, rel).unwrap_or(true));
+    let rows = plan(&sources, custom, &|root, rel| db.file_taken(root, rel).unwrap_or(true));
     let mut out = Outcome::default();
     let mut batch = Batch { created: now(), items: Vec::new() };
     for (s, row) in sources.iter().zip(rows) {
@@ -206,13 +235,20 @@ pub fn apply(db: &mut Db, ids: &[String]) -> (Outcome, Batch) {
             }
             Some((old.file_name()?.to_string_lossy().into_owned(), new.file_name()?.to_string_lossy().into_owned()))
         });
-        let pin = (!s.tagged).then(|| (s.title.clone(), s.artist.clone()));
+        // a typed name is the user's word on the song, so an untagged song reads its names from it
+        let pin = (!s.tagged && !row.custom).then(|| (s.title.clone(), s.artist.clone()));
         match db.follow_rename(s.root_id, &s.root_path, &s.rel, &new_rel, pin.as_ref().map(|(t, a)| (t.as_str(), a.as_str()))) {
             Ok(Some(ids)) => out.moved.push(ids),
             other => eprintln!("linger: rename: the library did not follow {}: {other:?}", s.rel),
         }
         out.renamed += 1;
         batch.items.push(Done { root_id: s.root_id, old_rel: s.rel.clone(), new_rel, lrc: lrc_done, pin });
+    }
+    if batch.items.iter().any(|d| d.pin.is_none()) {
+        // the names shown follow the new file names where the tags leave it to them
+        if let Err(e) = db.apply_names() {
+            eprintln!("linger: rename: names: {e}");
+        }
     }
     (out, batch)
 }
@@ -241,6 +277,11 @@ pub fn undo(db: &mut Db, batch: &Batch) -> Outcome {
             out.moved.push((cur, prev));
         }
         out.renamed += 1;
+    }
+    if out.renamed > 0 {
+        if let Err(e) = db.apply_names() {
+            eprintln!("linger: rename undo: names: {e}");
+        }
     }
     out
 }
@@ -285,16 +326,16 @@ fn changed(app: &AppHandle, out: &Outcome) {
 
 /// The preview: the songs `ids`, or every song in folder `root`.
 #[tauri::command(async)]
-pub fn rename_preview(ids: Option<Vec<String>>, root: Option<i64>, state: State<'_, AppState>) -> Result<Vec<PlanRow>, String> {
+pub fn rename_preview(ids: Option<Vec<String>>, root: Option<i64>, names: Option<HashMap<String, String>>, state: State<'_, AppState>) -> Result<Vec<PlanRow>, String> {
     let db = state.db();
     let sources = db.rename_sources(ids.as_deref(), root).map_err(|e| e.to_string())?;
-    Ok(plan(&sources, &|r, rel| db.file_taken(r, rel).unwrap_or(true)))
+    Ok(plan(&sources, &names.unwrap_or_default(), &|r, rel| db.file_taken(r, rel).unwrap_or(true)))
 }
 
 /// Renames the confirmed songs and logs the batch for undo.
 #[tauri::command(async)]
-pub fn rename_apply(ids: Vec<String>, app: AppHandle, state: State<'_, AppState>) -> Outcome {
-    let (out, batch) = apply(&mut state.db(), &ids);
+pub fn rename_apply(ids: Vec<String>, names: Option<HashMap<String, String>>, app: AppHandle, state: State<'_, AppState>) -> Outcome {
+    let (out, batch) = apply(&mut state.db(), &ids, &names.unwrap_or_default());
     if !batch.items.is_empty() {
         save_batch(&state.data_dir, &batch);
     }
@@ -356,7 +397,7 @@ mod tests {
             src("k", "Case", "Only", "New/case - only.mp3"),
         ];
         let taken = |_: i64, rel: &str| rel == "New/Taken - Me.mp3" || rel.eq_ignore_ascii_case("New/Case - Only.mp3");
-        let rows = plan(&sources, &taken);
+        let rows = plan(&sources, &HashMap::new(), &taken);
         let skips: Vec<Option<&str>> = rows.iter().map(|r| r.skip).collect();
         assert_eq!(skips, vec![None, Some(SAME), Some(EMPTY), Some(SHARED), Some(TAKEN), None, Some(TAKEN), None]);
         assert_eq!(rows[0].new, "See You Again - Wiz Khalifa.mp3");
@@ -387,7 +428,7 @@ mod tests {
     #[test]
     fn renaming_moves_the_file_its_lyrics_and_everything_linked() {
         let (dir, mut db, id) = setup();
-        let (out, batch) = apply(&mut db, &[id.clone()]);
+        let (out, batch) = apply(&mut db, &[id.clone()], &HashMap::new());
         assert_eq!((out.renamed, out.failed.len()), (1, 0));
         let new_file = dir.path().join("New/See You Again - Wiz Khalifa.mp3");
         assert!(new_file.is_file() && !dir.path().join("New/Wiz Khalifa - See You Again.mp3").exists());
@@ -416,10 +457,46 @@ mod tests {
     fn a_name_taken_on_disk_is_not_overwritten() {
         let (dir, mut db, id) = setup();
         std::fs::write(dir.path().join("New/See You Again - Wiz Khalifa.mp3"), b"other").unwrap();
-        let (out, batch) = apply(&mut db, &[id.clone()]);
+        let (out, batch) = apply(&mut db, &[id.clone()], &HashMap::new());
         assert_eq!((out.renamed, out.failed.len()), (0, 1));
         assert!(batch.items.is_empty());
         assert_eq!(std::fs::read(dir.path().join("New/See You Again - Wiz Khalifa.mp3")).unwrap(), b"other");
         assert!(db.song(&id).unwrap().is_some());
+    }
+
+    #[test]
+    fn a_typed_name_is_cleaned_and_checked_like_the_suggestion() {
+        assert_eq!(custom_name("She - Elvis Costello", "mp3").as_deref(), Some("She - Elvis Costello.mp3"));
+        assert_eq!(custom_name("  She: live.MP3 ", "mp3").as_deref(), Some("She： live.mp3"));
+        assert_eq!(custom_name(" .. ", "mp3"), None);
+        let sources = vec![
+            src("a", "電影主題曲-新娘百分百-She 1", "016英文抒情老歌", "K/x.mp3"),
+            src("b", "Same", "Song", "K/Same - Song.mp3"),
+            src("c", "C", "D", "K/c.mp3"),
+            src("d", "E", "F", "K/d.mp3"),
+        ];
+        let custom: HashMap<String, String> = [("a", "She - Elvis Costello"), ("b", "Same - Song (Live)"), ("c", "  "), ("d", "Taken")]
+            .into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let rows = plan(&sources, &custom, &|_, rel| rel == "K/Taken.mp3");
+        assert_eq!(rows[0].new, "She - Elvis Costello.mp3");
+        assert!(rows[0].custom && rows[0].skip.is_none());
+        assert_eq!((rows[1].new.as_str(), rows[1].skip), ("Same - Song (Live).mp3", None));
+        assert_eq!(rows[2].skip, Some(EMPTY));
+        assert_eq!(rows[3].skip, Some(TAKEN));
+    }
+
+    #[test]
+    fn a_typed_name_renames_and_an_untagged_song_follows_it() {
+        let (dir, mut db, id) = setup();
+        let custom: HashMap<String, String> = [(id.clone(), "See You Again (Live) - Wiz Khalifa".to_string())].into_iter().collect();
+        let (out, batch) = apply(&mut db, &[id.clone()], &custom);
+        assert_eq!((out.renamed, out.failed.len()), (1, 0));
+        assert!(dir.path().join("New/See You Again (Live) - Wiz Khalifa.mp3").is_file());
+        assert!(dir.path().join("New/See You Again (Live) - Wiz Khalifa.lrc").is_file());
+        let song = db.song(&out.moved[0].1).unwrap().unwrap();
+        assert_eq!((song.title.as_str(), song.artist.as_str()), ("See You Again (Live)", "Wiz Khalifa"));
+        let back = undo(&mut db, &batch);
+        assert_eq!(back.renamed, 1);
+        assert!(dir.path().join("New/Wiz Khalifa - See You Again.mp3").is_file());
     }
 }
