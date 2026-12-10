@@ -31,6 +31,8 @@ const BETWEEN: Duration = Duration::from_millis(1200);
 const MAX_NET_ERRORS: u32 = 3;
 const MAX_PICTURE: u64 = 8 * 1024 * 1024;
 const SCAN_WAIT: Duration = Duration::from_secs(1);
+/// After a pass stopped for want of a network, the library is looked through again this much later.
+const RETRY_OFFLINE: Duration = Duration::from_secs(10 * 60);
 const NETEASE_HEADERS: [(&str, &str); 2] = [("User-Agent", "Mozilla/5.0"), ("Referer", "https://music.163.com/")];
 
 // ---------- keys and files ----------
@@ -210,16 +212,17 @@ impl Source for Itunes {
 }
 
 /// The first service with a matching cover: (service, thumbnail). A service that cannot be reached
-/// is skipped; if one failed and none found anything, the answer is an error so it is tried again.
+/// is skipped; only when no service could be reached at all is the answer an error (offline), so the
+/// song is tried again later instead of being marked as having no cover.
 pub fn lookup(sources: &[&dyn Source], q: &Query) -> Result<Option<(&'static str, Vec<u8>)>, NetError> {
     if q.title.trim().is_empty() {
         return Ok(None);
     }
-    let mut failed = false;
+    let mut answered = false;
     for s in sources {
         let url = match s.search(q) {
-            Ok(hits) => choose(&hits, q),
-            Err(_) => { failed = true; continue; }
+            Ok(hits) => { answered = true; choose(&hits, q) }
+            Err(_) => continue,
         };
         let Some(url) = url else { continue };
         match s.download(&url) {
@@ -229,10 +232,11 @@ pub fn lookup(sources: &[&dyn Source], q: &Query) -> Result<Option<(&'static str
                 }
             }
             Ok(None) => {}
-            Err(_) => failed = true,
+            // the search answered but the picture did not come: try again later
+            Err(_) => return Err(NetError),
         }
     }
-    if failed { Err(NetError) } else { Ok(None) }
+    if answered || sources.is_empty() { Ok(None) } else { Err(NetError) }
 }
 
 // ---------- jobs ----------
@@ -349,7 +353,17 @@ pub fn set_enabled(app: &AppHandle, on: bool) -> Result<(), String> {
 fn worker(app: AppHandle, rx: mpsc::Receiver<Wake>) {
     // the song whose lookup last failed for want of a network, not retried on every state change
     let mut current_failed: Option<String> = None;
-    while let Ok(first) = rx.recv() {
+    let mut offline = false;
+    loop {
+        let first = if offline {
+            match rx.recv_timeout(RETRY_OFFLINE) {
+                Ok(w) => w,
+                Err(mpsc::RecvTimeoutError::Timeout) => Wake::All,
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            }
+        } else {
+            match rx.recv() { Ok(w) => w, Err(_) => return }
+        };
         let mut all = first == Wake::All;
         while let Ok(w) = rx.try_recv() {
             all |= w == Wake::All;
@@ -360,18 +374,22 @@ fn worker(app: AppHandle, rx: mpsc::Receiver<Wake>) {
         if all {
             current_failed = None;
         }
-        pass(&app, all, &mut current_failed);
+        let stopped = pass(&app, all, &mut current_failed);
+        if all {
+            offline = stopped;
+        }
     }
 }
 
-/// One job per call: the playing song's first, then (for a full pass) the rest of the library.
-fn pass(app: &AppHandle, all: bool, current_failed: &mut Option<String>) {
+/// The playing song's lookup first, then (for a full pass) the rest of the library.
+/// Returns true when it stopped for want of a network.
+fn pass(app: &AppHandle, all: bool, current_failed: &mut Option<String>) -> bool {
     let state = app.state::<AppState>();
     let (songs, done) = {
         let db = state.db();
         match (db.all_songs(), db.net_covers()) {
             (Ok(s), Ok(d)) => (s, d),
-            _ => return,
+            _ => return false,
         }
     };
     if all {
@@ -387,7 +405,7 @@ fn pass(app: &AppHandle, all: bool, current_failed: &mut Option<String>) {
     let sources: [&dyn Source; 2] = [&netease, &itunes];
     loop {
         if !is_enabled(app) {
-            return;
+            return false;
         }
         while is_enabled(app) && state.scan.is_running() {
             std::thread::sleep(SCAN_WAIT);
@@ -398,18 +416,23 @@ fn pass(app: &AppHandle, all: bool, current_failed: &mut Option<String>) {
         let i = match (pick, all) {
             (Some(i), _) => i,
             (None, true) if !todo.is_empty() => 0,
-            _ => return,
+            _ => return false,
         };
         let job = todo.remove(i);
         match lookup(&sources, &job.query) {
-            Ok(found) => {
+            Ok(None) => {
                 errors = 0;
-                let ok = match &found {
-                    Some((source, jpg)) => store(&state.data_dir, &job.key, jpg).then_some(*source),
-                    None => None,
-                };
-                let _ = state.db().put_net_cover(&job.key, if ok.is_some() { "ok" } else { "none" }, ok, now());
-                if ok.is_some() {
+                let _ = state.db().put_net_cover(&job.key, "none", None, now());
+            }
+            Ok(Some((source, jpg))) => {
+                errors = 0;
+                if !store(&state.data_dir, &job.key, &jpg) {
+                    eprintln!("linger: cannot save a cover in {}", state.data_dir.join(DIR).display());
+                    std::thread::sleep(BETWEEN);
+                    continue;
+                }
+                let _ = state.db().put_net_cover(&job.key, "ok", Some(source), now());
+                {
                     let _ = app.emit("covers://found", Found { ids: job.ids.clone() });
                     if current.as_ref().is_some_and(|id| job.ids.contains(id)) {
                         crate::media::notify(app);
@@ -422,7 +445,8 @@ fn pass(app: &AppHandle, all: bool, current_failed: &mut Option<String>) {
                 }
                 errors += 1;
                 if errors >= MAX_NET_ERRORS {
-                    return;
+                    eprintln!("linger: cover lookup paused, the services cannot be reached");
+                    return true;
                 }
             }
         }
@@ -430,14 +454,40 @@ fn pass(app: &AppHandle, all: bool, current_failed: &mut Option<String>) {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize)]
 pub struct CoverSettings {
     pub online: bool,
+    /// songs without a cover of their own
+    pub missing: usize,
+    /// of those, songs with a cover found online
+    pub found: usize,
+    /// of those, songs looked up with nothing found
+    pub none: usize,
+}
+
+/// Counts for the settings page.
+pub fn counts(songs: &[SongRow], done: &HashMap<String, (String, i64)>) -> (usize, usize, usize) {
+    let (mut missing, mut found, mut none) = (0, 0, 0);
+    for s in songs.iter().filter(|s| s.cover == 0) {
+        missing += 1;
+        match song_key(s).and_then(|k| done.get(&k)) {
+            Some((st, _)) if st == "ok" => found += 1,
+            Some(_) => none += 1,
+            None => {}
+        }
+    }
+    (missing, found, none)
 }
 
 #[tauri::command(async)]
 pub fn cover_settings(app: AppHandle) -> CoverSettings {
-    CoverSettings { online: is_enabled(&app) }
+    let state = app.state::<AppState>();
+    let db = state.db();
+    let (missing, found, none) = match (db.all_songs(), db.net_covers()) {
+        (Ok(s), Ok(d)) => counts(&s, &d),
+        _ => (0, 0, 0),
+    };
+    CoverSettings { online: is_enabled(&app), missing, found, none }
 }
 
 #[tauri::command(async)]
@@ -539,8 +589,14 @@ mod tests {
         let none = fake("itunes", Ok(vec![]), Ok(None));
         let ok = fake("itunes", Ok(good()), Ok(Some(png())));
         assert_eq!(lookup(&[&down, &ok], &q).unwrap().unwrap().0, "itunes");
-        // one service down and nothing found elsewhere: try again later rather than record "none"
-        assert_eq!(lookup(&[&down, &none], &q), Err(NetError));
+        // one service down but another answered "nothing": that answer stands
+        assert_eq!(lookup(&[&down, &none], &q), Ok(None));
+        // every service down (offline): try again later rather than record "none"
+        let down2 = fake("itunes", Err(NetError), Ok(None));
+        assert_eq!(lookup(&[&down, &down2], &q), Err(NetError));
+        // found, but the picture did not download: try again later
+        let nopic = fake("netease", Ok(good()), Err(NetError));
+        assert_eq!(lookup(&[&nopic, &none], &q), Err(NetError));
         let empty = fake("netease", Ok(vec![]), Ok(None));
         assert_eq!(lookup(&[&empty, &none], &q), Ok(None));
         // a picture that is not an image counts as nothing found
@@ -572,6 +628,14 @@ mod tests {
         done.insert(key_of("x", "周杰伦", "叶惠美").unwrap(), ("ok".to_string(), 0));
         assert_eq!(jobs(&songs, &done, now).len(), 1);
     }
+    #[test] fn counts_for_settings() {
+        let songs = vec![row("1", "晴天", "周杰伦", "叶惠美", 0), row("2", "东风破", "周杰伦", "叶惠美", 0),
+            row("3", "后来", "刘若英", "", 0), row("4", "x", "y", "", 0), row("5", "z", "y", "", 1)];
+        let mut done = HashMap::new();
+        done.insert(key_of("晴天", "周杰伦", "叶惠美").unwrap(), ("ok".to_string(), 1));
+        done.insert(key_of("后来", "刘若英", "").unwrap(), ("none".to_string(), 1));
+        assert_eq!(counts(&songs, &done), (4, 2, 1));
+    }
     #[test] fn stale_keys_are_the_unused_ones() {
         let songs = vec![row("1", "晴天", "周杰伦", "叶惠美", 0), row("2", "后来", "刘若英", "", 1)];
         let mut done = HashMap::new();
@@ -602,6 +666,12 @@ mod tests {
     #[test] #[ignore] fn live_lookup() {
         let songs = [("晴天", "周杰伦", "叶惠美", 269.0), ("后来", "刘若英", "", 341.0), ("平凡之路", "朴树", "", 301.0),
             ("稻香", "周杰伦", "", 223.0), ("Hotel California", "Eagles", "", 391.0)];
+        for c in ["cn", "tw", "hk", "us", ""] {
+            let mut p = vec![("term", "晴天 周杰伦"), ("media", "music"), ("entity", "song"), ("limit", "5")];
+            if !c.is_empty() { p.push(("country", c)); }
+            let r = http_get("https://itunes.apple.com/search", &p, &[]);
+            println!("itunes country={c:?}: {:?}", r.map(|b| b.map(|b| parse_itunes(&b).iter().map(|h| format!("{}|{}|{}", h.title, h.artist, h.album)).collect::<Vec<_>>())));
+        }
         let srcs: [&dyn Source; 2] = [&Netease, &Itunes];
         for (t, a, b, d) in songs {
             let query = q(t, a, b, d);
