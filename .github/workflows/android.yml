@@ -1,8 +1,11 @@
 name: Android build
 
 # Builds an installable arm64 APK from main, to download straight onto the phone.
-# A tag android-v<version> (e.g. android-v0.9.7) also publishes it as a GitHub release; a tag build
-# needs the signing secrets, so every released APK carries the same key.
+# Releasing: publish a GitHub release whose tag is android-v<version> (e.g. android-v0.9.7; the
+# release page can create the tag) and this attaches the signed APK to it. Pushing such a tag
+# instead creates the release here. Either way the build needs the signing secrets, so every
+# released APK carries the same key, and the newest desktop release stays marked "latest" (the
+# desktop updater and the README download links read the latest release).
 # Signing: with the repository secrets ANDROID_KEYSTORE_B64 (the keystore file in base64),
 # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD the APK is signed with that
 # key, so it installs over a copy signed with the same key (for the debug keystore of Android
@@ -14,6 +17,8 @@ on:
     branches: [main]
     tags: ['android-v*']
     paths-ignore: ['**.md', 'assets/**']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +26,8 @@ permissions:
 
 jobs:
   apk:
+    # desktop releases (tags v*) are not built here
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'android-v')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     permissions:
@@ -109,5 +116,15 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#android-v}"
-          notes="Linger $version for Android (arm64, Android 7 or newer). Download the .apk on the phone and open it to install."
-          gh release create "$TAG" out/*.apk --repo "$GITHUB_REPOSITORY" --title "Linger $version for Android" --notes "$notes" --latest=false
+          if [ "$GITHUB_EVENT_NAME" = release ]; then
+            gh release upload "$TAG" out/*.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            notes="Linger $version for Android (arm64, Android 7 or newer). Download the .apk on the phone and open it to install."
+            gh release create "$TAG" out/*.apk --repo "$GITHUB_REPOSITORY" --title "Linger $version for Android" --notes "$notes" --latest=false
+          fi
+          # keep the newest desktop release as "latest"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name || true)
+          if [[ "$latest" == android-v* ]]; then
+            desk=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 50 --json tagName --jq '[.[].tagName | select(startswith("v"))][0]')
+            if [ -n "$desk" ]; then gh release edit "$desk" --repo "$GITHUB_REPOSITORY" --latest; fi
+          fi

@@ -30,6 +30,7 @@
   <img alt="Latest release" src="https://img.shields.io/github/v/release/ewwgkki/linger?label=release">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2f6f9f">
   <img alt="macOS 13 or later, Apple silicon" src="https://img.shields.io/badge/macOS-13%2B%20Apple%20silicon-555555">
+  <img alt="Android 7 or later" src="https://img.shields.io/badge/Android-7%2B-3d8b5a">
   <img alt="License GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-4c8b6b">
 </p>
 
@@ -54,6 +55,12 @@
 **Mini player**
 
 ![Mini player](assets/screenshots/mini-player.png)
+
+**On your phone, in four looks**
+
+![Linger on Android: Paper, Record, Wine and Fresh themes](assets/screenshots/android-themes.png)
+
+Paper, Record, Wine and Fresh. The player and lyrics pages take their colours from each song's cover.
 
 Screenshots use made-up demo songs.
 
