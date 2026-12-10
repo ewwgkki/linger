@@ -46,7 +46,12 @@ jobs:
         run: node --test ui/test/index.js
 
       - name: Install the Android platform
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37" > /dev/null
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ls "$ANDROID_HOME/platforms"
+          if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
+            "$sdk" --install "platforms;android-37" || { "$sdk" --list | grep 'platforms;' ; exit 1; }
+          fi
 
       - name: Install Tauri CLI
         run: command -v cargo-tauri || cargo install tauri-cli --version "^2" --locked
