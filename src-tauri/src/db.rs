@@ -1022,6 +1022,10 @@ impl Db {
         let v = st.query_map([], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?;
         Ok(v)
     }
+    /// Forgets every "nothing found", so those songs are looked up again (a better matcher).
+    pub fn forget_net_cover_misses(&self) -> Result<usize> {
+        Ok(self.conn.execute("DELETE FROM net_covers WHERE status<>'ok'", [])?)
+    }
     pub fn delete_net_cover(&self, key: &str) -> Result<()> {
         self.conn.execute("DELETE FROM net_covers WHERE key=?1", [key])?;
         Ok(())
@@ -1144,6 +1148,8 @@ mod tests {
         assert_eq!(db.net_cover("k").unwrap(), Some(("ok".into(), 9)));
         assert_eq!(db.net_cover_ok_keys().unwrap(), std::collections::HashSet::from(["k".to_string()]));
         assert_eq!(db.net_covers().unwrap().len(), 2);
+        assert_eq!(db.forget_net_cover_misses().unwrap(), 1);
+        assert_eq!(db.net_cover("j").unwrap(), None);
         db.delete_net_cover("k").unwrap();
         assert!(db.net_cover_ok_keys().unwrap().is_empty());
     }

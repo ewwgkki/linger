@@ -22,6 +22,9 @@ use crate::lyrics::online::{http_get, http_get_bytes, http_post_form, pick_best,
 use crate::state::AppState;
 
 pub const ENABLED_KEY: &str = "net_covers";
+/// Raised whenever matching or the services improve: songs nothing was found for are tried again.
+const MATCHER_VERSION: &str = "2";
+const MATCHER_KEY: &str = "net_covers_matcher";
 const DIR: &str = "netcovers";
 /// A song nothing was found for is looked up again after this long (new releases, better tags).
 const RETRY_NONE_SECS: i64 = 30 * 24 * 3600;
@@ -317,7 +320,14 @@ pub fn enabled_in(db: &crate::db::Db) -> bool {
 
 pub fn init(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let enabled = enabled_in(&state.db());
+    let enabled = {
+        let db = state.db();
+        if db.setting(MATCHER_KEY).ok().flatten().as_deref() != Some(MATCHER_VERSION) {
+            let _ = db.forget_net_cover_misses();
+            let _ = db.set_setting(MATCHER_KEY, MATCHER_VERSION);
+        }
+        enabled_in(&db)
+    };
     let (tx, rx) = mpsc::channel();
     app.manage(NetCovers { wake: tx, enabled: AtomicBool::new(enabled) });
     let h = app.clone();
