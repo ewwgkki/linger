@@ -116,7 +116,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#android-v}"
-          if [ "$GITHUB_EVENT_NAME" = release ]; then
+          # a release made on the release page also pushes its tag: both runs just upload
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" out/*.apk --repo "$GITHUB_REPOSITORY" --clobber
           else
             notes="Linger $version for Android (arm64, Android 7 or newer). Download the .apk on the phone and open it to install."
