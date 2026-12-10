@@ -58,7 +58,9 @@
 
 **Linger on Android**
 
-![Linger on Android: Paper home, library, Record player, Wine lyrics and Fresh home](assets/screenshots/android-themes.webp)
+![Linger on Android: Paper home, Paper library and Fresh home](assets/screenshots/android-themes.png)
+
+![Linger on Android: Record player and Wine lyrics, coloured from the album cover](assets/screenshots/android-player.webp)
 
 Four themes to choose from: Paper, Record, Wine and Fresh. The player and lyrics pages take their colours from each song's cover.
 
