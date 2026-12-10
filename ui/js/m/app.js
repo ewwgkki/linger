@@ -227,7 +227,7 @@ function cardRow(songs, act) {
   return `<div class="hrow">${songs.map((s, i) => `<button type="button" class="card" data-${act}="${i}">${cover(s)}<b>${esc(s.t)}</b><span>${esc(artistOf(s))}</span></button>`).join('')}</div>`;
 }
 
-const THEMES = ['paper', 'record', 'fresh'];
+const THEMES = ['paper', 'record', 'fresh', 'wine'];
 const theme = () => document.documentElement.dataset.mtheme || 'paper';
 /** Switches the phone theme (paper, record or fresh); it is kept for the next start too. */
 function setTheme(name) {
@@ -255,7 +255,7 @@ function renderHome(el) {
   const go = (k, ic, label, n) => `<button type="button" data-go="${k}">${icon(ic)}<span>${esc(label)}</span><small>${n}</small></button>`;
   const links = [go('songs', 'lib', t('nav.songs'), songs.length), go('albums', 'disc', t('nav.albums'), g.albums.length),
     go('artists', 'mic', t('nav.artists'), g.artists.length), go('fav', 'heart', t('m.favShort'), pl.favItems.length)];
-  if (th === 'paper') {
+  if (th === 'paper' || th === 'wine') {
     el.innerHTML = `<div class="hdr brand">${LOGO}<div class="brand-t"><b>Linger</b><small>${esc(songsMeta(songs))}</small></div>${gear}</div>
       <button type="button" class="sfield" data-go="search">${icon('search')}<span>${esc(t('m.searchAll'))}</span></button>
       ${empty || `<div class="group links">${go('shuffle', 'shuf', t('m.shuffleAll'), '')}${links.join('')}</div>`}${shelves}`;

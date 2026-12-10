@@ -451,3 +451,55 @@ html.shot *,html.shot *::before,html.shot *::after{transition:none!important;ani
 [data-mtheme="fresh"] .np-ctl .pp{border-radius:24px;background:var(--accent);color:var(--accent-ink);box-shadow:0 12px 26px rgba(79,127,103,.35)}
 [data-mtheme="record"] .rhero-disc.on{animation-play-state:running}
 [data-mtheme="fresh"] .np-seek{--np-ink:var(--accent)}
+
+/* ---------- wine: flat cream library, burgundy player (fixed colour, not from the cover) ---------- */
+:root[data-mtheme="wine"]{
+  --bg:#faf4ea; --card:#fffaf2; --soft:#f1e8dc; --ink:#222222; --muted:#7a7268; --faint:#aa9f93; --line:#e8ded2;
+  --accent:#ff8a00; --accent-ink:#fff; --accent-soft:#ffecd4; --bar:#6b1f1e; --bar-ink:#fff6ec; --wine:#6b1f1e; --wine-deep:#3a1211;
+  --shadow:none}
+@media (prefers-color-scheme:dark){:root[data-mtheme="wine"]{
+  --bg:#1a1312; --card:#231a19; --soft:#2e2322; --ink:#f3e9df; --muted:#b0a397; --faint:#7d7067; --line:#362a28;
+  --accent:#ff9a2e; --accent-ink:#1a0e07; --accent-soft:#3d2614; --bar:#6b1f1e; --bar-ink:#fff6ec}}
+[data-mtheme="wine"] .hdr.brand{gap:10px;min-height:58px}
+[data-mtheme="wine"] .hdr .logo{width:34px;height:34px;flex:none}
+[data-mtheme="wine"] .logo circle:nth-of-type(2){fill:var(--wine)}
+[data-mtheme="wine"] .brand-t{flex:1;min-width:0;line-height:1.2}
+[data-mtheme="wine"] .brand-t b{display:block;font-size:21px;font-weight:800;letter-spacing:-.3px}
+[data-mtheme="wine"] .brand-t small{color:var(--muted);font-size:12.5px}
+[data-mtheme="wine"] .sfield{display:flex;align-items:center;gap:9px;width:100%;height:44px;border-radius:12px;background:var(--soft);padding:0 14px;color:var(--faint);font-size:14.5px;margin:2px 0 14px}
+[data-mtheme="wine"] .sfield svg.i{width:19px;height:19px}
+[data-mtheme="wine"] .group{background:none;border-radius:0;padding:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+[data-mtheme="wine"] .links button{display:flex;align-items:center;gap:14px;width:100%;height:52px;border-bottom:1px solid var(--line);font-size:15.5px;font-weight:500}
+[data-mtheme="wine"] .links button:last-child{border-bottom:0}
+[data-mtheme="wine"] .links svg.i{color:var(--wine);width:20px;height:20px}
+[data-mtheme="wine"] .links small{margin-left:auto;color:var(--faint);font-size:13px}
+[data-mtheme="wine"] .links [data-go="shuffle"],[data-mtheme="wine"] .links [data-go="shuffle"] svg.i{color:var(--accent);font-weight:600}
+[data-mtheme="wine"] .card .cv,[data-mtheme="wine"] .row .cv{border-radius:8px}
+[data-mtheme="wine"] .card>b{font-weight:600}
+[data-mtheme="wine"] .tabs{border-bottom:1px solid var(--line)}
+[data-mtheme="wine"] .tabs button.on{font-weight:600}
+[data-mtheme="wine"] .rows .row{border-bottom:1px solid var(--line);border-radius:0}
+[data-mtheme="wine"] .row .t>b{font-weight:600}
+[data-mtheme="wine"] .row.on .t>b{color:var(--wine)}
+[data-mtheme="wine"] .row:active{border-radius:0}
+[data-mtheme="wine"] .mini{--mini-h:56px;height:56px;margin:0 10px 6px;border-radius:12px;box-shadow:none;border:0;background:var(--wine)}
+[data-mtheme="wine"] .mini .cv{width:40px;height:40px;border-radius:6px}
+[data-mtheme="wine"] .mini-prog{left:12px;right:12px;bottom:3px;background:rgba(255,255,255,.16)}
+[data-mtheme="wine"] .nav{background:var(--bg);border-top:1px solid var(--line)}
+[data-mtheme="wine"] .nav button{color:var(--faint)}
+[data-mtheme="wine"] .nav button.on{color:var(--accent)}
+[data-mtheme="wine"] .np{background:radial-gradient(120% 60% at 50% 22%,#8a2c27 0%,var(--wine) 45%,var(--wine-deep) 100%);color:#fff6ec}
+[data-mtheme="wine"] .np>*{--np-ink:#fff6ec;--np-mute:rgba(255,238,224,.68);--np-off:rgba(255,238,224,.45);--np-top:var(--wine);--np-track:rgba(255,255,255,.2);--np-press:rgba(255,255,255,.12)}
+[data-mtheme="wine"] .np-seek{--np-ink:var(--accent)}
+[data-mtheme="wine"] .np-ctl .ib.on,[data-mtheme="wine"] #npfav.on,[data-mtheme="wine"] .np-foot button.on{color:var(--accent)}
+[data-mtheme="wine"] .np-ctl .pp{background:#fbefe3;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+[data-mtheme="wine"] .disc-wrap{box-shadow:0 0 0 1px rgba(255,150,80,.18),0 26px 54px rgba(20,4,4,.55)}
+[data-mtheme="wine"] .disc-wrap::after{background:linear-gradient(135deg,rgba(255,190,140,.14),transparent 38%,transparent 62%,rgba(255,170,110,.08))}
+/* lyrics: a bright current line with a slim orange bar, no word-by-word fill */
+[data-mtheme="wine"] .ly-line{position:relative;padding-left:34px}
+[data-mtheme="wine"] .ly-line.cur{transform:none}
+[data-mtheme="wine"] .ly-line.cur::before{content:"";position:absolute;left:20px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--accent)}
+[data-mtheme="wine"] .ly-line.cur .ly-text,[data-mtheme="wine"] .ly-line.cur .ly-w{color:var(--np-ink)!important;background:none!important}
+[data-mtheme="wine"] .ly-line{transition:opacity .25s,color .25s}
+.sw-wine i:nth-child(1){background:#faf4ea}.sw-wine i:nth-child(2){background:#6b1f1e}.sw-wine i:nth-child(3){background:#ff8a00}
+@media (prefers-color-scheme:dark){[data-mtheme="wine"] .links svg.i{color:#e07a5f}[data-mtheme="wine"] .row.on .t>b{color:var(--accent)}}
