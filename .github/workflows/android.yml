@@ -1,6 +1,6 @@
 name: Android build
 
-# Builds an installable arm64 APK from the android branch, to download straight onto the phone.
+# Builds an installable arm64 APK from main, to download straight onto the phone.
 # A tag android-v<version> (e.g. android-v0.9.7) also publishes it as a GitHub release; a tag build
 # needs the signing secrets, so every released APK carries the same key.
 # Signing: with the repository secrets ANDROID_KEYSTORE_B64 (the keystore file in base64),
@@ -11,7 +11,7 @@ name: Android build
 
 on:
   push:
-    branches: [android]
+    branches: [main]
     tags: ['android-v*']
     paths-ignore: ['**.md', 'assets/**']
   workflow_dispatch:
