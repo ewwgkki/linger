@@ -71,6 +71,7 @@
   "song.album": "《{b}》",
   "song.play": "播放",
   "song.playAria": "播放 {t}",
+  "song.openFull": "全屏播放《{t}》",
   "song.offline": "所在文件夹现在无法访问，暂时不能播放",
   "song.needFfmpeg": "需要 FFmpeg 才能播放 {fmt}",
 

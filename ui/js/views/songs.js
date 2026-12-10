@@ -96,10 +96,19 @@ export function rowHtml(ctx, s, q, grip = false) {
   const play = ok
     ? `<button class="rbtn play" type="button" data-play="${esc(s.id)}" aria-label="${esc(t('song.playAria', { t: s.t }))}" title="${esc(t('song.play'))}">`
     : `<button class="rbtn play" type="button" disabled aria-label="${esc(why)}" title="${esc(why)}">`;
+  // the cover and the title open the full-screen player for this song (and start it if it is not the one playing)
+  const go = ok && !s.missing;
+  const goTip = go ? esc(t('song.openFull', { t: s.t })) : '';
+  const cover = go
+    ? `<button class="art-go" type="button" data-np-go="${esc(s.id)}" aria-label="${goTip}" title="${goTip}">${art(s)}<span class="art-ov" aria-hidden="true">${icon('expand')}</span></button>`
+    : art(s);
+  const title = go
+    ? `<button class="t t-go" type="button" data-np-go="${esc(s.id)}" title="${goTip}">${hl(s.t, q)}</button>`
+    : `<span class="t">${hl(s.t, q)}</span>`;
   const row = `<div class="${cls}" data-id="${esc(s.id)}" tabindex="0" role="button"${why ? ` title="${esc(why)}"` : ''}>
-    ${grip ? gripHtml() : ''}${art(s)}
+    ${grip ? gripHtml() : ''}${cover}
     <div class="s-main">
-      <div class="s-l1"><span class="eq"><i></i><i></i><i></i></span>${s.n && state.album != null ? `<span class="tn">${String(s.n).padStart(2, '0')}</span>` : ''}<span class="t">${hl(s.t, q)}</span>${s.missing ? `<span class="lost">${esc(t('playlist.missing'))}</span>` : badges(s)}</div>
+      <div class="s-l1"><span class="eq"><i></i><i></i><i></i></span>${s.n && state.album != null ? `<span class="tn">${String(s.n).padStart(2, '0')}</span>` : ''}${title}${s.missing ? `<span class="lost">${esc(t('playlist.missing'))}</span>` : badges(s)}</div>
       <div class="s-l2">${album}${artist}</div>
     </div>
     <div class="s-right">

@@ -78,6 +78,7 @@
   "song.album": "{b}",
   "song.play": "Play",
   "song.playAria": "Play {t}",
+  "song.openFull": "Play “{t}” full screen",
   "song.offline": "Its folder is unreachable right now, so it can't be played",
   "song.needFfmpeg": "FFmpeg is needed to play {fmt}",
 
