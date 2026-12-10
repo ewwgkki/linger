@@ -56,11 +56,11 @@
 
 ![Mini player](assets/screenshots/mini-player.png)
 
-**On your phone, in four looks**
+**Linger on Android**
 
 ![Linger on Android: Paper, Record, Wine and Fresh themes](assets/screenshots/android-themes.png)
 
-Paper, Record, Wine and Fresh. The player and lyrics pages take their colours from each song's cover.
+Four themes to choose from: Paper, Record, Wine and Fresh. The player and lyrics pages take their colours from each song's cover.
 
 Screenshots use made-up demo songs.
 
