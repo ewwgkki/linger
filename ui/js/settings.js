@@ -53,6 +53,13 @@ export function openSettings(tab) {
   scanInfo();
   ffmpegInfo();
   $('lyneteasesw').checked = ly.netease;
+  api.invoke('cover_settings').then((c) => {
+    $('netcoversw').checked = !!(c && c.online);
+    const info = $('netcoverinfo');
+    info.hidden = !(c && c.online && c.missing);
+    if (!info.hidden) info.textContent = t('settings.netcoversCount', c);
+  })
+    .catch((e) => console.error('cover_settings', e));
   refreshSound();
   api.invoke('player_crossfade').then((n) => { crossfade = n || 0; paintCrossfade(); })
     .catch((e) => console.error('player_crossfade', e));
@@ -495,6 +502,14 @@ export function initSettings(c, { loadLibrary }) {
     e.target.checked = ly.netease;
     toast(t('lyrics.saveError'), { icon: 'x', autoHide: 6000 });
   });
+  $('netcoversw').onchange = (e) => {
+    const on = e.target.checked;
+    api.invoke('cover_set_online', { online: on }).catch((err) => {
+      console.error('cover_set_online', err);
+      e.target.checked = !on;
+      toast(t('lyrics.saveError'), { icon: 'x', autoHide: 6000 });
+    });
+  };
   $('normsw').onchange = (e) => {
     const on = e.target.checked;
     sound.normalize = on;

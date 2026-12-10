@@ -346,6 +346,7 @@ fn emit_state(app: &AppHandle, i: &Inner) {
     let _ = app.emit("player://state", dto(i));
     crate::tray::notify(app);
     crate::media::notify(app);
+    crate::netcover::notify(app);
     crate::resume::notify(app);
 }
 

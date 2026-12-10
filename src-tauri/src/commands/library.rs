@@ -113,7 +113,14 @@ fn song_dto(s: SongRow, online: &HashSet<i64>) -> SongDto {
 }
 
 pub fn library_dto(db: &Db, online: &HashSet<i64>, ffmpeg: bool) -> crate::db::Result<LibraryDto> {
-    let mut songs: Vec<SongDto> = db.all_songs()?.into_iter().map(|s| song_dto(s, online)).collect();
+    // a song without its own cover shows one found online (pc 3) when there is one
+    let net = db.net_cover_ok_keys()?;
+    let mut songs: Vec<SongDto> = db.all_songs()?.into_iter().map(|mut s| {
+        if s.cover == 0 && !net.is_empty() && crate::netcover::song_key(&s).is_some_and(|k| net.contains(&k)) {
+            s.cover = 3;
+        }
+        song_dto(s, online)
+    }).collect();
     songs.sort_by(|x, y| (&x.a, &x.b, x.n, &x.t).cmp(&(&y.a, &y.b, y.n, &y.t)));
     Ok(LibraryDto {
         roots: roots_dto(db, online)?,
@@ -310,6 +317,7 @@ fn scan_pass(app: &AppHandle, state: &AppState) {
     }
     let _ = app.emit("scan://finished", ScanFinished { count: rep.count, skipped: rep.skipped, renamed: rep.renamed, root: only });
     crate::loudness::wake(app);
+    crate::netcover::wake(app);
 }
 
 pub fn spawn_scan(app: AppHandle) {
@@ -484,5 +492,23 @@ mod tests {
         for k in ["id", "t", "a", "b", "n", "s", "c", "f", "br", "z", "pc", "r", "p", "st", "av"] {
             assert!(json.get(k).is_some(), "{k}");
         }
+    }
+    #[test]
+    fn songs_without_cover_show_one_found_online() {
+        let mut db = Db::open_in_memory().unwrap();
+        let r = db.add_root("D:/m").unwrap();
+        let m = |rel: &str, cover: u8| FileMeta { tag_title: String::new(), tag_artist: String::new(), rel: rel.into(), ext: "mp3".into(), size: 7, mtime: 1,
+            codec: "mp3".into(), bitrate: 320, duration: 10.0, cover, cue_sig: None };
+        let s = |rel: &str, t: &str, b: &str| NewSong { id: song_id("D:/m", rel, 0), title: t.into(), artist: "周杰伦".into(), album: b.into(),
+            track: 1, start_ms: 0, end_ms: None, duration: 10.0 };
+        db.replace_file(r.id, &m("a.mp3", 0), &[s("a.mp3", "晴天", "叶惠美")]).unwrap();
+        db.replace_file(r.id, &m("b.mp3", 0), &[s("b.mp3", "东风破", "叶惠美")]).unwrap();
+        db.replace_file(r.id, &m("c.mp3", 0), &[s("c.mp3", "稻香", "魔杰座")]).unwrap();
+        db.replace_file(r.id, &m("d.mp3", 1), &[s("d.mp3", "七里香", "叶惠美")]).unwrap();
+        db.put_net_cover(&crate::netcover::key_of("x", "周杰伦", "叶惠美").unwrap(), "ok", Some("netease"), 1).unwrap();
+        db.put_net_cover(&crate::netcover::key_of("稻香", "周杰伦", "魔杰座").unwrap(), "none", None, 1).unwrap();
+        let lib = library_dto(&db, &HashSet::new(), false).unwrap();
+        let pc = |t: &str| lib.songs.iter().find(|s| s.t == t).unwrap().pc;
+        assert_eq!((pc("晴天"), pc("东风破"), pc("稻香"), pc("七里香")), (3, 3, 0, 1));
     }
 }

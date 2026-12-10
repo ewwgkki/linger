@@ -51,6 +51,8 @@ mod imp {
         artist: String,
         album: String,
         duration: f64,
+        /// a cover found online has arrived (shown again once it does)
+        net_cover: bool,
     }
 
     pub struct Media {
@@ -175,16 +177,7 @@ mod imp {
     }
 
     fn song_cover(state: &AppState, id: &str) -> Option<PathBuf> {
-        let (song, root) = {
-            let db = state.db();
-            let song = db.song(id).ok().flatten()?;
-            let root = db.roots().ok()?.into_iter().find(|r| r.id == song.root_id)?;
-            (song, root.path)
-        };
-        let online = state.is_online(song.root_id);
-        crate::cover::cached_cover(&state.data_dir, &root, &song, online)?;
-        let name = crate::cover::cache_name(&root, &song.rel, song.size, song.mtime);
-        Some(state.data_dir.join("covers").join(name)).filter(|p| p.is_file())
+        crate::cover::song_cover_path(state, id)
     }
 
     fn publish(controls: &mut MediaControls, s: &Shown, cover: Option<&Path>) {
@@ -229,7 +222,8 @@ mod imp {
             let Some(c) = controls.as_mut() else { continue };
             let song = state.db().song(&id).ok().flatten();
             if let Some(song) = song {
-                let next = Shown { id: id.clone(), title: song.title, artist: song.artist, album: song.album, duration: now.duration };
+                let net_cover = song.cover == 0 && crate::netcover::path_if_cached(&state.data_dir, &song).is_some();
+                let next = Shown { id: id.clone(), title: song.title, artist: song.artist, album: song.album, duration: now.duration, net_cover };
                 if shown.as_ref() != Some(&next) {
                     // show the text right away; a song without a cover must not keep the previous one
                     publish(c, &next, fallback_cover(&state.data_dir).as_deref());

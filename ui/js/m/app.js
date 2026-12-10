@@ -248,6 +248,8 @@ function renderHome(el) {
   const th = theme();
   const recent = [...songs].sort((a, b) => (b.ad || 0) - (a.ad || 0)).slice(0, 12);
   const top = (topSongs || []).map((x) => ctx.byId.get(x.id)).filter(Boolean).slice(0, 12);
+  // a repaint (a song started, a cover arrived) must not scroll the card rows back to the start
+  const rowScroll = [...el.querySelectorAll('.hrow')].map((r) => r.scrollLeft);
   const gear = `<button type="button" class="ib gear" id="opensettings">${icon('gear')}</button>`;
   const shelves = `${recent.length ? `<div class="sec"><h2>${esc(t('m.recentlyAdded'))}</h2><button type="button" data-go="added">${esc(t('m.all'))}${icon('chev')}</button></div>${cardRow(recent, 'recent')}` : ''}
     ${top.length ? `<div class="sec"><h2>${esc(t('m.mostPlayed'))}</h2></div>${cardRow(top, 'top')}` : ''}`;
@@ -271,6 +273,7 @@ function renderHome(el) {
       ${cur ? `<button type="button" class="cont" id="hero">${cover(cur)}<span class="t"><small>${esc(t(ps.playing ? 'm.nowPlaying' : 'm.continue'))}</small><b>${esc(cur.t)}</b><span>${esc(artistOf(cur))}</span></span><span class="pb" id="heropp">${icon(ps.playing ? 'pause' : 'play')}</span></button>` : ''}
       ${empty || `<div class="quick">${go('shuffle', 'shuf', t('m.shuffle'), songs.length)}${links[3]}${links[2]}${links[1]}</div>`}${shelves}`;
   }
+  el.querySelectorAll('.hrow').forEach((r, i) => { if (rowScroll[i]) r.scrollLeft = rowScroll[i]; });
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -503,7 +506,7 @@ function results(el) {
 }
 
 // ---------- settings ----------
-let xfade = 0, normalize = false, scanning = false, scanText = '', skipped = [];
+let xfade = 0, normalize = false, netcovers = true, coverCounts = null, scanning = false, scanText = '', skipped = [];
 const CROSSFADE = [0, 2, 4, 6, 8, 10, 12];
 function renderSettings(el) {
   const sw = (id, on) => `<span class="sw${on ? ' on' : ''}" id="${id}"></span>`;
@@ -520,6 +523,7 @@ function renderSettings(el) {
     </div>
     <div class="gl">${esc(t('m.library'))}</div><div class="group">
       ${isAndroid || isMock ? `<button type="button" class="srow" id="folders"><span class="t">${esc(t('m.folders.title'))}<small>${esc(t('m.folders.summary', { n: ctx.lib.roots.length, k: skipped.length }))}</small></span><span class="v">${chev}</span></button>` : ''}
+      <button type="button" class="srow" id="netcovers"><span class="t">${esc(t('settings.netcovers'))}<small id="netcoverinfo">${esc(netcovers && coverCounts && coverCounts.missing ? t('m.set.netcoversCount', coverCounts) : t('m.set.netcoversHint'))}</small></span>${sw('netcoversw', netcovers)}</button>
       <button type="button" class="srow" id="rescan"><span class="t">${esc(t('m.set.rescan'))}<small id="scaninfo">${esc(scanning ? scanText : t('m.set.rescanInfo', { n: ctx.lib.songs.length, when: last || '-' }))}</small></span><span class="v">${chev}</span></button>
       <button type="button" class="srow" id="backup"><span class="t">${esc(t('backup.title'))}<small>${esc(t('m.set.backupHint'))}</small></span><span class="v">${chev}</span></button>
     </div>
@@ -535,7 +539,13 @@ function renderSettings(el) {
     (act) => api.invoke('player_set_crossfade', { secs: +act }).then(() => { xfade = +act; el.parentNode && renderSettings(el); }).catch((e) => toast(String(e))));
   el.querySelector('#norm').onclick = () => api.invoke('sound_set_normalize', { enabled: !normalize }).then(() => { normalize = !normalize; renderSettings(el); }).catch((e) => toast(String(e)));
   el.querySelector('#netease').onclick = () => setNetease(!ly.netease).then(() => renderSettings(el)).catch((e) => toast(String(e)));
+  el.querySelector('#netcovers').onclick = () => api.invoke('cover_set_online', { online: !netcovers }).then(() => { netcovers = !netcovers; renderSettings(el); }).catch((e) => toast(String(e)));
   el.querySelector('#rescan').onclick = () => startScan();
+  api.invoke('cover_settings').then((c) => {
+    coverCounts = c;
+    const info = el.querySelector('#netcoverinfo');
+    if (info && c && c.online && c.missing) info.textContent = t('m.set.netcoversCount', c);
+  }).catch(() => {});
   const fb = el.querySelector('#folders');
   if (fb) fb.onclick = () => push('home', renderFolders);
   el.querySelector('#backup').onclick = () => backupSheet();
@@ -690,6 +700,19 @@ async function loadLibrary() {
   refreshPlayer();
 }
 
+// Covers found online for songs without one: show them without reloading the library.
+let coverPaint = 0;
+function coversFound({ ids }) {
+  let changed = false;
+  for (const id of ids || []) {
+    const s = ctx.byId && ctx.byId.get(id);
+    if (s && !s.pc) { s.pc = 3; changed = true; }
+  }
+  if (!changed) return;
+  clearTimeout(coverPaint);
+  coverPaint = setTimeout(() => { repaintAll(); refreshPlayer(); }, 400);
+}
+
 async function boot() {
   initPlatform();
   if (!isMock && store.get('langFollow', true)) try { localStorage.removeItem('linger.lang'); } catch (_) { /* ignore */ }
@@ -707,6 +730,7 @@ async function boot() {
   ctx.playlistsChanged = () => { cached.clear(); repaintAll(); paintFav(); };
   await initPlaylists(ctx).catch((e) => console.error('playlists', e));
   await loadLibrary().catch((e) => { console.error('get_library', e); toast(String(e)); });
+  api.listen('covers://found', coversFound);
   initLyrics();
   await initPlayer(ctx);
   songMenuForNow(songMenu);
@@ -721,6 +745,7 @@ async function boot() {
   systemBars();
   api.invoke('player_crossfade').then((n) => { xfade = n || 0; }).catch(() => {});
   api.invoke('sound_settings').then((s) => { normalize = !!(s && s.normalize); }).catch(() => {});
+  api.invoke('cover_settings').then((c) => { netcovers = !!(c && c.online); coverCounts = c; }).catch(() => {});
   api.invoke('excluded_folders').then((v) => { skipped = v || []; }).catch(() => {});
   api.listen('scan://progress', ({ done, total }) => { scanning = true; scanText = t('scan.progress', { done, total }); repaintScan(); });
   api.listen('scan://finished', ({ count }) => {

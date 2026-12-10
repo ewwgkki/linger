@@ -213,16 +213,9 @@ pub fn lyrics_set_settings(netease: bool, trans: bool, state: State<'_, AppState
     let _ = db.set_setting("lyrics_trans", if trans { "true" } else { "false" });
 }
 
-/// The cached cover thumbnail of a song, if it has one.
+/// The cached cover thumbnail of a song (its own, else one found online), if it has one.
 fn cover_jpeg(state: &AppState, id: &str) -> Option<Vec<u8>> {
-    let (song, root_path) = {
-        let db = state.db();
-        let song = db.song(id).ok().flatten()?;
-        let root = db.roots().ok()?.into_iter().find(|r| r.id == song.root_id)?;
-        (song, root.path)
-    };
-    let online = state.is_online(song.root_id);
-    crate::cover::cached_cover(&state.data_dir, &root_path, &song, online)
+    crate::cover::song_cover(state, id)
 }
 
 fn cover_color_of(state: &AppState, id: &str) -> Option<[u8; 3]> {

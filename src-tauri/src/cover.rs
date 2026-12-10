@@ -210,20 +210,43 @@ pub fn prune_with_db(state: &crate::state::AppState) -> usize {
     prune_cache(&state.data_dir, &keep)
 }
 
+/// A song and its folder's path. The DB lock is released before returning.
+fn song_and_root(state: &crate::state::AppState, id: &str) -> Option<(SongRow, String)> {
+    let db = state.db();
+    let song = db.song(id).ok().flatten()?;
+    let root = db.roots().ok()?.into_iter().find(|r| r.id == song.root_id)?;
+    Some((song, root.path))
+}
+
+/// The cover thumbnail of a song: its own (embedded or folder image), else one Linger found
+/// online for it ([`crate::netcover`]). Music files are only read.
+pub fn song_cover(state: &crate::state::AppState, id: &str) -> Option<Vec<u8>> {
+    let (song, root_path) = song_and_root(state, id)?;
+    if song.cover == 0 {
+        return crate::netcover::read(&state.data_dir, &song);
+    }
+    let online = state.is_online(song.root_id);
+    cached_cover(&state.data_dir, &root_path, &song, online)
+}
+
+/// Path of a song's cover thumbnail file (for the system media controls), as [`song_cover`].
+pub fn song_cover_path(state: &crate::state::AppState, id: &str) -> Option<PathBuf> {
+    let (song, root_path) = song_and_root(state, id)?;
+    if song.cover == 0 {
+        return crate::netcover::path_if_cached(&state.data_dir, &song);
+    }
+    let online = state.is_online(song.root_id);
+    cached_cover(&state.data_dir, &root_path, &song, online)?;
+    let name = cache_name(&root_path, &song.rel, song.size, song.mtime);
+    Some(state.data_dir.join("covers").join(name)).filter(|p| p.is_file())
+}
+
 /// Handles one `cover://` request; runs on a worker thread.
 pub fn respond(app: &tauri::AppHandle, uri_path: &str) -> Option<Vec<u8>> {
     use tauri::Manager;
     let id = uri_path.split('?').next()?.trim_start_matches('/');
     if id.is_empty() { return None; }
-    let state = app.state::<crate::state::AppState>();
-    let (song, root_path) = {
-        let db = state.db();
-        let song = db.song(id).ok().flatten()?;
-        let root = db.roots().ok()?.into_iter().find(|r| r.id == song.root_id)?;
-        (song, root.path)
-    }; // DB lock released before any file IO
-    let online = state.is_online(song.root_id);
-    cached_cover(&state.data_dir, &root_path, &song, online)
+    song_cover(&app.state::<crate::state::AppState>(), id)
 }
 
 #[cfg(test)]

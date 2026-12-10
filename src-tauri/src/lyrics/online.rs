@@ -10,7 +10,7 @@ const NO_ARTIST_TOLERANCE: f64 = 2.0;
 const MISMATCH_TOLERANCE: f64 = 1.5;
 const SHORT_TITLE_TOLERANCE: f64 = 1.0;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Query {
     pub title: String,
     pub artist: String,
@@ -93,6 +93,22 @@ pub fn http_get(
         req = req.set(k, v);
     }
     finish(req.call())
+}
+
+/// GET of a binary body of at most `max` bytes (a picture); `Ok(None)` on 404 or when larger.
+pub fn http_get_bytes(url: &str, headers: &[(&str, &str)], max: u64) -> Result<Option<Vec<u8>>, NetError> {
+    let mut req = agent().get(url);
+    for (k, v) in headers {
+        req = req.set(k, v);
+    }
+    let resp = match req.call() {
+        Ok(r) => r,
+        Err(ureq::Error::Status(404, _)) => return Ok(None),
+        Err(_) => return Err(NetError),
+    };
+    let mut buf = Vec::new();
+    resp.into_reader().take(max + 1).read_to_end(&mut buf).map_err(|_| NetError)?;
+    Ok((buf.len() as u64 <= max).then_some(buf))
 }
 
 /// POST form; `Ok(None)` on 404.

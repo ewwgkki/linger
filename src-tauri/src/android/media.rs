@@ -97,16 +97,7 @@ fn run(app: &AppHandle, cmd: Command) {
 }
 
 fn song_cover(state: &AppState, id: &str) -> Option<PathBuf> {
-    let (song, root) = {
-        let db = state.db();
-        let song = db.song(id).ok().flatten()?;
-        let root = db.roots().ok()?.into_iter().find(|r| r.id == song.root_id)?;
-        (song, root.path)
-    };
-    let online = state.is_online(song.root_id);
-    crate::cover::cached_cover(&state.data_dir, &root, &song, online)?;
-    let name = crate::cover::cache_name(&root, &song.rel, song.size, song.mtime);
-    Some(state.data_dir.join("covers").join(name)).filter(|p| p.is_file())
+    crate::cover::song_cover_path(state, id)
 }
 
 fn now_playing(app: &AppHandle) -> NowPlaying {

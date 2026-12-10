@@ -111,6 +111,8 @@ function lyricsCommands(lib) {
     lyrics_set_offset: ({ id, ms }) => { const v = Math.max(-30000, Math.min(30000, Math.round(ms))); offsets.set(id, v); return v; },
     lyrics_settings: () => ({ ...settings }),
     lyrics_set_settings: ({ netease, trans }) => { settings = { netease: !!netease, trans: !!trans }; },
+    cover_settings: () => ({ online: globalThis.__netCovers !== false, missing: 40, found: 31, none: 3 }),
+    cover_set_online: ({ online }) => { globalThis.__netCovers = !!online; },
     cover_palette: async ({ id }) => {
       const c = await coverColor({ id });
       if (!c) return null;

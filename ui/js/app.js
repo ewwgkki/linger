@@ -126,6 +126,19 @@ async function loadLibrary() {
   libraryChanged();
 }
 
+// Covers found online for songs without one arrive a few at a time: show them without a reload.
+let coverPaint = 0;
+api.listen('covers://found', ({ ids }) => {
+  let changed = false;
+  for (const id of ids || []) {
+    const s = ctx.songsById.get(id);
+    if (s && !s.pc) { s.pc = 3; changed = true; }
+  }
+  if (!changed) return;
+  clearTimeout(coverPaint);
+  coverPaint = setTimeout(() => { render(); libraryChanged(); }, 400);
+});
+
 function sidebar() {
   const { songs, roots, scanned_at } = ctx.lib;
   const secs = songs.reduce((a, s) => a + s.s, 0), gb = songs.reduce((a, s) => a + s.z, 0) / 1073741824;
