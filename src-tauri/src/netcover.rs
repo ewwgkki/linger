@@ -123,7 +123,7 @@ pub fn parse_netease(json: &str) -> Vec<Hit> {
 }
 
 /// https, on NetEase's picture servers, at 600 px.
-fn netease_picture(url: &str) -> Option<String> {
+pub(crate) fn netease_picture(url: &str) -> Option<String> {
     let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
     let host = rest.split('/').next()?;
     if !host.ends_with(".music.126.net") {
@@ -152,7 +152,7 @@ pub fn parse_itunes(json: &str) -> Vec<Hit> {
     }).collect()
 }
 
-fn itunes_picture(url: &str) -> Option<String> {
+pub(crate) fn itunes_picture(url: &str) -> Option<String> {
     let rest = url.strip_prefix("https://")?;
     let host = rest.split('/').next()?;
     if !host.ends_with(".mzstatic.com") {

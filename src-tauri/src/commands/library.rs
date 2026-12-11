@@ -43,6 +43,9 @@ pub struct SongDto {
     pub av: bool,
     /// when the file was put in its folder (unix seconds)
     pub ad: i64,
+    /// when a cover was picked by hand (pc 4); changes the cover address so the new one shows
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mc: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -111,6 +114,7 @@ fn song_dto(s: SongRow, online: &HashSet<i64>) -> SongDto {
         r: s.root_id,
         p: s.rel,
         st: s.start_ms,
+        mc: None,
     }
 }
 
@@ -118,11 +122,16 @@ pub fn library_dto(db: &Db, online: &HashSet<i64>, ffmpeg: bool) -> crate::db::R
     // a song without its own cover shows one found online (pc 3) when there is one
     let net = db.net_cover_ok_keys()?;
     let hidden_ids = db.hidden_ids()?;
+    // a cover picked by hand (pc 4) wins over the song's own
+    let manual = db.manual_covers()?;
     let (mut songs, mut hidden): (Vec<SongDto>, Vec<SongDto>) = db.all_songs()?.into_iter().map(|mut s| {
-        if s.cover == 0 && !net.is_empty() && crate::netcover::song_key(&s).is_some_and(|k| net.contains(&k)) {
+        let picked = manual.get(&s.id).map(|(_, at)| *at);
+        if picked.is_some() {
+            s.cover = 4;
+        } else if s.cover == 0 && !net.is_empty() && crate::netcover::song_key(&s).is_some_and(|k| net.contains(&k)) {
             s.cover = 3;
         }
-        song_dto(s, online)
+        SongDto { mc: picked, ..song_dto(s, online) }
     }).partition(|s| !hidden_ids.contains(&s.id));
     for list in [&mut songs, &mut hidden] {
         list.sort_by(|x, y| (&x.a, &x.b, x.n, &x.t).cmp(&(&y.a, &y.b, y.n, &y.t)));

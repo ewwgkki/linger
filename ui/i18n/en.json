@@ -655,5 +655,27 @@
   "hide.restored": "Restored {n} songs to the library.",
   "hide.restored_one": "Restored {n} song to the library.",
   "hide.confirmTitle": "Hide this song from the library?",
-  "hide.confirmText": "This song will no longer show in the library, even after a rescan. The music file is not deleted, and you can restore it in Settings anytime."
+  "hide.confirmText": "This song will no longer show in the library, even after a rescan. The music file is not deleted, and you can restore it in Settings anytime.",
+
+  "cover.search": "Find cover",
+  "cover.fTitle": "Title or album",
+  "cover.fArtist": "Artist",
+  "cover.searchGo": "Search",
+  "cover.searching": "Searching for covers…",
+  "cover.noResults": "No covers found. Try different words.",
+  "cover.netError": "Can't reach the cover services. Try again later.",
+  "cover.applying": "Changing the cover…",
+  "cover.done": "Cover changed",
+  "cover.doneMany": "Cover changed for {n} songs",
+  "cover.doneMany_one": "Cover changed for {n} song",
+  "cover.wholeAlbum": "Use it for all {n} songs of “{album}”",
+  "cover.wholeAlbum_one": "Use it for the {n} song of “{album}”",
+  "cover.reset": "Restore the original cover",
+  "cover.resetDone": "Original cover restored",
+  "cover.note": "Kept in Linger only; your music files are not changed.",
+  "cover.src.netease": "NetEase",
+  "cover.src.itunes": "Apple Music",
+  "m.findLyrics": "Find lyrics",
+  "m.lyricsChanged": "Lyrics changed",
+  "cover.saveError": "Couldn't save the cover. Try again later."
 }

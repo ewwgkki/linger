@@ -10,6 +10,7 @@ import { fullPath } from './views/songs.js';
 import { toast, hideToast } from './settings.js';
 import { playerState, clearSource } from './player.js';
 import { openSongInfo } from './songinfo.js';
+import { openCoverSearch } from './coversearch.js';
 
 const $ = (id) => document.getElementById(id);
 const showErr = (e) => toast(t(errKey(e)), { icon: 'x', autoHide: 6000 });
@@ -141,7 +142,7 @@ export function openSongMenu(x, y, ids, ctx, { itemIds } = {}) {
     // renaming files is a desktop feature (the phone's music folder is read-only for Linger)
     if (!isAndroid) items.push(['rename', 'edit', 'menu.renameFiles', false]);
     if (one) {
-      items.push(['full', 'expand', 'np.fullLyrics', !playable(one, ctx.caps)], ['swap', 'edit', 'menu.swapNames', !!one.missing], ['-'], ['info', 'info', 'menu.details', false]);
+      items.push(['full', 'expand', 'np.fullLyrics', !playable(one, ctx.caps)], ['swap', 'edit', 'menu.swapNames', !!one.missing], ['-'], ['info', 'info', 'menu.details', false], ['cover', 'image', 'cover.search', !!one.missing]);
       if (one.a) items.push(['artist', 'mic', 'menu.viewArtist', false]);
       if (one.b) items.push(['album', 'disc', 'menu.viewAlbum', false]);
       items.push(['copy', 'folder', 'menu.copyPath', false]);
@@ -168,6 +169,7 @@ export function openSongMenu(x, y, ids, ctx, { itemIds } = {}) {
         .then((n) => (n ? ctx.reloadLibrary().then(() => done(t('menu.swapped'))) : done(t('menu.swapNone'))))
         .catch(showErr);
     } else if (act === 'info') openSongInfo(one, fullPath(ctx.lib.roots, one), copyText);
+    else if (act === 'cover') openCoverSearch(one, ctx);
     else if (act === 'artist') ctx.goArtist(one.a);
     else if (act === 'album') ctx.goAlbum(one.b);
     else if (act === 'copy') copyText(fullPath(ctx.lib.roots, one)).then(() => done(t('menu.copied')), showErr);

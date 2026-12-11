@@ -221,6 +221,9 @@ fn song_and_root(state: &crate::state::AppState, id: &str) -> Option<(SongRow, S
 /// The cover thumbnail of a song: its own (embedded or folder image), else one Linger found
 /// online for it ([`crate::netcover`]). Music files are only read.
 pub fn song_cover(state: &crate::state::AppState, id: &str) -> Option<Vec<u8>> {
+    if let Some(jpg) = crate::mancover::read(state, id) {
+        return Some(jpg); // picked by hand: wins over everything
+    }
     let (song, root_path) = song_and_root(state, id)?;
     if song.cover == 0 {
         return crate::netcover::read(&state.data_dir, &song);
@@ -231,6 +234,9 @@ pub fn song_cover(state: &crate::state::AppState, id: &str) -> Option<Vec<u8>> {
 
 /// Path of a song's cover thumbnail file (for the system media controls), as [`song_cover`].
 pub fn song_cover_path(state: &crate::state::AppState, id: &str) -> Option<PathBuf> {
+    if let Some(p) = crate::mancover::path_for(state, id) {
+        return Some(p);
+    }
     let (song, root_path) = song_and_root(state, id)?;
     if song.cover == 0 {
         return crate::netcover::path_if_cached(&state.data_dir, &song);

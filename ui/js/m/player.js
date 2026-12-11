@@ -8,6 +8,7 @@ import { paletteColors, seekTarget, scrollGate } from '../lyricsmodel.js';
 import { renderLines } from '../lyricslines.js';
 import { pl, FAV } from '../playlists.js';
 import { $, icon, cover, toast, openSheet, closeSheet } from './ui.js';
+import { openLyricFinder } from './finder.js';
 
 const REPEAT_NEXT = { all: 'one', one: 'all' };
 const PLAY_ALL_SHUF = 'linger.m.playAllShuffle';
@@ -179,6 +180,7 @@ function pageChanged() {
   [...$('npdots').children].forEach((d, i) => d.classList.toggle('on', i === (onLyrics ? 1 : 0)));
   $('npkicker').textContent = t(onLyrics ? 'm.lyrics' : 'm.nowPlaying');
   $('nplyrics').classList.toggle('on', onLyrics);
+  $('nplyfind').hidden = !onLyrics; // only on the lyrics page
   lyricsShown(npOpen && onLyrics);
 }
 
@@ -220,6 +222,7 @@ function renderLyrics() {
     state.innerHTML = `<span>${esc(t('lyrics.' + kind))}</span>${kind === 'retry' ? `<button type="button" class="btn" id="lyretry">${esc(t('lyrics.retryBtn'))}</button>` : ''}`;
     const b = $('lyretry');
     if (b) b.onclick = () => reload();
+
     return;
   }
   state.textContent = '';
@@ -347,6 +350,8 @@ export function initPlayer(c) {
   $('npclose').onclick = closeNowPlaying;
   $('npfav').onclick = () => { if (ps.id) setFav([ps.id], !isFav(ps.id)); };
   $('npqueue').onclick = showQueue;
+  // always on the lyrics page: wrong lyrics that loaded by themselves can be replaced right there
+  $('nplyfind').onclick = () => openLyricFinder(song(ly.id));
   $('nptimer').onclick = sleepSheet;
   $('nplyrics').onclick = () => {
     const pager = $('nppager');
