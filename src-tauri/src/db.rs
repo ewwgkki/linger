@@ -102,6 +102,9 @@ const MIGRATIONS: &[&str] = &[
     // v10: songs the user hid from the library (the files stay; a rescan keeps them hidden).
     // Deliberately NO foreign key to songs: a hidden song stays hidden after its file is read again.
     "CREATE TABLE hidden(song_id TEXT PRIMARY KEY, at INTEGER NOT NULL);",
+    // v11: covers the user picked by hand (they win over the song's own). `file` is a picture in
+    // {data}/mancovers; several songs (an album) share one. NO foreign key: kept across rescans.
+    "CREATE TABLE manual_covers(song_id TEXT PRIMARY KEY, file TEXT NOT NULL, source TEXT, at INTEGER NOT NULL);",
 ];
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -1036,6 +1039,37 @@ impl Db {
         self.conn.execute("DELETE FROM net_covers WHERE key=?1", [key])?;
         Ok(())
     }
+    /// The cover picked by hand for a song: (file name, when).
+    pub fn manual_cover(&self, song_id: &str) -> Result<Option<(String, i64)>> {
+        Ok(self.conn.query_row("SELECT file, at FROM manual_covers WHERE song_id=?1", [song_id],
+            |r| Ok((r.get(0)?, r.get(1)?))).optional()?)
+    }
+    /// Every hand-picked cover: song id -> (file name, when).
+    pub fn manual_covers(&self) -> Result<HashMap<String, (String, i64)>> {
+        let mut st = self.conn.prepare("SELECT song_id, file, at FROM manual_covers")?;
+        let v = st.query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
+            .collect::<std::result::Result<HashMap<_, _>, _>>()?;
+        Ok(v)
+    }
+    pub fn put_manual_covers(&mut self, song_ids: &[String], file: &str, source: &str, at: i64) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        for id in song_ids {
+            tx.execute("INSERT OR REPLACE INTO manual_covers(song_id, file, source, at) VALUES(?1,?2,?3,?4)",
+                params![id, file, source, at])?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+    /// Forgets hand-picked covers; returns how many songs had one.
+    pub fn delete_manual_covers(&mut self, song_ids: &[String]) -> Result<usize> {
+        let tx = self.conn.transaction()?;
+        let mut n = 0;
+        for id in song_ids {
+            n += tx.execute("DELETE FROM manual_covers WHERE song_id=?1", [id])?;
+        }
+        tx.commit()?;
+        Ok(n)
+    }
     /// Hides songs from the library (their files are left alone). Returns how many were newly hidden.
     pub fn hide_songs(&mut self, song_ids: &[String], now: i64) -> Result<usize> {
         let tx = self.conn.transaction()?;
@@ -1170,6 +1204,16 @@ mod tests {
         db.remove_root(r.id).unwrap();
         assert!(db.all_songs().unwrap().is_empty());
         assert!(db.roots().unwrap().is_empty());
+    }
+    #[test] fn manual_covers_roundtrip() {
+        let mut db = Db::open_in_memory().unwrap();
+        assert_eq!(db.manual_cover("a").unwrap(), None);
+        db.put_manual_covers(&["a".into(), "b".into()], "x.jpg", "netease", 5).unwrap();
+        db.put_manual_covers(&["b".into()], "y.jpg", "itunes", 9).unwrap();
+        assert_eq!(db.manual_cover("a").unwrap(), Some(("x.jpg".into(), 5)));
+        assert_eq!(db.manual_covers().unwrap().get("b"), Some(&("y.jpg".to_string(), 9)));
+        assert_eq!(db.delete_manual_covers(&["a".into(), "z".into()]).unwrap(), 1);
+        assert_eq!(db.manual_covers().unwrap().len(), 1);
     }
     #[test] fn net_covers_roundtrip() {
         let db = Db::open_in_memory().unwrap();

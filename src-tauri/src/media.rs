@@ -53,6 +53,8 @@ mod imp {
         duration: f64,
         /// a cover found online has arrived (shown again once it does)
         net_cover: bool,
+        /// when a cover was picked by hand (shown again when another one is picked)
+        manual: Option<i64>,
     }
 
     pub struct Media {
@@ -223,7 +225,8 @@ mod imp {
             let song = state.db().song(&id).ok().flatten();
             if let Some(song) = song {
                 let net_cover = song.cover == 0 && crate::netcover::path_if_cached(&state.data_dir, &song).is_some();
-                let next = Shown { id: id.clone(), title: song.title, artist: song.artist, album: song.album, duration: now.duration, net_cover };
+                let manual = state.db().manual_cover(&id).ok().flatten().map(|(_, at)| at);
+                let next = Shown { id: id.clone(), title: song.title, artist: song.artist, album: song.album, duration: now.duration, net_cover, manual };
                 if shown.as_ref() != Some(&next) {
                     // show the text right away; a song without a cover must not keep the previous one
                     publish(c, &next, fallback_cover(&state.data_dir).as_deref());

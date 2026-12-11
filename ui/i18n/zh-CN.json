@@ -629,5 +629,6 @@
   "cover.src.netease": "网易云",
   "cover.src.itunes": "Apple Music",
   "m.findLyrics": "查找歌词",
-  "m.lyricsChanged": "歌词已更换"
+  "m.lyricsChanged": "歌词已更换",
+  "cover.saveError": "封面保存失败，请稍后再试"
 }

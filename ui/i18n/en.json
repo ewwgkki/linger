@@ -667,12 +667,15 @@
   "cover.applying": "Changing the cover…",
   "cover.done": "Cover changed",
   "cover.doneMany": "Cover changed for {n} songs",
+  "cover.doneMany_one": "Cover changed for {n} song",
   "cover.wholeAlbum": "Use it for all {n} songs of “{album}”",
+  "cover.wholeAlbum_one": "Use it for the {n} song of “{album}”",
   "cover.reset": "Restore the original cover",
   "cover.resetDone": "Original cover restored",
   "cover.note": "Kept in Linger only; your music files are not changed.",
   "cover.src.netease": "NetEase",
   "cover.src.itunes": "Apple Music",
   "m.findLyrics": "Find lyrics",
-  "m.lyricsChanged": "Lyrics changed"
+  "m.lyricsChanged": "Lyrics changed",
+  "cover.saveError": "Couldn't save the cover. Try again later."
 }

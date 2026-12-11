@@ -16,6 +16,7 @@ pub mod mini;
 pub mod mini;
 pub mod naming;
 pub mod netcover;
+pub mod mancover;
 pub mod commands;
 pub mod cover;
 pub mod cue;
@@ -183,6 +184,9 @@ pub fn run() {
             commands::lyrics::cover_palette,
             netcover::cover_settings,
             netcover::cover_set_online,
+            mancover::cover_search,
+            mancover::cover_choose,
+            mancover::cover_reset,
             #[cfg(target_os = "android")]
             android::android_music_access,
             #[cfg(target_os = "android")]
