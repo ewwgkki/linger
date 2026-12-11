@@ -9,7 +9,8 @@ import { renderLines } from '../lyricslines.js';
 import { pl, FAV } from '../playlists.js';
 import { $, icon, cover, toast, openSheet, closeSheet } from './ui.js';
 
-const REPEAT_NEXT = { all: 'one', one: 'off', off: 'all' };
+const REPEAT_NEXT = { all: 'one', one: 'all' };
+const PLAY_ALL_SHUF = 'linger.m.playAllShuffle';
 let ctx = null;
 let ps = { id: null, playing: false, pos: 0, dur: 0, shuffle: false, repeat: 'all' };
 let dragging = false;
@@ -30,6 +31,18 @@ export function playSongs(list, start = 0, shuffle = false) {
   if (!ok.length) { toast(t('m.nothingPlayable')); return; }
   const at = Math.max(0, first ? ok.indexOf(first) : 0);
   call('player_play_list', { ids: ok.map((s) => s.id), start: shuffle ? Math.floor(Math.random() * ok.length) : at, shuffle });
+}
+/** Home "Play all": the whole library in order (or shuffled, if that was last picked on the
+ *  now-playing page), repeat all, then straight to the spinning record. */
+export async function playAll(list) {
+  const shuffle = localStorage.getItem(PLAY_ALL_SHUF) === '1';
+  const ok = list.filter((s) => playable(s, ctx.caps));
+  if (!ok.length) { toast(t('m.nothingPlayable')); return; }
+  if (ps.repeat === 'one') await call('player_set_repeat', { mode: 'all' });
+  if (!shuffle && ps.shuffle) await call('player_set_shuffle', { on: false }); // play_list keeps shuffle on otherwise
+  await call('player_play_list', { ids: ok.map((s) => s.id), start: shuffle ? Math.floor(Math.random() * ok.length) : 0, shuffle });
+  await api.invoke('player_state').then(applyState).catch(() => {});
+  openNowPlaying();
 }
 export const queueSongs = (ids, next) => call('player_queue_add', { ids, next }).then(() => toast(t(next ? 'm.queuedNext' : 'm.queued')));
 export const toggle = () => { if (ps.id) call('player_toggle'); };
@@ -65,7 +78,7 @@ function paint() {
     $('npartist').textContent = [s.a || t('m.unknownArtist'), s.b].filter(Boolean).join(' · ');
   }
   $('npshuf').classList.toggle('on', !!ps.shuffle);
-  $('nprep').classList.toggle('on', ps.repeat !== 'off');
+  $('nprep').classList.add('on'); // always loops: list or one song
   $('nprep').querySelector('use').setAttribute('href', ps.repeat === 'one' ? '#i-rep1' : '#i-rep');
   paintFav();
   showPos(ps.pos);
@@ -320,8 +333,16 @@ export function initPlayer(c) {
   $('nppp').onclick = toggle;
   $('npnext').onclick = () => call('player_next');
   $('npprev').onclick = () => call('player_prev');
-  $('npshuf').onclick = () => call('player_set_shuffle', { on: !ps.shuffle });
-  $('nprep').onclick = () => call('player_set_repeat', { mode: REPEAT_NEXT[ps.repeat] || 'all' });
+  $('npshuf').onclick = () => {
+    const on = !ps.shuffle;
+    localStorage.setItem(PLAY_ALL_SHUF, on ? '1' : '0'); // home "Play all" follows the last pick here
+    call('player_set_shuffle', { on });
+  };
+  $('nprep').onclick = () => {
+    const mode = REPEAT_NEXT[ps.repeat] || 'all';
+    call('player_set_repeat', { mode });
+    toast(t(mode === 'one' ? 'player.repeatOne' : 'player.repeatAll'));
+  };
   $('npclose').onclick = closeNowPlaying;
   $('npfav').onclick = () => { if (ps.id) setFav([ps.id], !isFav(ps.id)); };
   $('npqueue').onclick = showQueue;

@@ -531,6 +531,7 @@
   "m.ok": "OK",
   "m.all": "All",
   "m.shuffleAll": "Shuffle all",
+  "m.playAll": "Play all",
   "m.favShort": "Liked",
   "m.fav": "Like",
   "m.unfav": "Unlike",

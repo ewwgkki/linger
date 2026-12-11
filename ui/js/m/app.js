@@ -9,7 +9,7 @@ import { recapModel, windows } from '../views/recap.js';
 import { pl, FAV, initPlaylists, loadItems, itemsToRows, createPlaylist, renamePlaylist, deletePlaylist, errKey } from '../playlists.js';
 import { initLyrics, ly, setNetease } from '../lyrics.js';
 import { $, icon, cover, groupCover, tint, toast, openSheet, closeSheet, sheetOpen, initSheet, item, promptName, confirmSheet, onLongPress } from './ui.js';
-import { initPlayer, playerState, onPlayer, playSongs, queueSongs, toggle, setFav, isFav, openNowPlaying, closeNowPlaying, nowPlayingOpen, refreshPlayer, paintFav, songMenuForNow, systemBars } from './player.js';
+import { initPlayer, playAll, playerState, onPlayer, playSongs, queueSongs, toggle, setFav, isFav, openNowPlaying, closeNowPlaying, nowPlayingOpen, refreshPlayer, paintFav, songMenuForNow, systemBars } from './player.js';
 import { letterOf, matches } from './search.js';
 import { initPhoneUpdate, updateRow, bindUpdateRow } from './update.js';
 import { libraryChange } from './libchange.js';
@@ -265,18 +265,18 @@ function renderHome(el) {
   if (th === 'paper' || th === 'wine') {
     el.innerHTML = `<div class="hdr brand">${LOGO}<div class="brand-t"><b>Linger</b><small>${esc(songsMeta(songs))}</small></div>${gear}</div>
       <button type="button" class="sfield" data-go="search">${icon('search')}<span>${esc(t('m.searchAll'))}</span></button>
-      ${empty || `<div class="group links">${go('shuffle', 'shuf', t('m.shuffleAll'), '')}${links.join('')}</div>`}${shelves}`;
+      ${empty || `<div class="group links">${go('playall', 'play', t('m.playAll'), '')}${links.join('')}</div>`}${shelves}`;
   } else if (th === 'record') {
     el.innerHTML = `<div class="hdr"><h1>Linger</h1>${gear}</div>
       ${empty || `<div class="rhero"><small>${esc(t('m.myLibrary'))}</small><b>${esc(t('meta.songs', { n: songs.length }))}</b><span>${esc(t('m.minutes', { n: minutes(songs) }))}</span>
         <i class="rhero-disc${ps.playing ? ' on' : ''}"><i class="${cur ? tint(cur.b || cur.t) : 'g6'}">${cur ? cover(cur).replace(/^<span[^>]*>|<\/span>$/g, '') : ''}</i></i>
-        <button type="button" class="rhero-go" data-go="shuffle">${icon('shuf')}${esc(t('m.shuffle'))}</button></div>
+        <button type="button" class="rhero-go" data-go="playall">${icon('play')}${esc(t('m.playAll'))}</button></div>
       <div class="tiles">${links.join('')}</div>`}${shelves}`;
   } else {
     el.innerHTML = `<div class="hdr"><small class="greet">${esc(greeting())}</small><span class="sp"></span>${gear}</div>
       <h1 class="ask">${esc(t('m.ask1'))}<br><em>${esc(t('m.ask2'))}</em></h1>
       ${cur ? `<button type="button" class="cont" id="hero">${cover(cur)}<span class="t"><small>${esc(t(ps.playing ? 'm.nowPlaying' : 'm.continue'))}</small><b>${esc(cur.t)}</b><span>${esc(artistOf(cur))}</span></span><span class="pb" id="heropp">${icon(ps.playing ? 'pause' : 'play')}</span></button>` : ''}
-      ${empty || `<div class="quick">${go('shuffle', 'shuf', t('m.shuffle'), songs.length)}${links[3]}${links[2]}${links[1]}</div>`}${shelves}`;
+      ${empty || `<div class="quick">${go('playall', 'play', t('m.playAll'), songs.length)}${links[3]}${links[2]}${links[1]}</div>`}${shelves}`;
   }
   el.querySelectorAll('.hrow').forEach((r, i) => { if (rowScroll[i]) r.scrollLeft = rowScroll[i]; });
   el.onclick = (e) => {
@@ -286,7 +286,7 @@ function renderHome(el) {
     else if (b.id === 'pickscope') askScope();
     else if (b.id === 'heropp' || e.target.closest('#heropp')) toggle();
     else if (b.id === 'hero') openNowPlaying();
-    else if (b.dataset.go === 'shuffle') playSongs(songs, 0, true);
+    else if (b.dataset.go === 'playall') playAll(songs);
     else if (b.dataset.go === 'search') { showTab('search'); popToRoot('search'); }
     else if (b.dataset.go === 'recap') openRecap();
     else if (b.dataset.go === 'fav') { showTab('pl'); popToRoot('pl'); openPlaylist(FAV); }
