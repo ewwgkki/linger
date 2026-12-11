@@ -1,6 +1,6 @@
 // Page and filter rules. A sidebar click enters a new page and clears everything; a folder,
 // artist, album or list is a fixed page that can be narrowed by its own quality filter.
-import { info } from './library.js';
+import { info, newSeed } from './library.js';
 
 const QUALITY_KEYS = ['lossless', 'high', 'std', 'low'];
 const CLEAR = { q: '', artist: null, album: null, quality: null, root: null, pageQ: null };
@@ -23,7 +23,7 @@ export function pageQualityOptions(list, active = null) {
   return [{ k: null, n: list.length }, ...present.map((k) => ({ k, n: n[k] }))];
 }
 
-const BASE_SORTS = ['a', 't', 'b', 's', 'br'];
+const BASE_SORTS = ['a', 't', 'b', 's', 'br', 'r'];
 const sortCols = (scope) => [...BASE_SORTS, ...(scope === 'fav' ? ['ad'] : scope.startsWith('pl:') ? ['pos'] : ['fa'])];
 
 /** Key of the page's remembered sort: folders, playlists and favorites; null elsewhere. */
@@ -33,10 +33,18 @@ export function sortScope(s) {
   return s.tab === 'songs' && s.root != null && s.artist == null && s.album == null ? `root:${s.root}` : null;
 }
 
-/** The sort saved for `scope` when it is valid on that page, else `fallback`. */
+/** The sort saved for `scope` when it is valid on that page, else `fallback`. A saved random sort
+ *  comes back with a fresh seed, so each visit gets a new order. */
 export function rememberedSort(saved, scope, fallback) {
   const v = saved && typeof saved === 'object' ? saved[scope] : null;
-  return v && sortCols(scope).includes(v.col) && (v.dir === 1 || v.dir === -1) ? { col: v.col, dir: v.dir } : fallback;
+  if (!(v && sortCols(scope).includes(v.col) && (v.dir === 1 || v.dir === -1))) return fallback;
+  return v.col === 'r' ? { col: 'r', dir: 1, seed: newSeed() } : { col: v.col, dir: v.dir };
+}
+
+/** Sort after a click on column `c`: random gets a new order on every click; others flip direction. */
+export function nextSort(cur, c, firstDir) {
+  if (c === 'r') return { col: 'r', dir: 1, seed: newSeed() };
+  return { col: c, dir: cur.col === c ? -cur.dir : firstDir };
 }
 
 /** Drops entries of `kind` ('root' | 'pl') whose id no longer exists (SQLite may reuse ids). */

@@ -43,8 +43,8 @@ export function itemsToRows(list, songsById) {
 
 /** Search filter and sort for a playlist page. `pos` keeps the playlist order, `ad` sorts by date added. */
 export function selectRows(rows, q, sort) {
-  const { col, dir } = sort || { col: 'pos', dir: 1 };
-  if (col !== 'pos' && col !== 'ad') return selectSongs(rows, { q, sort: { col, dir } });
+  const { col, dir, seed } = sort || { col: 'pos', dir: 1 };
+  if (col !== 'pos' && col !== 'ad') return selectSongs(rows, { q, sort: { col, dir, seed } });
   const n = norm((q || '').trim());
   const list = n ? rows.filter((s) => info(s).key.includes(n)) : rows.slice();
   if (col === 'ad') {

@@ -291,6 +291,8 @@
   "sort.dateAdded": "Date added",
   "sort.custom": "Custom order",
   "sort.added": "Date added",
+  "sort.random": "Random",
+  "sort.reshuffle": "Click again for a new random order",
 
   "save.added": "Saved {n} songs",
   "save.added_one": "Saved {n} song",
