@@ -90,7 +90,7 @@ svg.f{fill:currentColor;stroke:none}
 .top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
 .mtabs{display:none}
 
-.content{width:100%;max-width:1200px;margin:0 auto;padding:8px 32px calc(var(--player-h) + 56px);padding-left:max(32px,var(--safe-left,env(safe-area-inset-left,0px)));padding-right:max(32px,var(--safe-right,env(safe-area-inset-right,0px)));display:flex;flex-direction:column;gap:22px}
+.content{width:100%;max-width:1600px;margin:0 auto;padding:8px 32px calc(var(--player-h) + 56px);padding-left:max(32px,var(--safe-left,env(safe-area-inset-left,0px)));padding-right:max(32px,var(--safe-right,env(safe-area-inset-right,0px)));display:flex;flex-direction:column;gap:22px}
 
 /* Hero */
 .hero{display:flex;gap:26px;align-items:flex-end;padding-top:14px}

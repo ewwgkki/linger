@@ -34,6 +34,8 @@ pub mod tray;
 pub mod tray;
 #[cfg(desktop)]
 pub mod update;
+#[cfg(desktop)]
+pub mod zoom;
 #[cfg(mobile)]
 #[path = "mobile/update.rs"]
 pub mod update;
@@ -52,7 +54,11 @@ pub fn run() {
     let builder = builder.plugin(android::plugin());
     builder
         .plugin(tauri_plugin_dialog::init())
-        .on_window_event(tray::on_window_event)
+        .on_window_event(|window, ev| {
+            tray::on_window_event(window, ev);
+            #[cfg(desktop)]
+            zoom::on_window_event(window, ev);
+        })
         .register_asynchronous_uri_scheme_protocol("cover", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let path = request.uri().path().to_string();
@@ -90,6 +96,8 @@ pub fn run() {
             netcover::init(app.handle());
             backup::init(app.handle());
             media::init(app.handle());
+            #[cfg(desktop)]
+            zoom::init(app.handle());
             if let Err(e) = tray::init(app.handle()) {
                 eprintln!("linger: cannot create tray icon: {e}");
             }
