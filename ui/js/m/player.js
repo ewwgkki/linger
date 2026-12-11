@@ -24,13 +24,14 @@ const call = (cmd, args) => api.invoke(cmd, args).catch((e) => { console.error(c
 const song = (id) => (id && ctx.byId.get(id)) || null;
 export const isFav = (id) => pl.favItems.some((x) => x.id === id);
 
-/** Plays `list` (songs) from index `start`; unplayable songs are left out. */
+/** Plays `list` (songs) from index `start`; unplayable songs are left out. Returns the id of the first song played. */
 export function playSongs(list, start = 0, shuffle = false) {
   const first = list[start];
   const ok = list.filter((s) => playable(s, ctx.caps));
   if (!ok.length) { toast(t('m.nothingPlayable')); return; }
-  const at = Math.max(0, first ? ok.indexOf(first) : 0);
-  call('player_play_list', { ids: ok.map((s) => s.id), start: shuffle ? Math.floor(Math.random() * ok.length) : at, shuffle });
+  const at = shuffle ? Math.floor(Math.random() * ok.length) : Math.max(0, first ? ok.indexOf(first) : 0);
+  call('player_play_list', { ids: ok.map((s) => s.id), start: at, shuffle });
+  return ok[at].id; // the song that plays first (a shuffled queue starts from `start` too)
 }
 /** Home "Play all": the whole library in order (or shuffled, if that was last picked on the
  *  now-playing page), repeat all, then straight to the spinning record. */

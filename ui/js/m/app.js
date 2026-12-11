@@ -103,8 +103,8 @@ function songMenu(s, opts = {}) {
     s.b && item('album', 'disc', t('menu.viewAlbum')),
     item('info', 'info', t('menu.details')),
     opts.playlist != null && item('remove', 'trash', t(opts.playlist === FAV ? 'menu.removeFromFav' : 'menu.removeFromPl'), 'danger'),
-    // library lists only: takes the song out of Linger, the file stays
-    opts.playlist == null && !opts.fromPlayer && !s.missing && item('hide', 'eyeoff', t('menu.hide')),
+    // library lists and the now-playing page (not playlists): takes the song out of Linger, the file stays
+    opts.playlist == null && !s.missing && item('hide', 'eyeoff', t('menu.hide')),
   ].filter(Boolean).join('');
   openSheet(`<div class="sh-head">${cover(s)}<span class="t"><b>${esc(s.t)}</b><span>${esc([artistOf(s), s.b].filter(Boolean).join(' · '))}</span></span></div>${items}`, (act) => {
     if (act === 'next' || act === 'queue') queueSongs([s.id], act === 'next');
@@ -123,7 +123,7 @@ function songMenu(s, opts = {}) {
 
 /** Hides songs from the library after a confirm; the files are left alone. */
 async function hideSongs(ids) {
-  if (!(await confirmSheet(t('hide.confirmTitle'), t('hide.confirmText', { n: ids.length }), t('menu.hide')))) return;
+  if (!(await confirmSheet(t('hide.confirmTitle'), t('hide.confirmText'), t('menu.hide')))) return;
   try {
     await api.invoke('set_songs_hidden', { songIds: ids, hide: true });
     await loadLibrary();
@@ -388,7 +388,7 @@ function renderLibrary(el) {
     const b = e.target.closest('button,[data-i]');
     if (!b) return;
     if (b.dataset.lt) { state.libTab = b.dataset.lt; store.set('libTab', b.dataset.lt); el.scrollTop = 0; renderLibrary(el); }
-    else if (b.id === 'shuffleall') playSongs(el._list, 0, true);
+    else if (b.id === 'shuffleall') showRow(el, playSongs(el._list, 0, true));
     else if (b.id === 'sortbtn') sortSheet(el);
     else if (b.dataset.al != null) { const a = g.albums[+b.dataset.al]; openGroup('album', a.name, a.artist); }
     else if (b.dataset.ar != null) openGroup('artist', g.artists[+b.dataset.ar].name);
@@ -396,6 +396,25 @@ function renderLibrary(el) {
   const rows = el.querySelector('#librows');
   if (rows && state.libTab === 'songs') bindSongs(rows, el._list);
   bindIndex(el);
+}
+
+/** Scrolls page `el` so the row of song `id` is in the middle, and flashes it (after shuffle all). */
+function showRow(el, id) {
+  const row = id && [...el.querySelectorAll('.row[data-id]')].find((r) => r.dataset.id === id);
+  if (!row) return;
+  // rows off screen only have an estimated height (content-visibility), so the spot can move once
+  // the rows on the way are laid out: jump, then correct for a few frames until it holds
+  let n = 0;
+  const centre = () => {
+    const off = row.getBoundingClientRect().top - el.getBoundingClientRect().top - (el.clientHeight - row.offsetHeight) / 2;
+    if (Math.abs(off) > 2) el.scrollTop += off;
+    if (++n < 30) requestAnimationFrame(centre);
+  };
+  centre();
+  row.classList.remove('flash');
+  void row.offsetWidth;
+  row.classList.add('flash');
+  row.addEventListener('animationend', () => row.classList.remove('flash'), { once: true });
 }
 
 function sortSheet(el) {
@@ -459,7 +478,7 @@ function openGroup(kind, name, artist) {
       ${extra}<div class="rows" id="grows">${songRows(list, kind === 'album' ? { num: true, sub: (s) => mmss(s.s || 0) } : { sub: (s) => s.b || '' })}</div>`;
     el.querySelector('#back').onclick = pop;
     el.querySelector('#playall').onclick = () => playSongs(list, 0);
-    el.querySelector('#shufall').onclick = () => playSongs(list, 0, true);
+    el.querySelector('#shufall').onclick = () => showRow(el, playSongs(list, 0, true));
     el.querySelectorAll('[data-al]').forEach((b) => { b.onclick = () => { const a = el._albums[+b.dataset.al]; openGroup('album', a.name, a.artist); }; });
     bindSongs(el.querySelector('#grows'), list);
   });
@@ -506,7 +525,7 @@ function openPlaylist(id) {
       el.querySelector('#back').onclick = pop;
       if (list.length) {
         el.querySelector('#playall').onclick = () => playSongs(list, 0);
-        el.querySelector('#shufall').onclick = () => playSongs(list, 0, true);
+        el.querySelector('#shufall').onclick = () => showRow(el, playSongs(list, 0, true));
         bindSongs(el.querySelector('#plrows'), list, { playlist: id });
       }
       const more = el.querySelector('#plmore');

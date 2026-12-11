@@ -600,15 +600,15 @@
   "m.update.stopAsk": "停止下载？",
   "m.update.stop": "停止",
   "menu.hide": "从曲库隐藏",
-  "hide.done": "已从曲库隐藏 {n} 首，文件没有删除。可以在设置的曲库里恢复。",
+  "hide.done": "已隐藏 {n} 首歌曲。音乐文件不会被删除，你可以随时在设置中恢复显示。",
   "hide.undo": "撤销",
   "hide.title": "隐藏的歌曲",
-  "hide.hint": "隐藏的歌曲不在曲库里显示，重新扫描也不会回来，音乐文件不受影响。歌单里的歌照常显示。",
+  "hide.hint": "隐藏后，这些歌曲将不再显示在曲库中，即使重新扫描音乐文件也不会重新出现。请放心，音乐文件不会被删除，你可以随时在这里恢复显示。歌单中的歌曲仍会照常显示。",
   "hide.count": "已隐藏 {n} 首",
   "hide.none": "没有隐藏的歌曲。",
-  "hide.restore": "恢复",
-  "hide.restoreAll": "全部恢复",
-  "hide.restored": "已把 {n} 首恢复到曲库。",
-  "hide.confirmTitle": "从曲库隐藏？",
-  "hide.confirmText": "{n} 首歌不再出现在曲库里，重新扫描也不会回来。音乐文件不会被删除，随时可以在设置里恢复。"
+  "hide.restore": "恢复显示",
+  "hide.restoreAll": "全部恢复显示",
+  "hide.restored": "已恢复显示 {n} 首歌曲。",
+  "hide.confirmTitle": "从曲库中隐藏这首歌曲？",
+  "hide.confirmText": "隐藏后，这首歌曲将不再显示在曲库中，即使重新扫描音乐文件也不会重新出现。\n\n请放心，音乐文件不会被删除。你可以随时在设置中恢复显示。"
 }

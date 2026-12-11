@@ -654,7 +654,6 @@
   "hide.restoreAll": "Restore all",
   "hide.restored": "Restored {n} songs to the library.",
   "hide.restored_one": "Restored {n} song to the library.",
-  "hide.confirmTitle": "Hide from library?",
-  "hide.confirmText": "{n} songs will no longer show in the library, even after a rescan. The music files are not deleted, and you can restore them in Settings anytime.",
-  "hide.confirmText_one": "{n} song will no longer show in the library, even after a rescan. The music file is not deleted, and you can restore it in Settings anytime."
+  "hide.confirmTitle": "Hide this song from the library?",
+  "hide.confirmText": "This song will no longer show in the library, even after a rescan. The music file is not deleted, and you can restore it in Settings anytime."
 }
