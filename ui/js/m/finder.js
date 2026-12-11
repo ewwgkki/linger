@@ -63,7 +63,6 @@ export function openLyricFinder(s) {
     say(results.length ? '' : t('lyrics.noResults'));
   };
   el.querySelector('#fdly').onsubmit = (e) => { e.preventDefault(); document.activeElement.blur(); search(); };
-  search();
 }
 
 // ---------- covers ----------
@@ -114,5 +113,4 @@ export function openCoverFinder(s, songs, changed) {
     say(hits.length ? '' : t('cover.noResults'));
   };
   el.querySelector('#fdcv').onsubmit = (e) => { e.preventDefault(); document.activeElement.blur(); search(); };
-  search();
 }
