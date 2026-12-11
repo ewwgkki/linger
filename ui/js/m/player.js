@@ -8,6 +8,7 @@ import { paletteColors, seekTarget, scrollGate } from '../lyricsmodel.js';
 import { renderLines } from '../lyricslines.js';
 import { pl, FAV } from '../playlists.js';
 import { $, icon, cover, toast, openSheet, closeSheet } from './ui.js';
+import { openLyricFinder } from './finder.js';
 
 const REPEAT_NEXT = { all: 'one', one: 'all' };
 const PLAY_ALL_SHUF = 'linger.m.playAllShuffle';
@@ -217,9 +218,11 @@ function renderLyrics() {
     view = null; shownData = null;
     box.textContent = '';
     const kind = !ly.id ? 'noSong' : ly.loading ? 'loading' : !d || d.status === 'retry' ? 'retry' : 'none';
-    state.innerHTML = `<span>${esc(t('lyrics.' + kind))}</span>${kind === 'retry' ? `<button type="button" class="btn" id="lyretry">${esc(t('lyrics.retryBtn'))}</button>` : ''}`;
+    state.innerHTML = `<span>${esc(t('lyrics.' + kind))}</span>${kind === 'retry' ? `<button type="button" class="btn" id="lyretry">${esc(t('lyrics.retryBtn'))}</button>` : ''}${kind === 'none' ? `<button type="button" class="btn" id="lyfind">${icon('search')}<span>${esc(t('m.findLyrics'))}</span></button>` : ''}`;
     const b = $('lyretry');
     if (b) b.onclick = () => reload();
+    const f = $('lyfind');
+    if (f) f.onclick = () => openLyricFinder(song(ly.id));
     return;
   }
   state.textContent = '';

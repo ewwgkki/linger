@@ -119,6 +119,23 @@ function lyricsCommands(lib) {
       return { dominant: c, secondary: [255 - c[2] / 2, 200 - c[0] / 3, 160 + c[1] / 4].map(Math.round), accent: [250, 130, 40] };
     },
     cover_color: coverColor,
+    // manual cover search: invented albums with generated pictures (title "offline" fails, "none" finds nothing)
+    cover_search: async ({ title, artist }) => {
+      await new Promise((r) => setTimeout(r, 250));
+      if (title === 'offline') throw 'cover.netError';
+      if (title === 'none') return [];
+      const names = [title, title + ' (Deluxe)', '精选集', title, 'Live 2019', '新歌+精选', title + ' 单曲', 'Best Of'];
+      return names.map((album, i) => ({ source: i % 3 === 2 ? 'itunes' : 'netease', url: 'mock:' + i, title, artist,
+        album, preview: coverSvg(hash(album + artist + i) ) }));
+    },
+    cover_choose: ({ ids, url }) => {
+      for (const id of ids) { const s = lib.songs[index.get(id)]; if (s) { if (s.__pc0 == null) s.__pc0 = s.pc; s.pc = 4; s.mc = Date.now(); s.__cover = coverSvg(hash(url + 'x')); } }
+      return ids.length;
+    },
+    cover_reset: ({ ids }) => {
+      for (const id of ids) { const s = lib.songs[index.get(id)]; if (s) { s.pc = s.__pc0 ?? 1; delete s.mc; delete s.__cover; } }
+      return ids.length;
+    },
   };
 }
 
@@ -176,7 +193,7 @@ export function createMock() {
   // ?hidden=N: the last N songs start out hidden from the library
   const hidden = new Set(lib.songs.slice(lib.songs.length - (+qs.get('hidden') || 0)).map((x) => x.id));
   const byId = new Map(lib.songs.map((s) => [s.id, s]));
-  setCoverSource((s) => coverSvg(hash(s.a + '\u0001' + s.b)));
+  setCoverSource((s) => s.__cover || coverSvg(hash(s.a + '\u0001' + s.b)));
 
   const subs = new Map();
   const emit = (ev, payload) => (subs.get(ev) || []).forEach((cb) => setTimeout(() => cb(payload)));

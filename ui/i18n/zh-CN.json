@@ -610,5 +610,24 @@
   "hide.restoreAll": "全部恢复显示",
   "hide.restored": "已恢复显示 {n} 首歌曲。",
   "hide.confirmTitle": "从曲库中隐藏这首歌曲？",
-  "hide.confirmText": "隐藏后，这首歌曲将不再显示在曲库中，即使重新扫描音乐文件也不会重新出现。\n\n请放心，音乐文件不会被删除。你可以随时在设置中恢复显示。"
+  "hide.confirmText": "隐藏后，这首歌曲将不再显示在曲库中，即使重新扫描音乐文件也不会重新出现。\n\n请放心，音乐文件不会被删除。你可以随时在设置中恢复显示。",
+
+  "cover.search": "查找封面",
+  "cover.fTitle": "歌名或专辑",
+  "cover.fArtist": "歌手",
+  "cover.searchGo": "搜索",
+  "cover.searching": "正在搜索封面…",
+  "cover.noResults": "没有找到封面，换个关键词试试",
+  "cover.netError": "连不上封面服务，请稍后再试",
+  "cover.applying": "正在换封面…",
+  "cover.done": "封面已更换",
+  "cover.doneMany": "已为 {n} 首歌换上这张封面",
+  "cover.wholeAlbum": "同专辑「{album}」的 {n} 首歌都用这张",
+  "cover.reset": "恢复原来的封面",
+  "cover.resetDone": "已恢复原来的封面",
+  "cover.note": "只保存在 Linger 里，不会改动音乐文件。",
+  "cover.src.netease": "网易云",
+  "cover.src.itunes": "Apple Music",
+  "m.findLyrics": "查找歌词",
+  "m.lyricsChanged": "歌词已更换"
 }

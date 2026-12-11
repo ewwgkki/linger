@@ -82,7 +82,7 @@ export function setCoverSource(fn) {
 export function coverUrl(s) {
   if (!s || !s.pc) return null;
   const core = globalThis.__TAURI__ && globalThis.__TAURI__.core;
-  if (core && core.convertFileSrc) return core.convertFileSrc(s.id, 'cover') + `?v=${s.z}-${s.pc}`;
+  if (core && core.convertFileSrc) return core.convertFileSrc(s.id, 'cover') + `?v=${s.z}-${s.pc}${s.mc ? '-' + s.mc : ''}`;
   return fallbackCover ? fallbackCover(s) : null;
 }
 

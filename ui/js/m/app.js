@@ -13,6 +13,7 @@ import { initPlayer, playAll, playerState, onPlayer, playSongs, queueSongs, togg
 import { letterOf, matches } from './search.js';
 import { initPhoneUpdate, updateRow, bindUpdateRow } from './update.js';
 import { libraryChange } from './libchange.js';
+import { openLyricFinder, openCoverFinder } from './finder.js';
 
 const ctx = { lib: { songs: [], roots: [], hidden: [] }, byId: new Map(), caps: {} };
 const collator = new Intl.Collator('zh-Hans-CN-u-co-pinyin', { numeric: true, sensitivity: 'base' });
@@ -102,6 +103,9 @@ function songMenu(s, opts = {}) {
     s.a && item('artist', 'mic', t('menu.viewArtist')),
     s.b && item('album', 'disc', t('menu.viewAlbum')),
     item('info', 'info', t('menu.details')),
+    // lyrics belong to the playing song: only from the now-playing page
+    opts.fromPlayer && ly.id === s.id && item('lyr', 'lyr', t('m.findLyrics')),
+    !s.missing && item('cover', 'image', t('cover.search')),
     opts.playlist != null && item('remove', 'trash', t(opts.playlist === FAV ? 'menu.removeFromFav' : 'menu.removeFromPl'), 'danger'),
     // library lists and the now-playing page (not playlists): takes the song out of Linger, the file stays
     opts.playlist == null && !s.missing && item('hide', 'eyeoff', t('menu.hide')),
@@ -113,6 +117,8 @@ function songMenu(s, opts = {}) {
     else if (act === 'artist') { closeNowPlaying(); openGroup('artist', s.a); }
     else if (act === 'album') { closeNowPlaying(); openGroup('album', s.b, s.a); }
     else if (act === 'info') setTimeout(() => songInfo(s), 0);
+    else if (act === 'lyr') setTimeout(() => openLyricFinder(s), 0);
+    else if (act === 'cover') setTimeout(() => openCoverFinder(s, ctx.lib.songs, loadLibrary), 0);
     else if (act === 'hide') setTimeout(() => hideSongs([s.id]), 0);
     else if (act === 'remove') {
       if (opts.playlist === FAV) setFav([s.id], false);
