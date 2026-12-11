@@ -580,5 +580,11 @@
   "m.folders.onlyTitle": "只扫描“{name}”？",
   "m.folders.onlyText": "现在扫描的是“{outer}”，已经包含“{name}”。改成只扫描“{name}”后，其他位置的歌会从曲库移除，手机上的文件不会删除。",
   "m.folders.skipRoot": "这是要扫描的文件夹，在上一页移除它就行。",
-  "m.folders.notScanned": "这个文件夹本来就不在扫描范围里。"
+  "m.folders.notScanned": "这个文件夹本来就不在扫描范围里。",
+  "m.update.availableHint": "约 {mb} MB，点按查看更新内容",
+  "m.update.readyHint": "点按安装，在系统弹窗里确认。装好后点“打开”回到 Linger。",
+  "m.update.allowInstall": "请在刚打开的页面里允许 Linger 安装应用，返回后会继续安装。",
+  "m.update.found": "发现新版本 {version}，可在设置里更新",
+  "m.update.stopAsk": "停止下载？",
+  "m.update.stop": "停止"
 }

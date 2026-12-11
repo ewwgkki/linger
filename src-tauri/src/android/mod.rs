@@ -10,7 +10,7 @@ pub mod media;
 /// The phone's shared storage ("Internal storage" in the Files app).
 pub const MUSIC_ROOT: &str = "/storage/emulated/0";
 
-pub struct Native<R: Runtime>(PluginHandle<R>);
+pub struct Native<R: Runtime>(pub(crate) PluginHandle<R>);
 
 /// Registers `LingerPlugin.kt` from the Android project.
 pub fn plugin<R: Runtime>() -> TauriPlugin<R> {

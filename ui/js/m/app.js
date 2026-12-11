@@ -10,6 +10,7 @@ import { initLyrics, ly, setNetease } from '../lyrics.js';
 import { $, icon, cover, groupCover, tint, toast, openSheet, closeSheet, sheetOpen, initSheet, item, promptName, confirmSheet, onLongPress } from './ui.js';
 import { initPlayer, playerState, onPlayer, playSongs, queueSongs, toggle, setFav, isFav, openNowPlaying, closeNowPlaying, nowPlayingOpen, refreshPlayer, paintFav, songMenuForNow, systemBars } from './player.js';
 import { letterOf, matches } from './search.js';
+import { initPhoneUpdate, updateRow, bindUpdateRow } from './update.js';
 
 const ctx = { lib: { songs: [], roots: [] }, byId: new Map(), caps: {} };
 const collator = new Intl.Collator('zh-Hans-CN-u-co-pinyin', { numeric: true, sensitivity: 'base' });
@@ -532,6 +533,7 @@ function renderSettings(el) {
     </div>
     <div class="gl">${esc(t('m.set.other'))}</div><div class="group">
       <button type="button" class="srow" id="langbtn"><span class="t">${esc(t('settings.language'))}</span><span class="v">${esc(langName)}${chev}</span></button>
+      ${updateRow()}
     </div>
     <div class="about"><img src="img/logo.png" alt=""><b>${esc(t('settings.brand'))}</b><span id="ver"></span></div>`;
   el.querySelector('#back').onclick = pop;
@@ -541,6 +543,7 @@ function renderSettings(el) {
   el.querySelector('#netease').onclick = () => setNetease(!ly.netease).then(() => renderSettings(el)).catch((e) => toast(String(e)));
   el.querySelector('#netcovers').onclick = () => api.invoke('cover_set_online', { online: !netcovers }).then(() => { netcovers = !netcovers; renderSettings(el); }).catch((e) => toast(String(e)));
   el.querySelector('#rescan').onclick = () => startScan();
+  bindUpdateRow(el);
   api.invoke('cover_settings').then((c) => {
     coverCounts = c;
     const info = el.querySelector('#netcoverinfo');
@@ -755,6 +758,7 @@ async function boot() {
   });
   onLanguage(() => { applyI18n(); repaintAll(); refreshPlayer(); });
   loadTop();
+  initPhoneUpdate();
   if (isMock) devShot(new URLSearchParams(location.search).get('go'));
   if (isAndroid) {
     const access = await api.invoke('android_music_access').catch(() => null);

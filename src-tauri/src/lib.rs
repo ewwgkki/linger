@@ -1,5 +1,8 @@
 #[cfg(target_os = "android")]
 pub mod android;
+// phone updates from GitHub releases (pure part; tested on desktop too)
+#[cfg(any(mobile, test))]
+pub mod apkupdate;
 pub mod backup;
 pub mod import;
 pub mod loudness;
