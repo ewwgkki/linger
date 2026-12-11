@@ -218,11 +218,10 @@ function renderLyrics() {
     view = null; shownData = null;
     box.textContent = '';
     const kind = !ly.id ? 'noSong' : ly.loading ? 'loading' : !d || d.status === 'retry' ? 'retry' : 'none';
-    state.innerHTML = `<span>${esc(t('lyrics.' + kind))}</span>${kind === 'retry' ? `<button type="button" class="btn" id="lyretry">${esc(t('lyrics.retryBtn'))}</button>` : ''}${kind === 'none' ? `<button type="button" class="btn" id="lyfind">${icon('search')}<span>${esc(t('m.findLyrics'))}</span></button>` : ''}`;
+    state.innerHTML = `<span>${esc(t('lyrics.' + kind))}</span>${kind === 'retry' ? `<button type="button" class="btn" id="lyretry">${esc(t('lyrics.retryBtn'))}</button>` : ''}`;
     const b = $('lyretry');
     if (b) b.onclick = () => reload();
-    const f = $('lyfind');
-    if (f) f.onclick = () => openLyricFinder(song(ly.id));
+
     return;
   }
   state.textContent = '';
@@ -350,6 +349,8 @@ export function initPlayer(c) {
   $('npclose').onclick = closeNowPlaying;
   $('npfav').onclick = () => { if (ps.id) setFav([ps.id], !isFav(ps.id)); };
   $('npqueue').onclick = showQueue;
+  // always on the lyrics page: wrong lyrics that loaded by themselves can be replaced right there
+  $('nplyfind').onclick = () => openLyricFinder(song(ly.id));
   $('nptimer').onclick = sleepSheet;
   $('nplyrics').onclick = () => {
     const pager = $('nppager');
