@@ -31,8 +31,9 @@ struct Access {
 #[derive(Serialize)]
 pub struct MusicAccess {
     pub granted: bool,
-    /// the shared storage was just added to the library (a scan has started)
-    pub added: bool,
+    /// first launch with no music folder yet: the page asks "whole phone or pick folders"
+    /// (nothing is scanned until the user answers)
+    pub ask: bool,
     /// a scan has started to apply the default skipped folders
     pub cleaning: bool,
 }
@@ -70,37 +71,27 @@ fn seed_excluded(state: &AppState) -> Result<(bool, bool), String> {
     Ok((true, !found.is_empty()))
 }
 
-/// Asks for the music permission (once; Android remembers the answer) and, when granted,
-/// adds the shared storage as the library folder the first time, skipping the usual
-/// recording and ringtone folders (see [`NOT_MUSIC`]).
+/// Asks for the music permission (once; Android remembers the answer). The first time it is
+/// granted, the usual recording and ringtone folders are put on the skip list (see
+/// [`NOT_MUSIC`]) and, with no music folder yet, the page is told to ask the user whether to
+/// scan the whole phone or only folders they pick. No folder is added here.
 #[tauri::command(async)]
 pub fn android_music_access(app: AppHandle, state: State<'_, AppState>) -> Result<MusicAccess, String> {
     let native = app.state::<Native<tauri::Wry>>();
     let access: Access = native.0.run_mobile_plugin("requestMusicAccess", ()).map_err(|e| e.to_string())?;
     if !access.granted {
-        return Ok(MusicAccess { granted: false, added: false, cleaning: false });
+        return Ok(MusicAccess { granted: false, ask: false, cleaning: false });
     }
     let (first, seeded) = seed_excluded(&state)?;
-    let added = {
-        let db = state.db();
-        let roots = db.roots().map_err(|e| e.to_string())?;
-        // only the first time: a user who removed every folder keeps it that way
-        if roots.is_empty() && first {
-            let root = db.add_root(MUSIC_ROOT).map_err(|e| e.to_string())?;
-            let mut online = state.online();
-            online.insert(root.id);
-            state.set_online(online);
-            true
-        } else {
-            false
-        }
-    };
+    let has_roots = !state.db().roots().map_err(|e| e.to_string())?.is_empty();
+    // only the first time: a user who removed every folder keeps it that way
+    let ask = first && !has_roots;
     // an existing library drops the recordings and ringtones it picked up before
-    let cleaning = seeded && !added;
-    if added || cleaning {
+    let cleaning = seeded && has_roots;
+    if cleaning {
         crate::commands::library::spawn_scan(app.clone());
     }
-    Ok(MusicAccess { granted: true, added, cleaning })
+    Ok(MusicAccess { granted: true, ask, cleaning })
 }
 
 #[derive(Serialize)]

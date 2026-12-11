@@ -12,6 +12,7 @@ import { $, icon, cover, groupCover, tint, toast, openSheet, closeSheet, sheetOp
 import { initPlayer, playerState, onPlayer, playSongs, queueSongs, toggle, setFav, isFav, openNowPlaying, closeNowPlaying, nowPlayingOpen, refreshPlayer, paintFav, songMenuForNow, systemBars } from './player.js';
 import { letterOf, matches } from './search.js';
 import { initPhoneUpdate, updateRow, bindUpdateRow } from './update.js';
+import { libraryChange } from './libchange.js';
 
 const ctx = { lib: { songs: [], roots: [] }, byId: new Map(), caps: {} };
 const collator = new Intl.Collator('zh-Hans-CN-u-co-pinyin', { numeric: true, sensitivity: 'base' });
@@ -255,7 +256,9 @@ function renderHome(el) {
   const gear = `<button type="button" class="ib gear" id="opensettings">${icon('gear')}</button>`;
   const shelves = `${recent.length ? `<div class="sec"><h2>${esc(t('m.recentlyAdded'))}</h2><button type="button" data-go="added">${esc(t('m.all'))}${icon('chev')}</button></div>${cardRow(recent, 'recent')}` : ''}
     ${songs.length ? `<div class="sec"><h2>${esc(t('m.mostPlayed'))}</h2><button type="button" data-go="recap">${esc(t('recap.title'))}${icon('chev')}</button></div>${top.length ? cardRow(top, 'top') : `<p class="sec-hint">${esc(t('m.recap.none'))}</p>`}` : ''}`;
-  const empty = songs.length ? '' : `<div class="hero empty">${esc(t(scanning ? 'm.scanning' : 'm.noSongs'))}${scanning ? `<br><small id="scanprog">${esc(scanText)}</small>` : ''}</div>`;
+  // no music folder at all (the first-launch question was skipped): offer it again
+  const pickBtn = !scanning && isAndroid && !ctx.lib.roots.length ? `<div class="btns"><button type="button" class="btn pri" id="pickscope">${esc(t('m.scope.button'))}</button></div>` : '';
+  const empty = songs.length ? '' : `<div class="hero empty">${esc(t(scanning ? 'm.scanning' : 'm.noSongs'))}${scanning ? `<br><small id="scanprog">${esc(scanText)}</small>` : ''}${pickBtn}</div>`;
   const go = (k, ic, label, n) => `<button type="button" data-go="${k}">${icon(ic)}<span>${esc(label)}</span><small>${n}</small></button>`;
   const links = [go('songs', 'lib', t('nav.songs'), songs.length), go('albums', 'disc', t('nav.albums'), g.albums.length),
     go('artists', 'mic', t('nav.artists'), g.artists.length), go('fav', 'heart', t('m.favShort'), pl.favItems.length)];
@@ -280,6 +283,7 @@ function renderHome(el) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'opensettings') push('home', renderSettings);
+    else if (b.id === 'pickscope') askScope();
     else if (b.id === 'heropp' || e.target.closest('#heropp')) toggle();
     else if (b.id === 'hero') openNowPlaying();
     else if (b.dataset.go === 'shuffle') playSongs(songs, 0, true);
@@ -710,6 +714,26 @@ async function chooseSkip(path) {
   pop();
 }
 
+/**
+ * Asks once where the songs are: the whole phone, or only folders the user picks (more can be
+ * added later in Settings > Music folders). Shown after the music permission is first granted,
+ * and once to phones that already scan the whole storage.
+ */
+function askScope() {
+  store.set('scopeAsked', true);
+  const opt = (act, title, hint) => `<button type="button" class="sh-item theme-opt" data-act="${act}">${icon(act === 'all' ? 'lib' : 'plus')}<span class="t"><b>${esc(title)}</b><small>${esc(hint)}</small></span></button>`;
+  openSheet(`<div class="sh-title">${esc(t('m.scope.title'))}</div><p class="sh-text">${esc(t('m.scope.text'))}</p>
+    ${opt('pick', t('m.scope.pick'), t('m.scope.pickHint'))}${opt('all', t('m.scope.all'), t('m.scope.allHint'))}`, (act) => {
+    if (act === 'pick') {
+      showTab('home');
+      popToRoot('home');
+      push('home', (p) => renderPicker(p, 'root'));
+    } else if (act === 'all' && !ctx.lib.roots.some((r) => r.path === STORAGE)) {
+      api.invoke('add_roots', { paths: [STORAGE] }).then(() => loadLibrary()).then(() => startScan()).catch((e) => toast(String(e)));
+    }
+  });
+}
+
 function startScan() {
   if (scanning) return;
   scanning = true;
@@ -798,10 +822,17 @@ async function boot() {
   api.invoke('cover_settings').then((c) => { netcovers = !!(c && c.online); coverCounts = c; }).catch(() => {});
   api.invoke('excluded_folders').then((v) => { skipped = v || []; }).catch(() => {});
   api.listen('scan://progress', ({ done, total }) => { scanning = true; scanText = t('scan.progress', { done, total }); repaintScan(); });
-  api.listen('scan://finished', ({ count }) => {
+  api.listen('scan://finished', ({ renamed }) => {
     scanning = false;
     scanText = '';
-    loadLibrary().then(() => toast(t('m.scanDone', { n: count })));
+    // only say so when songs were really added or removed (a scan runs at every launch)
+    const before = ctx.lib.songs.map((s) => s.id);
+    loadLibrary().then(() => {
+      const { added, removed } = libraryChange(before, ctx.lib.songs.map((s) => s.id), renamed);
+      if (added && removed) toast(t('m.scanChanged', { a: added, r: removed }));
+      else if (added) toast(t('m.scanAdded', { n: added }));
+      else if (removed) toast(t('m.scanRemoved', { n: removed }));
+    });
   });
   onLanguage(() => { applyI18n(); repaintAll(); refreshPlayer(); });
   loadTop();
@@ -809,9 +840,12 @@ async function boot() {
   if (isMock) devShot(new URLSearchParams(location.search).get('go'));
   if (isAndroid) {
     const access = await api.invoke('android_music_access').catch(() => null);
-    if (access && (access.added || access.cleaning)) {
-      scanning = true; scanText = t('m.scanning'); repaintScan();
-      api.invoke('excluded_folders').then((v) => { skipped = v || []; }).catch(() => {});
+    if (access && access.granted) {
+      if (access.ask || access.cleaning) api.invoke('excluded_folders').then((v) => { skipped = v || []; }).catch(() => {});
+      if (access.cleaning) { scanning = true; scanText = t('m.scanning'); repaintScan(); }
+      // first launch, or a phone that has been scanning all of its storage since before this question
+      const wholeOnly = ctx.lib.roots.length === 1 && ctx.lib.roots[0].path === STORAGE;
+      if (access.ask || (wholeOnly && !store.get('scopeAsked', false))) askScope();
     }
     else if (access && !access.granted) toast(t('m.needPermission'), 6000);
   }
@@ -847,6 +881,7 @@ function devShot(go) {
     else if (go === 'theme') { push('home', renderSettings); setTimeout(() => document.getElementById('themebtn').click(), 50); }
     else if (go === 'folders') { push('home', renderSettings); push('home', renderFolders); }
     else if (go === 'picker') { push('home', renderSettings); push('home', renderFolders); push('home', (p) => renderPicker(p, 'root')); }
+    else if (go === 'scope') askScope();
     else if (go.startsWith('search')) { showTab('search'); const q = document.getElementById('q'); q.value = go.slice(7) || ''; state.q = q.value; results(stacks.search[0].el); q.blur(); }
   })();
 }
