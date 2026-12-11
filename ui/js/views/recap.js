@@ -2,6 +2,7 @@
 import { t, lang } from '../i18n.js';
 import { api } from '../api.js';
 import { esc, icon } from '../util.js';
+import { art } from './songs.js';
 
 const DAY = 86400;
 /** Stats shown last, so a page re-opened while loading is not blank. */
@@ -36,37 +37,60 @@ export function recapModel(stats) {
   };
 }
 
-function list(titleKey, rows, row) {
-  const body = rows.length
-    ? `<ol class="rc-list">${rows.map((r, k) => `<li><span class="rc-n">${k + 1}</span>${row(r)}<span class="rc-c">${esc(t('recap.plays', { n: r.plays }))}</span></li>`).join('')}</ol>`
-    : `<p class="rc-none">${esc(t('recap.nothingRecent'))}</p>`;
-  return `<section class="rc-col"><h2>${esc(t(titleKey))}</h2>${body}</section>`;
+/** Library songs that carry a cover, looked up by artist and by album name. */
+function coverIndex(ctx) {
+  const byArtist = new Map(), byAlbum = new Map();
+  for (const s of ctx.lib.songs) {
+    if (!s.pc) continue;
+    if (s.a && !byArtist.has(s.a)) byArtist.set(s.a, s);
+    if (s.b && !byAlbum.has(s.b)) byAlbum.set(s.b, s);
+  }
+  return { byArtist, byAlbum };
 }
 
-function songRow(s, ctx) {
-  const inLib = ctx.songsById.has(s.id);
-  const title = inLib ? `<button class="link" data-recap-play="${esc(s.id)}">${esc(s.title)}</button>` : `<span>${esc(s.title)}</span>`;
-  const by = s.artist ? `<button class="link sub" data-artist="${esc(s.artist)}">${esc(s.artist)}</button>` : '';
-  return `<span class="rc-main">${title}${by}</span>`;
+/** One shape for the three lists: name, sub line, plays, a song for the cover, and what a click opens. */
+function rowsOf(kind, m, ctx, cv) {
+  if (kind === 'songs') return m.songs.map((s) => ({ name: s.title, sub: s.artist, plays: s.plays, cover: ctx.songsById.get(s.id), play: ctx.songsById.has(s.id) ? s.id : null, artist: s.artist }));
+  if (kind === 'artists') return m.artists.map((a) => ({ name: a.name, sub: '', plays: a.plays, cover: cv.byArtist.get(a.name), open: ['artist', a.name] }));
+  return m.albums.map((a) => ({ name: a.name, sub: a.artist, plays: a.plays, cover: cv.byAlbum.get(a.name), open: ['album', a.name] }));
+}
+const KIND_ICON = { songs: 'note', artists: 'mic', albums: 'disc' };
+const nameBtn = (r, cls = '') => r.play ? `<button class="link ${cls}" data-recap-play="${esc(r.play)}">${esc(r.name)}</button>`
+  : r.open ? `<button class="link ${cls}" data-${r.open[0]}="${esc(r.open[1])}">${esc(r.name)}</button>` : `<span class="${cls}">${esc(r.name)}</span>`;
+const subBtn = (r) => !r.sub ? '' : r.artist ? `<button class="link sub" data-artist="${esc(r.artist)}">${esc(r.sub)}</button>` : `<span class="sub">${esc(r.sub)}</span>`;
+const playsTxt = (n) => esc(t('recap.plays', { n }));
+const rArt = (kind, r, cls) => art(r.cover, KIND_ICON[kind], `${cls}${kind === 'artists' ? ' round' : ''}`);
+
+/* Year card on top, then the last 30 days in three ranked columns; No.1 of each gets a big cover. */
+function column(kind, rows) {
+  if (!rows.length) return `<section class="ra-col"><h3>${esc(t('recap.' + kind))}</h3><p class="rc-none">${esc(t('recap.nothingRecent'))}</p></section>`;
+  const [first, ...rest] = rows;
+  const lead = `<div class="ra-lead">${rArt(kind, first, 'ra-lart')}<div class="ra-ltxt"><span class="ra-one">No.1</span>${nameBtn(first, 'ra-lname')}${subBtn(first)}<span class="ra-c">${playsTxt(first.plays)}</span></div></div>`;
+  const li = rest.map((r, k) => `<li><span class="ra-n">${k + 2}</span>${rArt(kind, r, 'ra-art')}<span class="ra-main">${nameBtn(r)}${subBtn(r)}</span><span class="ra-c">${r.plays}</span></li>`).join('');
+  return `<section class="ra-col"><h3>${esc(t('recap.' + kind))}</h3>${lead}<ol class="ra-list">${li}</ol></section>`;
+}
+function body(m, ctx, cv, year) {
+  const top = m.yearTop ? ctx.songsById.get(m.yearTop.id) : null;
+  const topCard = m.yearTop ? `<div class="ra-top">${art(top, 'note', 'ra-tart')}<div><span class="ra-lab">${esc(t('recap.yearTop'))}</span>
+    ${nameBtn({ name: m.yearTop.title, play: top ? m.yearTop.id : null }, 'ra-tname')}${m.yearTop.artist ? `<button class="link sub" data-artist="${esc(m.yearTop.artist)}">${esc(m.yearTop.artist)}</button>` : ''}</div></div>` : '';
+  const yr = `<section class="ra-year"><div class="ra-stats"><span class="ra-yr">${esc(t('recap.year', { year }))}</span>
+    <div class="ra-nums"><span><b>${m.yearPlays.toLocaleString(lang())}</b><i>${esc(t('recap.yearPlays', { n: m.yearPlays }))}</i></span><span><b>${esc(m.yearTime)}</b><i>${esc(t('recap.yearTime'))}</i></span></div></div>${topCard}</section>`;
+  const cols = ['songs', 'artists', 'albums'].map((k) => column(k, rowsOf(k, m, ctx, cv))).join('');
+  return `${yr}<h2 class="ra-h">${esc(t('recap.recent'))}</h2><div class="ra-cols">${cols}</div>`;
 }
 
 function paint(el, ctx, stats) {
   const m = recapModel(stats);
   const year = new Date().getFullYear();
-  const hero = `<section class="hero"><div class="hero-txt"><span class="kicker">${esc(t('recap.kicker'))}</span><h1>${esc(t('recap.title'))}</h1>
-    <div class="meta">${esc(t('recap.local'))}</div></div></section>`;
+  const hero = `<section class="hero rc-hero"><div class="hero-txt"><h1>${esc(t('recap.title'))}</h1>
+    <div class="meta">${esc(t('recap.kicker'))} · ${esc(t('recap.local'))}</div></div></section>`;
   if (!stats) { el.innerHTML = hero; return; }
   if (m.empty) {
     el.innerHTML = hero + `<div class="empty">${icon('note')}<p>${esc(t('recap.empty'))}</p></div>`;
     return;
   }
-  const top = m.yearTop ? `<div class="rc-top">${esc(t('recap.yearTop'))}<b>${esc(m.yearTop.title)}</b>${m.yearTop.artist ? ` · ${esc(m.yearTop.artist)}` : ''}</div>` : '';
-  const card = `<section class="rc-year"><span class="kicker">${esc(t('recap.year', { year }))}</span>
-    <div class="rc-big"><span><b>${m.yearPlays.toLocaleString(lang())}</b>${esc(t('recap.yearPlays', { n: m.yearPlays }))}</span><span><b>${esc(m.yearTime)}</b>${esc(t('recap.yearTime'))}</span></div>${top}</section>`;
-  const cols = list('recap.songs', m.songs, (s) => songRow(s, ctx))
-    + list('recap.artists', m.artists, (a) => `<span class="rc-main"><button class="link" data-artist="${esc(a.name)}">${esc(a.name)}</button></span>`)
-    + list('recap.albums', m.albums, (a) => `<span class="rc-main"><button class="link" data-album="${esc(a.name)}">${esc(a.name)}</button>${a.artist ? `<span class="sub">${esc(a.artist)}</span>` : ''}</span>`);
-  el.innerHTML = `${hero}${card}<h3 class="rc-h">${esc(t('recap.recent'))}</h3><div class="rc-cols">${cols}</div>`;
+  const cv = coverIndex(ctx);
+  el.innerHTML = `${hero}<div class="rc">${body(m, ctx, cv, year)}</div>`;
   el.querySelectorAll('[data-recap-play]').forEach((b) => {
     b.onclick = (e) => {
       e.stopPropagation();
