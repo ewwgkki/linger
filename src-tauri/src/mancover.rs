@@ -104,10 +104,22 @@ pub fn preview_url(source: &str, url: &str) -> Option<String> {
     }
 }
 
-/// Results of both services, NetEase first, one per picture.
+/// Results of both services, one per picture: an equal share from each (so neither crowds the other
+/// out), NetEase's first, then the rest of either if one had fewer.
 pub fn merge(lists: Vec<Vec<Hit>>) -> Vec<Hit> {
     let mut seen = HashSet::new();
-    lists.into_iter().flatten().filter(|h| seen.insert(h.ext_id.clone())).take(MAX_RESULTS).collect()
+    let lists: Vec<Vec<Hit>> = lists.into_iter().map(|l| l.into_iter().filter(|h| seen.insert(h.ext_id.clone())).collect()).collect();
+    let share = MAX_RESULTS / lists.len().max(1);
+    let mut out: Vec<Hit> = Vec::new();
+    let mut rest: Vec<Hit> = Vec::new();
+    for l in lists {
+        let mut it = l.into_iter();
+        out.extend(it.by_ref().take(share));
+        rest.extend(it);
+    }
+    let room = MAX_RESULTS.saturating_sub(out.len());
+    out.extend(rest.into_iter().take(room));
+    out
 }
 
 /// Is `url` a picture address one of the services gave (nothing else is ever downloaded)?
@@ -270,7 +282,14 @@ mod tests {
         let m = merge(vec![vec![hit("netease", "1"), hit("netease", "2"), hit("netease", "1")], vec![hit("itunes", "3"), hit("itunes", "2")]]);
         assert_eq!(m.iter().map(|h| h.ext_id.as_str()).collect::<Vec<_>>(), ["1", "2", "3"]);
         let many: Vec<Hit> = (0..40).map(|i| hit("netease", &i.to_string())).collect();
-        assert_eq!(merge(vec![many]).len(), MAX_RESULTS);
+        assert_eq!(merge(vec![many.clone()]).len(), MAX_RESULTS);
+        // a long NetEase list leaves room for iTunes
+        let it: Vec<Hit> = (100..110).map(|i| hit("itunes", &i.to_string())).collect();
+        let m = merge(vec![many.clone(), it]);
+        assert_eq!((m.len(), m.iter().filter(|h| h.source == "itunes").count()), (MAX_RESULTS, MAX_RESULTS / 2));
+        // and a short one gives its unused share to the other
+        let m = merge(vec![many, vec![hit("itunes", "x")]]);
+        assert_eq!((m.len(), m.last().unwrap().source.as_str()), (MAX_RESULTS, "netease"));
     }
 
     /// `cargo test --lib live_cover_search -- --ignored --nocapture` (needs the internet).
