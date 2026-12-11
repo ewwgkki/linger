@@ -7,4 +7,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Linger orange (logo record centre): tints the notification icon -->
+    <color name="linger_orange">#FFE2652B</color>
 </resources>
