@@ -5,12 +5,12 @@ import { api, isMock } from '../api.js';
 import { t, initI18n, applyI18n, setLanguage, onLanguage, lang, LANGS, LANG_NAMES, detectLang } from '../i18n.js';
 import { esc, mmss, playable } from '../util.js';
 import { initPlatform, isAndroid } from '../platform.js';
+import { recapModel, windows } from '../views/recap.js';
 import { pl, FAV, initPlaylists, loadItems, itemsToRows, createPlaylist, renamePlaylist, deletePlaylist, errKey } from '../playlists.js';
 import { initLyrics, ly, setNetease } from '../lyrics.js';
 import { $, icon, cover, groupCover, tint, toast, openSheet, closeSheet, sheetOpen, initSheet, item, promptName, confirmSheet, onLongPress } from './ui.js';
 import { initPlayer, playerState, onPlayer, playSongs, queueSongs, toggle, setFav, isFav, openNowPlaying, closeNowPlaying, nowPlayingOpen, refreshPlayer, paintFav, songMenuForNow, systemBars } from './player.js';
 import { letterOf, matches } from './search.js';
-import { recapModel, windows } from '../views/recap.js';
 
 const ctx = { lib: { songs: [], roots: [] }, byId: new Map(), caps: {} };
 const collator = new Intl.Collator('zh-Hans-CN-u-co-pinyin', { numeric: true, sensitivity: 'base' });
