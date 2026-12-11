@@ -180,6 +180,7 @@ function pageChanged() {
   [...$('npdots').children].forEach((d, i) => d.classList.toggle('on', i === (onLyrics ? 1 : 0)));
   $('npkicker').textContent = t(onLyrics ? 'm.lyrics' : 'm.nowPlaying');
   $('nplyrics').classList.toggle('on', onLyrics);
+  $('nplyfind').hidden = !onLyrics; // only on the lyrics page
   lyricsShown(npOpen && onLyrics);
 }
 
