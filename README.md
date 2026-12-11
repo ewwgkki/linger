@@ -21,7 +21,7 @@
   ·
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
   ·
-  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.9.7/Linger-0.9.7-arm64.apk"><b>Download for Android</b></a>
+  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.0/Linger-0.10.0-arm64.apk"><b>Download for Android</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases</a>
 </p>
@@ -75,8 +75,9 @@ Screenshots use made-up demo songs.
 - **Your files stay untouched.** Linger never changes your music on its own. Its library, playlists and settings live in its own data folder. The one exception is a file-name tidy-up you start yourself: it shows every change first, renames only after you confirm, and can be undone.
 - **Built for NAS collections.** Add local disks, mapped drives or network paths such as `\\NAS\music` on Windows or a mounted share under `/Volumes` on Mac. If a NAS goes offline, your songs and playlists are kept and come back when it does.
 - **Lyrics that actually scroll.** Linger looks for timed lyrics first, including word-by-word lyrics, and can upgrade plain text to a timed version of the same song.
+- **Covers filled in for you.** Songs without artwork get their album cover from NetEase Cloud Music, or from the iTunes Store when NetEase has none. Covers are kept in Linger's own cache, never written into your files.
 - **Messy file names are handled.** It reads both `Artist - Title` and `Title - Artist`, and you can swap them for any song in one click.
-- **No ads, no account, no tracking.** There is no analytics or telemetry. The only network requests are the lyric lookups and update checks described under [Privacy](#privacy).
+- **No ads, no account, no tracking.** There is no analytics or telemetry. The only network requests are the lyric and cover lookups and update checks described under [Privacy](#privacy).
 - **Feels like a real desktop app.** Media keys, the Windows media overlay or Mac Control Center, the system tray or menu bar, in-app updates and picking up where you left off all work out of the box.
 
 ## Features
@@ -87,6 +88,8 @@ Screenshots use made-up demo songs.
 - Splits CUE sheets into individual tracks.
 - Browse by song, artist, album, folder and quality, with instant search.
 - Reads tags and file names, and detects which naming style each folder uses.
+- Missing covers are found online, from NetEase Cloud Music first and then the iTunes Store. A match needs the same title, a shared artist and a similar length, so a doubtful one leaves the song without a cover rather than a wrong one. Covers are cached in Linger's own data folder and your music files are never changed. Turn it off in **Settings > General**.
+- Hide songs you never want to hear: right-click and choose **Hide from library**. The files stay where they are, and you can bring them back from **Settings > Library**.
 - Tidy file names to "Title - Artist" from the right-click menu: preview every change, confirm, and undo the last batch from **Settings > Library**. Playlists, likes and lyrics follow the new names.
 
 **Playlists**
@@ -153,15 +156,16 @@ WMA, APE and Opus support is included. Later updates install from **Settings > A
 
 For phones with Android 7 or later (64-bit ARM, which is nearly every phone from the last several years).
 
-1. On the phone, [download Linger-0.9.7-arm64.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.9.7/Linger-0.9.7-arm64.apk).
+1. On the phone, [download Linger-0.10.0-arm64.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.0/Linger-0.10.0-arm64.apk).
 2. Open it and allow installing apps from your browser or file manager when Android asks.
-3. Open Linger and allow access to music. It finds the songs on the phone by itself; choose which folders to scan or skip in **Settings > Music folders**.
+3. Open Linger and allow access to music. It asks whether to scan the whole phone or only the folders you pick; change this any time in **Settings > Music folders**.
 
-Pick a look in **Settings > Theme**: Paper, Record, Fresh or Wine. Updates are installed the same way, over the old version, and keep your playlists. Other Android releases are listed under [All releases](https://github.com/ewwgkki/linger/releases).
+Pick a look in **Settings > Theme**: Paper, Record, Fresh or Wine. **Play all** on the home page goes straight to the record player, and the repeat button switches between the whole list and one song. Later versions install from **Settings** in the app, over the old version, and keep your playlists. Other Android releases are listed under [All releases](https://github.com/ewwgkki/linger/releases).
 
 ## Privacy
 
 - Online lyric lookups send only the song title, artist, album and duration, to LRCLIB and NetEase Cloud Music. NetEase can be turned off in Settings.
+- Online cover lookups send only the song title and artist, to NetEase Cloud Music and the iTunes Store. They can be turned off in Settings.
 - Update checks contact GitHub. Automatic checks can be turned off in Settings.
 - Your file paths, library, listening history and recap are not uploaded.
 

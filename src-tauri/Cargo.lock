@@ -2393,7 +2393,7 @@ dependencies = [
 
 [[package]]
 name = "linger"
-version = "0.9.9"
+version = "0.10.0"
 dependencies = [
  "ebur128",
  "encoding_rs",
