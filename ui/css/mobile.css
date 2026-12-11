@@ -196,7 +196,7 @@ svg.i .fill{fill:currentColor;stroke:none}
 .np.playing .disc{animation-play-state:running}
 .disc-wrap{position:relative}
 .disc-wrap::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.12),transparent 40%,transparent 60%,rgba(255,255,255,.06))}
-.disc-label{width:52%;aspect-ratio:1;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center}
+.disc-label{width:68%;aspect-ratio:1;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center}
 .disc-label img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .disc-label svg.i{width:36%;height:36%;color:rgba(255,255,255,.7)}
 .disc::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:#f3ede6;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
@@ -360,7 +360,7 @@ html.shot *,html.shot *::before,html.shot *::after{transition:none!important;ani
 [data-mtheme="paper"] .links button:last-child{border-bottom:0}
 [data-mtheme="paper"] .links svg.i{color:var(--accent);width:20px;height:20px}
 [data-mtheme="paper"] .links small{margin-left:auto;padding-right:16px;color:var(--faint);font-size:13px;font-variant-numeric:tabular-nums}
-[data-mtheme="paper"] .links [data-go="shuffle"]{color:var(--accent);font-weight:600}
+[data-mtheme="paper"] .links [data-go="playall"]{color:var(--accent);font-weight:600}
 [data-mtheme="paper"] .sec h2{font-size:12.5px;font-weight:600;letter-spacing:1.2px;color:var(--muted)}
 [data-mtheme="paper"] .card .cv{border-radius:12px;box-shadow:0 4px 12px rgba(30,25,20,.1)}
 [data-mtheme="paper"] .card>b{font-weight:600}
@@ -517,7 +517,7 @@ html.shot *,html.shot *::before,html.shot *::after{transition:none!important;ani
 [data-mtheme="wine"] .links button:last-child{border-bottom:0}
 [data-mtheme="wine"] .links svg.i{color:var(--wine);width:20px;height:20px}
 [data-mtheme="wine"] .links small{margin-left:auto;color:var(--faint);font-size:13px}
-[data-mtheme="wine"] .links [data-go="shuffle"],[data-mtheme="wine"] .links [data-go="shuffle"] svg.i{color:var(--accent);font-weight:600}
+[data-mtheme="wine"] .links [data-go="playall"],[data-mtheme="wine"] .links [data-go="playall"] svg.i{color:var(--accent);font-weight:600}
 [data-mtheme="wine"] .card .cv,[data-mtheme="wine"] .row .cv{border-radius:8px}
 [data-mtheme="wine"] .card>b{font-weight:600}
 [data-mtheme="wine"] .tabs{border-bottom:1px solid var(--line)}
