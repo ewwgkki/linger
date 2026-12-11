@@ -1,0 +1,2 @@
+电脑版新增两个主题：纸页和唱片；封面不对或没有封面时可以自己搜索更换；手机版可以手动搜索歌词。
+Two new desktop themes, Paper and Record; find a cover yourself when one is missing or wrong; search lyrics by hand on Android.

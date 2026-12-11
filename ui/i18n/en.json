@@ -141,6 +141,7 @@
   "settings.appearance": "Appearance",
   "settings.appearanceHint": "Light or dark follows your system.",
   "settings.skin.classic": "Classic",
+  "settings.skin.paper": "Paper",
   "settings.skin.fresh": "Fresh",
   "settings.skin.record": "Record",
   "settings.tab.general": "General",

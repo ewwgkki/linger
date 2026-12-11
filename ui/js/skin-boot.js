@@ -2,6 +2,6 @@
 (function () {
   try {
     var s = localStorage.getItem('linger.skin');
-    if (s === 'fresh' || s === 'record') document.documentElement.dataset.skin = s;
+    if (s === 'paper' || s === 'fresh' || s === 'record') document.documentElement.dataset.skin = s;
   } catch (_) { /* storage unavailable */ }
 })();

@@ -21,7 +21,7 @@
   ·
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
   ·
-  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.1/Linger-0.10.1-arm64.apk"><b>Download for Android</b></a>
+  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.2/Linger-0.10.2-arm64.apk"><b>Download for Android</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases</a>
 </p>
@@ -88,7 +88,7 @@ Screenshots use made-up demo songs.
 - Splits CUE sheets into individual tracks.
 - Browse by song, artist, album, folder and quality, with instant search.
 - Reads tags and file names, and detects which naming style each folder uses.
-- Missing covers are found online, from NetEase Cloud Music first and then the iTunes Store. A match needs the same title, a shared artist and a similar length, so a doubtful one leaves the song without a cover rather than a wrong one. Covers are cached in Linger's own data folder and your music files are never changed. Turn it off in **Settings > General**.
+- Missing covers are found online, from NetEase Cloud Music first and then the iTunes Store. A match needs the same title, a shared artist and a similar length, so a doubtful one leaves the song without a cover rather than a wrong one. Covers are cached in Linger's own data folder and your music files are never changed. Turn it off in **Settings > General**. If a cover is missing or wrong, right-click a song and choose **Find cover** to pick one yourself; it applies to the whole album and can be undone.
 - Hide songs you never want to hear: right-click and choose **Hide from library**. The files stay where they are, and you can bring them back from **Settings > Library**.
 - Tidy file names to "Title - Artist" from the right-click menu: preview every change, confirm, and undo the last batch from **Settings > Library**. Playlists, likes and lyrics follow the new names.
 
@@ -121,7 +121,7 @@ Screenshots use made-up demo songs.
 
 **Look and feel**
 
-- Two themes, Classic and Fresh, each with light and dark modes that follow your system.
+- Four themes, Classic, Paper, Fresh and Record, each with light and dark modes that follow your system.
 - English and Simplified Chinese. Choose during installation on Windows, or any time in Settings.
 - Shortcuts: `L` lyrics, `Q` queue, `/` search, `Ctrl+A` (`⌘A` on Mac) select all, `Esc` close.
 
@@ -156,7 +156,7 @@ WMA, APE and Opus support is included. Later updates install from **Settings > A
 
 For phones with Android 7 or later (64-bit ARM, which is nearly every phone from the last several years).
 
-1. On the phone, [download Linger-0.10.1-arm64.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.1/Linger-0.10.1-arm64.apk).
+1. On the phone, [download Linger-0.10.2-arm64.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.2/Linger-0.10.2-arm64.apk).
 2. Open it and allow installing apps from your browser or file manager when Android asks.
 3. Open Linger and allow access to music. It asks whether to scan the whole phone or only the folders you pick; change this any time in **Settings > Music folders**.
 
