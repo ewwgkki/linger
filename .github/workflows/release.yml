@@ -1,0 +1,228 @@
+name: Desktop release
+
+# Builds the Windows installer and the Mac app from the commit it runs on, signs the update
+# packages with the repository secrets TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD), writes latest.json
+# for both platforms and publishes the GitHub release v<version>, marked latest, so installed
+# copies update from Settings > About.
+# Start it from the Actions page (Run workflow) on main. The version comes from
+# src-tauri/tauri.conf.json; the release text from .github/release-notes/<version>.md and the
+# in-app update text from .github/release-notes/<version>.txt (line 1 Chinese, line 2 English).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FFMPEG_SHA256: 1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -m1 '"version"' src-tauri/tauri.conf.json | sed 's/.*"\([0-9][^"]*\)".*/\1/')
+          grep -q "^version = \"$version\"" src-tauri/Cargo.toml || { echo "::error::Cargo.toml is not at $version"; exit 1; }
+          test -s ".github/release-notes/$version.md" || { echo "::error::Missing .github/release-notes/$version.md"; exit 1; }
+          test "$(grep -c . ".github/release-notes/$version.txt")" = 2 || { echo "::error::.github/release-notes/$version.txt needs two lines"; exit 1; }
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "::error::v$version is already released"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Test the interface
+        run: node --test ui/test/index.js
+
+  ffmpeg-windows:
+    needs: check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache FFmpeg
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: out/ffmpeg.exe
+          key: win-ffmpeg-${{ env.FFMPEG_SHA256 }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+      - name: Build FFmpeg
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q mingw-w64 make
+          mkdir -p "$RUNNER_TEMP/ff" out
+          curl -fsSL https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz -o "$RUNNER_TEMP/ff/src.tar.xz"
+          echo "$FFMPEG_SHA256  $RUNNER_TEMP/ff/src.tar.xz" | sha256sum -c -
+          tar -xf "$RUNNER_TEMP/ff/src.tar.xz" -C "$RUNNER_TEMP/ff"
+          bash scripts/build-ffmpeg.sh "$RUNNER_TEMP/ff/ffmpeg-9.1" "$PWD/out/ffmpeg.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-windows
+          path: out/ffmpeg.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  windows:
+    needs: [check, ffmpeg-windows]
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: ffmpeg-windows
+          path: src-tauri/binaries/installer
+      - name: Cache Rust
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-tauri.exe
+            src-tauri/target
+          key: windows-rust-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: windows-rust-
+      - name: Set up Rust
+        shell: bash
+        run: rustup default stable && rustc --version
+      - name: Install Tauri CLI
+        shell: bash
+        run: command -v cargo-tauri || cargo install tauri-cli --version "^2" --locked
+      - name: Build the installer
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          src-tauri/binaries/installer/ffmpeg.exe -hide_banner -decoders | grep -q wmav2
+          cargo tauri build --bundles nsis --config src-tauri/tauri.installer.conf.json
+          mkdir -p out
+          setup=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)
+          test -s "$setup.sig" || { echo "::error::The update signature was not created"; exit 1; }
+          cp "$setup" out/Linger-Setup.exe
+          cp "$setup.sig" out/Linger-Setup.exe.sig
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
+
+  mac:
+    needs: check
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Rust
+        run: rustup default stable && rustc --version
+      - name: Cache Rust
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-tauri
+            src-tauri/target
+          key: macos-rust-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: macos-rust-
+      - name: Cache FFmpeg
+        id: ffmpeg
+        uses: actions/cache@v6
+        with:
+          path: src-tauri/binaries/installer/ffmpeg-aarch64-apple-darwin
+          key: macos-ffmpeg-${{ env.FFMPEG_SHA256 }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+      - name: Build FFmpeg
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/ff" src-tauri/binaries/installer
+          curl -fsSL https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz -o "$RUNNER_TEMP/ff/src.tar.xz"
+          echo "$FFMPEG_SHA256  $RUNNER_TEMP/ff/src.tar.xz" | shasum -a 256 -c -
+          tar -xf "$RUNNER_TEMP/ff/src.tar.xz" -C "$RUNNER_TEMP/ff"
+          bash scripts/build-ffmpeg.sh "$RUNNER_TEMP/ff/ffmpeg-9.1" "$PWD/src-tauri/binaries/installer/ffmpeg-aarch64-apple-darwin"
+      - name: Install Tauri CLI
+        run: command -v cargo-tauri || cargo install tauri-cli --version "^2" --locked
+      - name: Build the dmg
+        # hdiutil on the hosted runners sometimes fails with "Resource busy": try again
+        run: |
+          for attempt in 1 2 3; do
+            cargo tauri build --bundles dmg --config src-tauri/tauri.dmg.conf.json && exit 0
+            echo "dmg build failed (attempt $attempt), retrying"
+            sleep 20
+          done
+          exit 1
+      - name: Package and sign the update
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          dmg=$(ls src-tauri/target/release/bundle/dmg/*.dmg)
+          mnt=$(mktemp -d)
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt"
+          codesign --verify --deep --strict "$mnt/Linger.app"
+          mkdir -p out
+          # the updater package is the app from the dmg, with Linger.app as the top folder
+          COPYFILE_DISABLE=1 tar -czf out/Linger-macOS-AppleSilicon.app.tar.gz -C "$mnt" Linger.app
+          hdiutil detach "$mnt"
+          cp "$dmg" out/Linger-macOS-AppleSilicon.dmg
+          cargo tauri signer sign out/Linger-macOS-AppleSilicon.app.tar.gz
+          test -s out/Linger-macOS-AppleSilicon.app.tar.gz.sig
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [check, windows, mac]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: out
+          merge-multiple: true
+      - name: Check the signatures against the app's update key
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q minisign
+          python3 -c "import json,base64;print(base64.b64decode(json.load(open('src-tauri/tauri.conf.json'))['plugins']['updater']['pubkey']).decode())" > "$RUNNER_TEMP/pub.key"
+          for f in Linger-Setup.exe Linger-macOS-AppleSilicon.app.tar.gz; do
+            base64 -d "out/$f.sig" > "$RUNNER_TEMP/$f.minisig"
+            minisign -V -p "$RUNNER_TEMP/pub.key" -m "out/$f" -x "$RUNNER_TEMP/$f.minisig"
+          done
+      - name: Write latest.json
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, datetime
+          v = os.environ['VERSION']
+          repo = os.environ['GITHUB_REPOSITORY']
+          lines = [l.strip() for l in open(f'.github/release-notes/{v}.txt', encoding='utf-8') if l.strip()]
+          url = lambda f: f'https://github.com/{repo}/releases/download/v{v}/{f}'
+          sig = lambda f: open(f'out/{f}.sig').read().strip()
+          data = {
+            'version': v,
+            'notes': '\n'.join(lines),
+            'pub_date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+            'platforms': {
+              'windows-x86_64': {'signature': sig('Linger-Setup.exe'), 'url': url('Linger-Setup.exe')},
+              'darwin-aarch64': {'signature': sig('Linger-macOS-AppleSilicon.app.tar.gz'), 'url': url('Linger-macOS-AppleSilicon.app.tar.gz')},
+            },
+          }
+          json.dump(data, open('out/latest.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          EOF
+          cat out/latest.json
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Linger $VERSION (preview)" \
+            --notes-file ".github/release-notes/$VERSION.md" --latest \
+            out/Linger-Setup.exe out/Linger-macOS-AppleSilicon.dmg out/Linger-macOS-AppleSilicon.app.tar.gz out/latest.json

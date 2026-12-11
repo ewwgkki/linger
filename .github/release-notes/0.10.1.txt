@@ -1,0 +1,2 @@
+手机版：随机播放后列表自动跳到正在播放的歌曲；播放页菜单可从曲库隐藏歌曲；隐藏歌曲相关的中文说明更通顺。
+On Android: the list jumps to the playing song after shuffling, and the now-playing menu can hide a song; clearer Chinese text for hiding songs.

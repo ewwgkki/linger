@@ -20,6 +20,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      release:
+        description: Also publish the release android-v<version> (version from tauri.conf.json) from this commit
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -86,7 +91,7 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$ks"
             alias="${KEY_ALIAS:-androiddebugkey}"; pass="${KEYSTORE_PASSWORD:-android}"; kpass="${KEY_PASSWORD:-$pass}"
             echo "Signing with the repository key"
-          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          elif [[ "$GITHUB_REF" == refs/tags/* || "${{ inputs.release }}" == true ]]; then
             echo "::error::A release needs the signing secrets (ANDROID_KEYSTORE_B64 and friends)."; exit 1
           else
             alias=linger; pass=$(openssl rand -hex 16); kpass="$pass"
@@ -110,18 +115,20 @@ jobs:
           retention-days: 14
 
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/android-v')
+        if: startsWith(github.ref, 'refs/tags/android-v') || inputs.release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/android-v') && github.ref_name || '' }}
         run: |
+          # started by hand with "release": the tag comes from the app version and is made on this commit
+          [ -n "$TAG" ] || TAG="android-v$(grep -m1 '"version"' src-tauri/tauri.conf.json | sed 's/.*"\([0-9][^"]*\)".*/\1/')"
           version="${TAG#android-v}"
           # a release made on the release page also pushes its tag: both runs just upload
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" out/*.apk --repo "$GITHUB_REPOSITORY" --clobber
           else
             notes="Linger $version for Android (arm64, Android 7 or newer). Download the .apk on the phone and open it to install."
-            gh release create "$TAG" out/*.apk --repo "$GITHUB_REPOSITORY" --title "Linger $version for Android" --notes "$notes" --latest=false
+            gh release create "$TAG" out/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Linger $version for Android" --notes "$notes" --latest=false
           fi
           # keep the newest desktop release as "latest"
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name || true)
