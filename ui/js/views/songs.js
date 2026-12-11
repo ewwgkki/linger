@@ -76,6 +76,11 @@ export const SORTS = [['a', 'sort.artist'], ['t', 'sort.title'], ['b', 'sort.alb
 /** Random order: songs, folders and lists (not artist / album pages). */
 export const RANDOM = ['r', 'sort.random'];
 
+/** Kai's button order: title, date added (or favorited), random, artist, album, quality, length.
+ *  Track number (album) and custom order (playlist) stay first. */
+const ORDER = ['t', 'fa', 'ad', 'r', 'a', 'b', 'br', 's'];
+export const inOrder = (sorts) => sorts.slice().sort((x, y) => (ORDER.indexOf(x[0]) + 1 || 0) - (ORDER.indexOf(y[0]) + 1 || 0));
+
 /** One sort button; `attr` is data-sort or data-psort. Random has no arrow and a "click again" tip. */
 export const sortBtn = (attr, [c, k], col, dir) => `<button ${attr}="${c}" aria-pressed="${col === c}" data-dir="${c === 'r' ? '' : dir > 0 ? '↑' : '↓'}"${
   c === 'r' ? ` title="${esc(t('sort.reshuffle'))}"` : ''}>${esc(t(k))}</button>`;
@@ -160,7 +165,7 @@ export function renderSongs(el, ctx) {
     : state.root != null ? [...SORTS, ['fa', 'sort.dateAdded'], RANDOM] : [...SORTS, RANDOM];
   const bar = isScopedPage(state) ? pageQualityBar(selectSongs(lib.songs, { ...state, pageQ: null }), state.pageQ) : '';
   hero += `<div class="toolbar">${toolbarLeft(bar, chips(ctx))}<div class="sorts"><span>${esc(t('sort.label'))}</span><div class="seg" id="songsort">${
-    sorts.map((x) => sortBtn('data-sort', x, col, dir)).join('')}</div></div></div>`;
+    inOrder(sorts).map((x) => sortBtn('data-sort', x, col, dir)).join('')}</div></div></div>`;
   if (!list.length) {
     el.innerHTML = hero + `<div class="empty">${icon('search')}<p>${esc(t('empty.noMatch'))}<br>${esc(t('empty.noMatchHint'))}</p></div>`;
     return { list, vlist: null, refresh() {} };
