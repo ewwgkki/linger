@@ -76,6 +76,8 @@ class PlaybackService : Service() {
       PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
     b.setSmallIcon(R.drawable.ic_notification)
+      .setColor(getColor(R.color.linger_orange))
+      .setCategory(Notification.CATEGORY_TRANSPORT)
       .setContentTitle(np?.title ?: "Linger")
       .setContentText(np?.artist ?: "")
       .setLargeIcon(MediaHub.art)
