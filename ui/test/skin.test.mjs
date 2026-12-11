@@ -6,6 +6,7 @@ const store = () => { const m = new Map(); return { m, setItem: (k, v) => m.set(
 
 test('unknown themes fall back to classic', () => {
   assert.equal(normalizeSkin('fresh'), 'fresh');
+  assert.equal(normalizeSkin('record'), 'record');
   assert.equal(normalizeSkin('neon'), 'classic');
   assert.equal(normalizeSkin(undefined), 'classic');
 });

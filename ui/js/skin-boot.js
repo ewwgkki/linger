@@ -1,6 +1,7 @@
 // Runs before the first paint so a saved theme does not flash the default one.
 (function () {
   try {
-    if (localStorage.getItem('linger.skin') === 'fresh') document.documentElement.dataset.skin = 'fresh';
+    var s = localStorage.getItem('linger.skin');
+    if (s === 'fresh' || s === 'record') document.documentElement.dataset.skin = s;
   } catch (_) { /* storage unavailable */ }
 })();

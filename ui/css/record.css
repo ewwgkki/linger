@@ -1,0 +1,106 @@
+/* Record theme: warm paper, an ink player bar, orange record accents (from the phone's 唱片 theme).
+   Light: only the player bar is dark. Light or dark still follows the system inside the theme. */
+:root[data-skin="record"]{
+  --bg:#fbf3e6; --surface:#fffaf2; --surface-2:#f3e7d4; --side:#f3e7d4; --ink:#26272c; --muted:#7a6f63; --faint:#ab9f90; --line:#eadcc6;
+  --accent:#e2652b; --accent-ink:#fff; --accent-soft:#fbe0cf; --link:#7a6f63;
+  --shadow:0 14px 30px rgba(38,39,44,.16);
+  --rc-side:#f3e7d4; --rc-side-ink:#26272c; --rc-side-mute:#8a7d6e; --rc-side-on:#e2652b; --rc-side-soft:rgba(38,39,44,.06); --rc-side-pick:#fffaf2; --rc-side-edge:#eadcc6;
+  --rc-hero:linear-gradient(110deg,#f3e7d4,#f6dcc6); --rc-hero-ink:#26272c; --rc-hero-mute:#7a6f63; --rc-hero-on:#e2652b; --rc-hero-btn:#fffaf2; --rc-hero-edge:#eadcc6;
+  --rc-bar:#26272c; --rc-bar-ink:#fbf3e6; --rc-bar-mute:rgba(251,243,230,.58); --rc-bar-soft:rgba(251,243,230,.08); --rc-bar-line:rgba(251,243,230,.16);
+  --rc-disc-shadow:0 16px 30px rgba(120,70,30,.25); --rc-outline:#26272c
+}
+@media (prefers-color-scheme:dark){:root[data-skin="record"]:not([data-theme="light"]){
+  --bg:#18171a; --surface:#222126; --surface-2:#2c2a30; --side:#222126; --ink:#f3ead9; --muted:#b3a693; --faint:#7a7064; --line:#34313a;
+  --accent:#ff7f45; --accent-ink:#1a0e07; --accent-soft:#3d2519; --link:#b3a693;
+  --shadow:0 14px 30px rgba(0,0,0,.45);
+  --rc-side:#2a2930; --rc-side-ink:#f3ead9; --rc-side-mute:rgba(243,234,217,.5); --rc-side-on:#ffb38a; --rc-side-soft:rgba(243,234,217,.07); --rc-side-pick:rgba(243,234,217,.08); --rc-side-edge:transparent;
+  --rc-hero:#2a2930; --rc-hero-ink:#f3ead9; --rc-hero-mute:rgba(243,234,217,.55); --rc-hero-on:#ffb38a; --rc-hero-btn:rgba(243,234,217,.1); --rc-hero-edge:transparent;
+  --rc-bar:#2a2930; --rc-bar-ink:#f3ead9; --rc-bar-mute:rgba(243,234,217,.55); --rc-bar-soft:rgba(243,234,217,.08); --rc-bar-line:rgba(243,234,217,.16);
+  --rc-disc-shadow:0 20px 40px rgba(0,0,0,.4); --rc-outline:#f3ead9; color-scheme:dark
+}}
+:root[data-skin="record"][data-theme="dark"]{
+  --bg:#18171a; --surface:#222126; --surface-2:#2c2a30; --side:#222126; --ink:#f3ead9; --muted:#b3a693; --faint:#7a7064; --line:#34313a;
+  --accent:#ff7f45; --accent-ink:#1a0e07; --accent-soft:#3d2519; --link:#b3a693;
+  --shadow:0 14px 30px rgba(0,0,0,.45);
+  --rc-side:#2a2930; --rc-side-ink:#f3ead9; --rc-side-mute:rgba(243,234,217,.5); --rc-side-on:#ffb38a; --rc-side-soft:rgba(243,234,217,.07); --rc-side-pick:rgba(243,234,217,.08); --rc-side-edge:transparent;
+  --rc-hero:#2a2930; --rc-hero-ink:#f3ead9; --rc-hero-mute:rgba(243,234,217,.55); --rc-hero-on:#ffb38a; --rc-hero-btn:rgba(243,234,217,.1); --rc-hero-edge:transparent;
+  --rc-bar:#2a2930; --rc-bar-ink:#f3ead9; --rc-bar-mute:rgba(243,234,217,.55); --rc-bar-soft:rgba(243,234,217,.08); --rc-bar-line:rgba(243,234,217,.16);
+  --rc-disc-shadow:0 20px 40px rgba(0,0,0,.4); --rc-outline:#f3ead9; color-scheme:dark
+}
+
+/* Sidebar: a rounded paper card */
+:root[data-skin="record"] .side{border:0;background:var(--rc-side);color:var(--rc-side-ink);box-shadow:inset 0 0 0 1.5px var(--rc-side-edge);scrollbar-width:none}
+:root[data-skin="record"] .side .logo small,:root[data-skin="record"] .side h4,:root[data-skin="record"] .side .n,:root[data-skin="record"] .side-foot,:root[data-skin="record"] .side-add{color:var(--rc-side-mute)}
+:root[data-skin="record"] .side .logo b{font-size:19px;font-weight:800;letter-spacing:-.01em}
+:root[data-skin="record"] .side h4{letter-spacing:.1em}
+:root[data-skin="record"] .nav button,:root[data-skin="record"] .fl button{color:color-mix(in srgb,var(--rc-side-ink) 80%,transparent);border-radius:12px}
+:root[data-skin="record"] .nav button:hover,:root[data-skin="record"] .fl button:hover{background:var(--rc-side-soft);color:var(--rc-side-ink)}
+:root[data-skin="record"] .nav button[aria-selected="true"],:root[data-skin="record"] .fl button[aria-pressed="true"]{background:var(--rc-side-pick);color:var(--rc-side-on);font-weight:700;box-shadow:0 1px 3px rgba(38,39,44,.1)}
+:root[data-skin="record"] .nav button[aria-selected="true"] svg{color:var(--rc-side-on)}
+:root[data-skin="record"] .qbar{background:var(--rc-side-soft)}
+@media (min-width:761px){
+  :root[data-skin="record"] .app{--side-w:264px}
+  :root[data-skin="record"] .side{margin:12px 0 12px 12px;top:12px;height:calc(100dvh - 24px - var(--player-h));border-radius:26px;padding-bottom:20px}
+}
+
+/* Page header: a record sleeve with a disc peeking out */
+:root[data-skin="record"] .hero{position:relative;overflow:hidden;background:var(--rc-hero);color:var(--rc-hero-ink);border-radius:26px;padding:26px 30px;margin-top:6px;min-height:196px;box-shadow:inset 0 0 0 1.5px var(--rc-hero-edge)}
+:root[data-skin="record"] .hero::before,:root[data-skin="record"] .hero::after{content:"";position:absolute;right:-70px;top:50%;width:300px;height:300px;transform:translateY(-50%);border-radius:50%;pointer-events:none}
+:root[data-skin="record"] .hero::after{background:radial-gradient(circle,#fbf3e6 0 3.2%,transparent 3.6%),radial-gradient(circle,#e2652b 0 21%,#c24f1f 21.5% 30%,transparent 30.5%),repeating-radial-gradient(circle,#1b1b1f 0 2px,#2c2c32 2px 4px);box-shadow:0 0 0 1px rgba(0,0,0,.08),var(--rc-disc-shadow)}
+:root[data-skin="record"] .hero::before{z-index:1;background:conic-gradient(from 35deg,rgba(255,255,255,.12),transparent 14%,transparent 50%,rgba(255,255,255,.08) 62%,transparent 76%,rgba(255,255,255,.12))}
+:root[data-skin="record"] .hero>*{position:relative;z-index:2}
+:root[data-skin="record"] .hero-txt{max-width:calc(100% - 250px)}
+:root[data-skin="record"] .hero.has-cv .hero-txt{max-width:calc(100% - 460px)}
+:root[data-skin="record"] .hero .kicker{color:var(--rc-hero-on)}
+:root[data-skin="record"] .hero h1{font-weight:800;letter-spacing:-.02em}
+:root[data-skin="record"] .hero .meta,:root[data-skin="record"] .hero .hint{color:var(--rc-hero-mute)}
+:root[data-skin="record"] .hero .meta button,:root[data-skin="record"] .hero .meta a{color:var(--rc-hero-ink)}
+:root[data-skin="record"] .hero .btn{background:var(--rc-hero-btn);border-color:var(--rc-hero-edge);color:var(--rc-hero-ink)}
+:root[data-skin="record"] .hero .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 8px 18px rgba(226,101,43,.32)}
+:root[data-skin="record"] .hero .art.lg{border-radius:16px;outline:2px solid var(--rc-outline);outline-offset:-2px}
+:root[data-skin="record"] .hero .art.lg.round{border-radius:50%}
+@media (max-width:760px){
+  :root[data-skin="record"] .hero{padding:18px;min-height:0;border-radius:20px}
+  :root[data-skin="record"] .hero::before,:root[data-skin="record"] .hero::after{width:180px;height:180px;right:-60px}
+  :root[data-skin="record"] .hero-txt,:root[data-skin="record"] .hero.has-cv .hero-txt{max-width:calc(100% - 110px)}
+}
+
+/* Buttons and segmented controls */
+:root[data-skin="record"] .btn{border-width:1.5px;font-weight:600}
+:root[data-skin="record"] .top-actions .btn,:root[data-skin="record"] .search input{background:var(--surface);border:1.5px solid var(--line)}
+:root[data-skin="record"] .seg{border-radius:14px;padding:4px}
+:root[data-skin="record"] .seg button{border-radius:10px;font-weight:600}
+:root[data-skin="record"] .seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(38,39,44,.14)}
+
+/* Lists and cards: inked cover outlines, the playing row ringed in orange */
+:root[data-skin="record"] .songs{background:transparent;border:0;padding:0;gap:2px}
+:root[data-skin="record"] .song{border-radius:16px}
+:root[data-skin="record"] .song:hover{background:var(--surface)}
+:root[data-skin="record"] .song .art{border-radius:12px;outline:1.5px solid var(--rc-outline);outline-offset:-1.5px}
+:root[data-skin="record"] .song.now{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent)}
+:root[data-skin="record"] .song .t{font-weight:700}
+:root[data-skin="record"] .rbtn.play{color:var(--accent)}
+:root[data-skin="record"] .card .art{border-radius:16px;outline:2px solid var(--rc-outline);outline-offset:-2px}
+:root[data-skin="record"] .card .art.round{border-radius:50%}
+:root[data-skin="record"] .card .name{font-weight:700}
+
+/* Player bar: ink, floating under the content on wide windows */
+:root[data-skin="record"] .player{background:var(--rc-bar);backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--rc-bar-ink);border-top:0;
+  --ink:var(--rc-bar-ink);--muted:var(--rc-bar-mute);--surface-2:var(--rc-bar-soft);--line:var(--rc-bar-line);--bg:var(--rc-bar)}
+:root[data-skin="record"] .tbtn.big,:root[data-skin="record"] .tbtn.big:hover{background:#e2652b;color:#fff;box-shadow:0 6px 14px rgba(226,101,43,.35)}
+:root[data-skin="record"] .player input[type=range]{background:linear-gradient(#e2652b,#e2652b) 0/var(--p,0%) 100% no-repeat,var(--rc-bar-line)}
+:root[data-skin="record"] .player .pl-cover .art{outline:1.5px solid rgba(251,243,230,.85);outline-offset:-1.5px;border-radius:10px}
+:root[data-skin="record"] .player .badge.fmt{box-shadow:inset 0 0 0 1px var(--rc-bar-line)}
+@media (min-width:761px){
+  :root[data-skin="record"] body:not(.mini):not(.np-open) .player{left:calc(var(--side-w) + 24px);right:12px;bottom:12px;border-radius:22px;box-shadow:0 18px 36px rgba(38,39,44,.28)}
+  :root[data-skin="record"] body:not(.mini):not(.np-open) .pl-in{padding:10px 18px}
+}
+
+/* Full-screen page: the cover-coloured backdrop stays; a tonearm rests on the record */
+:root[data-skin="record"] body.np-open .player{background:color-mix(in srgb,var(--np-bottom,#101014) 70%,#000);--accent:var(--np-ink,#fbfaf7)}
+:root[data-skin="record"] body.np-open .player input[type=range]{background:linear-gradient(#e2652b,#e2652b) 0/var(--p,0%) 100% no-repeat,rgba(255,255,255,.18)}
+:root[data-skin="record"] .np-cv{box-shadow:0 0 0 5px rgba(0,0,0,.55),0 0 0 7px rgba(226,101,43,.55)}
+:root[data-skin="record"] .np-meta h2{font-weight:800;letter-spacing:-.01em}
+:root[data-skin="record"] .nowplaying .ly-line.cur{font-weight:700}
+:root[data-skin="record"] .np-platter::before{content:"";position:absolute;z-index:2;right:-16%;top:-8%;width:34%;height:68%;pointer-events:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.45));
+  background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Ccircle cx='70' cy='22' r='17' fill='%232b2b30'/%3E%3Ccircle cx='70' cy='22' r='10' fill='%23fbf3e6'/%3E%3Ccircle cx='70' cy='22' r='4' fill='%23e2652b'/%3E%3Cpath d='M70 26 L70 118 Q70 142 54 160' fill='none' stroke='%23fbf3e6' stroke-width='4.5' stroke-linecap='round'/%3E%3Crect x='42' y='156' width='17' height='26' rx='4' transform='rotate(-40 50 169)' fill='%232b2b30' stroke='%23fbf3e6' stroke-width='2.5'/%3E%3C/svg%3E")}
