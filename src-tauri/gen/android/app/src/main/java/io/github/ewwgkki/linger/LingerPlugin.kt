@@ -2,9 +2,13 @@ package io.github.ewwgkki.linger
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import app.tauri.PermissionState
 import app.tauri.annotation.Command
@@ -14,6 +18,7 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.io.File
 
 /** Android-only helpers for Linger, called from Rust (`src/android.rs`). */
 @TauriPlugin(
@@ -111,5 +116,37 @@ class LingerPlugin(private val activity: Activity) : Plugin(activity) {
       c.isAppearanceLightNavigationBars = light
     }
     invoke.resolve()
+  }
+
+  /**
+   * In-app update: opens Android's installer on an APK that Linger downloaded into its cache.
+   * The user confirms there. Resolves `{ needsPermission: true }` after opening the settings page
+   * where Linger may be allowed to install apps (Android 8+ asks once); with `ask: false` it
+   * only reports that.
+   */
+  @Command
+  fun installApk(invoke: Invoke) {
+    val file = File(invoke.getArgs().optString("path", ""))
+    val cache = activity.cacheDir.canonicalFile
+    if (!file.isFile || !file.canonicalPath.startsWith(cache.path + File.separator)) {
+      invoke.reject("no update file")
+      return
+    }
+    val r = JSObject()
+    if (Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) {
+      if (invoke.getArgs().optBoolean("ask", true)) activity.startActivity(
+        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.packageName))
+      )
+      r.put("needsPermission", true)
+      invoke.resolve(r)
+      return
+    }
+    val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", file)
+    val intent = Intent(Intent.ACTION_VIEW)
+      .setDataAndType(uri, "application/vnd.android.package-archive")
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    activity.startActivity(intent)
+    r.put("needsPermission", false)
+    invoke.resolve(r)
   }
 }
