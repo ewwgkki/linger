@@ -14,7 +14,7 @@ import { letterOf, matches } from './search.js';
 import { initPhoneUpdate, updateRow, bindUpdateRow } from './update.js';
 import { libraryChange } from './libchange.js';
 
-const ctx = { lib: { songs: [], roots: [] }, byId: new Map(), caps: {} };
+const ctx = { lib: { songs: [], roots: [], hidden: [] }, byId: new Map(), caps: {} };
 const collator = new Intl.Collator('zh-Hans-CN-u-co-pinyin', { numeric: true, sensitivity: 'base' });
 const store = {
   get: (k, d) => { try { const v = localStorage.getItem('linger.m.' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
@@ -103,6 +103,8 @@ function songMenu(s, opts = {}) {
     s.b && item('album', 'disc', t('menu.viewAlbum')),
     item('info', 'info', t('menu.details')),
     opts.playlist != null && item('remove', 'trash', t(opts.playlist === FAV ? 'menu.removeFromFav' : 'menu.removeFromPl'), 'danger'),
+    // library lists only: takes the song out of Linger, the file stays
+    opts.playlist == null && !opts.fromPlayer && !s.missing && item('hide', 'eyeoff', t('menu.hide')),
   ].filter(Boolean).join('');
   openSheet(`<div class="sh-head">${cover(s)}<span class="t"><b>${esc(s.t)}</b><span>${esc([artistOf(s), s.b].filter(Boolean).join(' · '))}</span></span></div>${items}`, (act) => {
     if (act === 'next' || act === 'queue') queueSongs([s.id], act === 'next');
@@ -111,11 +113,22 @@ function songMenu(s, opts = {}) {
     else if (act === 'artist') { closeNowPlaying(); openGroup('artist', s.a); }
     else if (act === 'album') { closeNowPlaying(); openGroup('album', s.b, s.a); }
     else if (act === 'info') setTimeout(() => songInfo(s), 0);
+    else if (act === 'hide') setTimeout(() => hideSongs([s.id]), 0);
     else if (act === 'remove') {
       if (opts.playlist === FAV) setFav([s.id], false);
       else api.invoke('playlist_remove', { id: opts.playlist, itemIds: [s._i] }).catch((e) => toast(t(errKey(e))));
     }
   });
+}
+
+/** Hides songs from the library after a confirm; the files are left alone. */
+async function hideSongs(ids) {
+  if (!(await confirmSheet(t('hide.confirmTitle'), t('hide.confirmText', { n: ids.length }), t('menu.hide')))) return;
+  try {
+    await api.invoke('set_songs_hidden', { songIds: ids, hide: true });
+    await loadLibrary();
+    toast(t('hide.done', { n: ids.length }), 4500);
+  } catch (e) { toast(String(e)); }
 }
 
 function saveTo(ids) {
@@ -577,6 +590,7 @@ function renderSettings(el) {
       ${isAndroid || isMock ? `<button type="button" class="srow" id="folders"><span class="t">${esc(t('m.folders.title'))}<small>${esc(t('m.folders.summary', { n: ctx.lib.roots.length, k: skipped.length }))}</small></span><span class="v">${chev}</span></button>` : ''}
       <button type="button" class="srow" id="netcovers"><span class="t">${esc(t('settings.netcovers'))}<small id="netcoverinfo">${esc(netcovers && coverCounts && coverCounts.missing ? t('m.set.netcoversCount', coverCounts) : t('m.set.netcoversHint'))}</small></span>${sw('netcoversw', netcovers)}</button>
       <button type="button" class="srow" id="rescan"><span class="t">${esc(t('m.set.rescan'))}<small id="scaninfo">${esc(scanning ? scanText : t('m.set.rescanInfo', { n: ctx.lib.songs.length, when: last || '-' }))}</small></span><span class="v">${chev}</span></button>
+      <button type="button" class="srow" id="hiddenbtn"><span class="t">${esc(t('hide.title'))}<small>${esc(ctx.lib.hidden.length ? t('hide.count', { n: ctx.lib.hidden.length }) : t('hide.none'))}</small></span><span class="v">${chev}</span></button>
       <button type="button" class="srow" id="backup"><span class="t">${esc(t('backup.title'))}<small>${esc(t('m.set.backupHint'))}</small></span><span class="v">${chev}</span></button>
     </div>
     <div class="gl">${esc(t('m.set.look'))}</div><div class="group">
@@ -603,6 +617,7 @@ function renderSettings(el) {
   const fb = el.querySelector('#folders');
   if (fb) fb.onclick = () => push('home', renderFolders);
   el.querySelector('#backup').onclick = () => backupSheet();
+  el.querySelector('#hiddenbtn').onclick = () => push('home', renderHidden);
   el.querySelector('#themebtn').onclick = () => openSheet(`<div class="sh-title">${esc(t('m.theme'))}</div>${THEMES.map((k) => `<button type="button" class="sh-item theme-opt${k === theme() ? ' on' : ''}" data-act="${k}"><span class="swatch sw-${k}"><i></i><i></i><i></i></span><span class="t"><b>${esc(t('m.theme.' + k))}</b><small>${esc(t('m.theme.' + k + 'Hint'))}</small></span>${k === theme() ? icon('check') : ''}</button>`).join('')}`,
     (act) => setTheme(act));
   el.querySelector('#langbtn').onclick = () => {
@@ -644,6 +659,29 @@ function renderFolders(el) {
   el.querySelector('#addskip').onclick = () => push('home', (p) => renderPicker(p, 'skip'));
   el.querySelectorAll('[data-rmroot]').forEach((b) => { b.onclick = () => removeFolder(roots.find((r) => r.id === +b.dataset.rmroot)); });
   el.querySelectorAll('[data-rmskip]').forEach((b) => { b.onclick = () => setSkipped(skipped.filter((_, i) => i !== +b.dataset.rmskip)); });
+}
+
+// ---------- hidden songs ----------
+function renderHidden(el) {
+  const list = ctx.lib.hidden;
+  el.innerHTML = `<div class="hdr"><button type="button" class="ib back" id="back">${icon('back')}</button><h1 style="font-size:22px">${esc(t('hide.title'))}</h1></div>
+    <p class="hint" style="padding:0 6px 4px">${esc(t('hide.hint'))}</p>
+    ${list.length ? `<div class="group">
+      ${list.map((s, i) => `<div class="srow"><span class="t">${esc(s.t)}<small>${esc([artistOf(s), s.p].filter(Boolean).join(' · '))}</small></span><button type="button" class="btn" data-unhide="${i}">${esc(t('hide.restore'))}</button></div>`).join('')}
+    </div>
+    ${list.length > 1 ? `<div class="group" style="margin-top:12px"><button type="button" class="srow" id="unhideall"><span class="t">${esc(t('hide.restoreAll'))}</span></button></div>` : ''}`
+    : `<p class="hint">${esc(t('hide.none'))}</p>`}`;
+  el.querySelector('#back').onclick = pop;
+  const unhide = async (ids) => {
+    try {
+      await api.invoke('set_songs_hidden', { songIds: ids, hide: false });
+      await loadLibrary();
+      toast(t('hide.restored', { n: ids.length }));
+    } catch (e) { toast(String(e)); }
+  };
+  el.querySelectorAll('[data-unhide]').forEach((b) => { b.onclick = () => { b.disabled = true; unhide([list[+b.dataset.unhide].id]); }; });
+  const all = el.querySelector('#unhideall');
+  if (all) all.onclick = () => unhide(list.map((s) => s.id));
 }
 
 async function removeFolder(r) {
@@ -767,8 +805,9 @@ async function backupSheet() {
 // ---------- data ----------
 async function loadLibrary() {
   const lib = await api.invoke('get_library');
-  ctx.lib = { roots: lib.roots || [], songs: lib.songs || [], scanned_at: lib.scanned_at };
-  ctx.byId = new Map(ctx.lib.songs.map((s) => [s.id, s]));
+  ctx.lib = { roots: lib.roots || [], songs: lib.songs || [], hidden: lib.hidden || [], scanned_at: lib.scanned_at };
+  // hidden songs stay out of the library lists but still play from playlists and the queue
+  ctx.byId = new Map([...ctx.lib.songs, ...ctx.lib.hidden].map((s) => [s.id, s]));
   ctx.caps = { ffmpeg: !!lib.ffmpeg };
   repaintAll();
   refreshPlayer();
@@ -879,6 +918,7 @@ function devShot(go) {
     else if (go === 'fav') { showTab('pl'); openPlaylist(FAV); }
     else if (go === 'settings') push('home', renderSettings);
     else if (go === 'theme') { push('home', renderSettings); setTimeout(() => document.getElementById('themebtn').click(), 50); }
+    else if (go === 'hidden') { push('home', renderSettings); push('home', renderHidden); }
     else if (go === 'folders') { push('home', renderSettings); push('home', renderFolders); }
     else if (go === 'picker') { push('home', renderSettings); push('home', renderFolders); push('home', (p) => renderPicker(p, 'root')); }
     else if (go === 'scope') askScope();

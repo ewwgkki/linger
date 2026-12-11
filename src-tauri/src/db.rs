@@ -99,6 +99,9 @@ const MIGRATIONS: &[&str] = &[
     // v9: covers looked up online for songs without one, per album (or per song without album).
     // status 'ok' (a picture is cached on disk) or 'none' (nothing matched; looked again later)
     "CREATE TABLE net_covers(key TEXT PRIMARY KEY, status TEXT NOT NULL, source TEXT, checked INTEGER NOT NULL);",
+    // v10: songs the user hid from the library (the files stay; a rescan keeps them hidden).
+    // Deliberately NO foreign key to songs: a hidden song stays hidden after its file is read again.
+    "CREATE TABLE hidden(song_id TEXT PRIMARY KEY, at INTEGER NOT NULL);",
 ];
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -401,9 +404,11 @@ impl Db {
             "UPDATE OR IGNORE favorites SET song_id=?2 WHERE song_id=?1",
             "UPDATE OR IGNORE name_overrides SET song_id=?2 WHERE song_id=?1",
             "UPDATE OR IGNORE loudness SET song_id=?2 WHERE song_id=?1",
+            "UPDATE OR IGNORE hidden SET song_id=?2 WHERE song_id=?1",
         ] {
             tx.execute(sql, [old_id, &new_id])?;
         }
+        tx.execute("DELETE FROM hidden WHERE song_id=?1", [old_id])?;
         tx.execute("DELETE FROM playlist_items WHERE song_id=?1", [old_id])?;
         tx.execute("DELETE FROM favorites WHERE song_id=?1", [old_id])?;
         tx.execute("DELETE FROM name_overrides WHERE song_id=?1", [old_id])?;
@@ -464,11 +469,12 @@ impl Db {
             "UPDATE OR IGNORE favorites SET song_id=?2 WHERE song_id=?1",
             "UPDATE OR IGNORE name_overrides SET song_id=?2 WHERE song_id=?1",
             "UPDATE OR IGNORE loudness SET song_id=?2 WHERE song_id=?1",
+            "UPDATE OR IGNORE hidden SET song_id=?2 WHERE song_id=?1",
             "UPDATE plays SET song_id=?2 WHERE song_id=?1",
         ] {
             tx.execute(sql, [old_id, &new_id])?;
         }
-        for t in ["playlist_items", "favorites", "name_overrides", "loudness"] {
+        for t in ["playlist_items", "favorites", "name_overrides", "loudness", "hidden"] {
             tx.execute(&format!("DELETE FROM {t} WHERE song_id=?1"), [old_id])?;
         }
         move_lyric_rows(&tx, old_id, &new_id)?;
@@ -1030,6 +1036,32 @@ impl Db {
         self.conn.execute("DELETE FROM net_covers WHERE key=?1", [key])?;
         Ok(())
     }
+    /// Hides songs from the library (their files are left alone). Returns how many were newly hidden.
+    pub fn hide_songs(&mut self, song_ids: &[String], now: i64) -> Result<usize> {
+        let tx = self.conn.transaction()?;
+        let mut n = 0;
+        for id in song_ids {
+            n += tx.execute("INSERT OR IGNORE INTO hidden(song_id, at) VALUES(?1, ?2)", params![id, now])?;
+        }
+        tx.commit()?;
+        Ok(n)
+    }
+    /// Shows hidden songs again. Returns how many were hidden.
+    pub fn unhide_songs(&mut self, song_ids: &[String]) -> Result<usize> {
+        let tx = self.conn.transaction()?;
+        let mut n = 0;
+        for id in song_ids {
+            n += tx.execute("DELETE FROM hidden WHERE song_id=?1", [id])?;
+        }
+        tx.commit()?;
+        Ok(n)
+    }
+    /// Ids of the hidden songs (also ones whose file is gone).
+    pub fn hidden_ids(&self) -> Result<std::collections::HashSet<String>> {
+        let mut st = self.conn.prepare("SELECT song_id FROM hidden")?;
+        let v = st.query_map([], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
     pub fn setting(&self, key: &str) -> Result<Option<String>> {
         Ok(self.conn.query_row("SELECT value FROM settings WHERE key=?1", [key], |r| r.get(0)).optional()?)
     }
@@ -1213,6 +1245,27 @@ mod tests {
         let off: i64 = db.conn().query_row("SELECT offset_ms FROM lyrics_offset WHERE song_id=?1", [&new], |r| r.get(0)).unwrap();
         assert_eq!(off, 500);
         assert!(!db.file_sigs(root).unwrap()["B - A.mp3"].tags_known);
+    }
+    #[test] fn hidden_songs_stay_hidden_through_rescans_and_renames() {
+        let mut db = Db::open_in_memory().unwrap();
+        let root = db.add_root("R").unwrap().id;
+        let a = named(&mut db, root, "A - B.mp3", "A", "B");
+        let c = named(&mut db, root, "C - D.mp3", "C", "D");
+        assert_eq!(db.hide_songs(&[a.clone(), a.clone()], 5).unwrap(), 1);
+        // the file is read again: still hidden, and still in the library table
+        named(&mut db, root, "A - B.mp3", "A", "B");
+        assert!(db.hidden_ids().unwrap().contains(&a));
+        assert_eq!(db.all_songs().unwrap().len(), 2);
+        // renamed outside Linger (found by the scan)
+        assert!(db.rename_file(root, "R", "A - B.mp3", "A - B (1).mp3").unwrap());
+        let a2 = song_id("R", "A - B (1).mp3", 0);
+        let h = db.hidden_ids().unwrap();
+        assert!(h.contains(&a2) && !h.contains(&a) && !h.contains(&c));
+        // renamed through Linger's tidy-up
+        let (_, a3) = db.follow_rename(root, "R", "A - B (1).mp3", "A - B.mp3", None).unwrap().unwrap();
+        assert_eq!(db.hidden_ids().unwrap().into_iter().collect::<Vec<_>>(), vec![a3.clone()]);
+        assert_eq!(db.unhide_songs(&[a3, c]).unwrap(), 1);
+        assert!(db.hidden_ids().unwrap().is_empty());
     }
     #[test] fn loudness_follows_the_file_version_and_renames() {
         let mut db = Db::open_in_memory().unwrap();

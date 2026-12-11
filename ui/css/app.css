@@ -353,6 +353,11 @@ body.mini .pl-cover,body.mini #plnow{pointer-events:none}
 .prow.off>svg.i{color:var(--danger)}
 #ffmpeginfo.warn{color:var(--danger)}
 #skipbox .skips{margin-top:8px;max-height:220px}
+#hiddenbox{margin-bottom:8px}
+#hiddenlist{margin-top:4px;max-height:260px;overflow:auto}
+#hiddenlist .set-folder{min-height:44px}
+#hiddenlist .set-folder:last-child{border-bottom:0}
+#hiddenrow .btn{flex:none}
 
 /* Playlists: sidebar section, missing rows, small dialogs */
 .fav-nav{margin-top:2px}
