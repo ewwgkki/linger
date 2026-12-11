@@ -487,7 +487,7 @@ export function createMock() {
   };
 
   // screenshots: pick a theme without touching saved settings
-  if (['fresh', 'classic'].includes(qs.get('skin'))) document.documentElement.dataset.skin = qs.get('skin') === 'fresh' ? 'fresh' : '';
+  if (['fresh', 'record'].includes(qs.get('skin'))) document.documentElement.dataset.skin = qs.get('skin');
   if (qs.get('shot')) setTimeout(() => shot(qs.get('shot'), commands), 1200);
 
   return {

@@ -1,5 +1,5 @@
 // Visual themes. Light or dark still follows the system inside each theme.
-export const SKINS = ['classic', 'fresh'];
+export const SKINS = ['classic', 'fresh', 'record'];
 const KEY = 'linger.skin';
 
 export const normalizeSkin = (v) => (SKINS.includes(v) ? v : 'classic');
