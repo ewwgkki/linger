@@ -7,7 +7,7 @@ import { esc, icon, playable } from './util.js';
 import { FAV, saveResultKey, errKey } from './playlists.js';
 import { saveSongs, place, closePicker } from './savepicker.js';
 import { fullPath } from './views/songs.js';
-import { toast } from './settings.js';
+import { toast, hideToast } from './settings.js';
 import { playerState, clearSource } from './player.js';
 import { openSongInfo } from './songinfo.js';
 
@@ -57,6 +57,18 @@ export async function removeIds(ids, ctx, itemIds) {
       await api.invoke('playlist_remove', { id: state.pl, itemIds: items });
       done(t('save.removed', { n: items.length }));
     }
+  } catch (e) { showErr(e); }
+}
+
+/** Hides the songs from the library (the files stay); the toast can undo it. */
+export async function hideIds(ids, ctx) {
+  try {
+    const n = await api.invoke('set_songs_hidden', { songIds: ids, hide: true });
+    await ctx.reloadLibrary();
+    toast(t('hide.done', { n: n || ids.length }), { icon: 'check', autoHide: 8000, actions: [{ label: t('hide.undo'), run: () => {
+      hideToast();
+      api.invoke('set_songs_hidden', { songIds: ids, hide: false }).then(() => ctx.reloadLibrary()).catch(showErr);
+    } }] });
   } catch (e) { showErr(e); }
 }
 
@@ -138,6 +150,9 @@ export function openSongMenu(x, y, ids, ctx, { itemIds } = {}) {
   if (tab === 'pl' || tab === 'fav') {
     if (items.length) items.push(['-']);
     items.push(['remove', 'trash', tab === 'pl' ? 'menu.removeFromPl' : 'menu.removeFromFav', false]);
+  } else if (live.length) {
+    // library pages: take the songs out of Linger without touching the files
+    items.push(['-'], ['hide', 'eye-off', 'menu.hide', false]);
   }
   showMenu(x, y, items, (act, r) => {
     const list = rows.map((s) => s.id);
@@ -157,6 +172,7 @@ export function openSongMenu(x, y, ids, ctx, { itemIds } = {}) {
     else if (act === 'album') ctx.goAlbum(one.b);
     else if (act === 'copy') copyText(fullPath(ctx.lib.roots, one)).then(() => done(t('menu.copied')), showErr);
     else if (act === 'remove') removeIds(list, ctx, itemIds);
+    else if (act === 'hide') hideIds(live.map((s) => s.id), ctx);
   });
 }
 

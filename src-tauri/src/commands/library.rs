@@ -49,6 +49,8 @@ pub struct SongDto {
 pub struct LibraryDto {
     pub roots: Vec<RootDto>,
     pub songs: Vec<SongDto>,
+    /// songs the user hid from the library: left out of `songs`, still playable from playlists
+    pub hidden: Vec<SongDto>,
     pub scanned_at: Option<i64>,
     pub ffmpeg: bool,
 }
@@ -115,16 +117,20 @@ fn song_dto(s: SongRow, online: &HashSet<i64>) -> SongDto {
 pub fn library_dto(db: &Db, online: &HashSet<i64>, ffmpeg: bool) -> crate::db::Result<LibraryDto> {
     // a song without its own cover shows one found online (pc 3) when there is one
     let net = db.net_cover_ok_keys()?;
-    let mut songs: Vec<SongDto> = db.all_songs()?.into_iter().map(|mut s| {
+    let hidden_ids = db.hidden_ids()?;
+    let (mut songs, mut hidden): (Vec<SongDto>, Vec<SongDto>) = db.all_songs()?.into_iter().map(|mut s| {
         if s.cover == 0 && !net.is_empty() && crate::netcover::song_key(&s).is_some_and(|k| net.contains(&k)) {
             s.cover = 3;
         }
         song_dto(s, online)
-    }).collect();
-    songs.sort_by(|x, y| (&x.a, &x.b, x.n, &x.t).cmp(&(&y.a, &y.b, y.n, &y.t)));
+    }).partition(|s| !hidden_ids.contains(&s.id));
+    for list in [&mut songs, &mut hidden] {
+        list.sort_by(|x, y| (&x.a, &x.b, x.n, &x.t).cmp(&(&y.a, &y.b, y.n, &y.t)));
+    }
     Ok(LibraryDto {
         roots: roots_dto(db, online)?,
         songs,
+        hidden,
         scanned_at: db.setting("scanned_at")?.and_then(|v| v.parse().ok()),
         ffmpeg,
     })
@@ -152,6 +158,19 @@ pub fn get_library(state: State<'_, AppState>) -> Result<LibraryDto, String> {
     let online = state.online();
     let ffmpeg = crate::ffmpeg::find_ffmpeg().is_some();
     library_dto(&state.db(), &online, ffmpeg).map_err(err)
+}
+
+/// Hides songs from the library (`hide`) or shows them again; their files are never touched.
+/// Returns how many songs changed.
+#[tauri::command(async)]
+pub fn set_songs_hidden(song_ids: Vec<String>, hide: bool, state: State<'_, AppState>) -> Result<usize, String> {
+    let mut db = state.db();
+    if hide {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+        db.hide_songs(&song_ids, now).map_err(err)
+    } else {
+        db.unhide_songs(&song_ids).map_err(err)
+    }
 }
 
 #[tauri::command(async)]
@@ -510,5 +529,20 @@ mod tests {
         let lib = library_dto(&db, &HashSet::new(), false).unwrap();
         let pc = |t: &str| lib.songs.iter().find(|s| s.t == t).unwrap().pc;
         assert_eq!((pc("晴天"), pc("东风破"), pc("稻香"), pc("七里香")), (3, 3, 0, 1));
+    }
+    #[test]
+    fn hidden_songs_leave_the_library_list() {
+        let mut db = Db::open_in_memory().unwrap();
+        let r = db.add_root("D:/m").unwrap();
+        let m = |rel: &str| FileMeta { tag_title: String::new(), tag_artist: String::new(), rel: rel.into(), ext: "mp3".into(), size: 7, mtime: 1,
+            codec: "mp3".into(), bitrate: 320, duration: 10.0, cover: 0, cue_sig: None };
+        let s = |rel: &str, t: &str| NewSong { id: song_id("D:/m", rel, 0), title: t.into(), artist: "A".into(), album: String::new(),
+            track: 1, start_ms: 0, end_ms: None, duration: 10.0 };
+        db.replace_file(r.id, &m("a.mp3"), &[s("a.mp3", "a")]).unwrap();
+        db.replace_file(r.id, &m("rec.m4a"), &[s("rec.m4a", "rec")]).unwrap();
+        db.hide_songs(&[song_id("D:/m", "rec.m4a", 0)], 1).unwrap();
+        let lib = library_dto(&db, &HashSet::new(), false).unwrap();
+        assert_eq!(lib.songs.iter().map(|s| s.t.as_str()).collect::<Vec<_>>(), ["a"]);
+        assert_eq!(lib.hidden.iter().map(|s| s.t.as_str()).collect::<Vec<_>>(), ["rec"]);
     }
 }

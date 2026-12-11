@@ -1,6 +1,6 @@
 // Fake backend for browser previews and screenshots (never loaded inside Tauri).
 // URL params: ?mock=<song count> (default 400, 0 = empty library), &ffmpeg=0, &lang=en, &theme=dark,
-// &pl=0 (start without playlists or favorites), &shot=sel|menu|picker|menu1|queue|qmenu|drag|import|report|ly-word|ly-line|ly-plain|ly-none|ly-retry|np-<same kinds> (screenshots only:
+// &pl=0 (start without playlists or favorites), &hidden=N (last N songs hidden), &shot=sel|menu|hidden|picker|menu1|queue|qmenu|drag|import|report|ly-word|ly-line|ly-plain|ly-none|ly-retry|np-<same kinds> (screenshots only:
 // selects rows 0-3, 5, 6 with synthetic clicks, then opens the context menu, then the "save to" popover from it;
 // menu1: plays the first playable row and opens the menu for row 4 alone; queue: plays the list, queues three
 // songs and opens the queue panel; qmenu: also right-clicks a queued row; drag: starts dragging row 1 by its
@@ -173,6 +173,8 @@ export function createMock() {
   const count = qs.has('mock') ? Math.max(0, parseInt(qs.get('mock'), 10) || 0) : 400;
   const ffmpeg = qs.get('ffmpeg') !== '0';
   const lib = build(count, qs.get('lang') === 'en');
+  // ?hidden=N: the last N songs start out hidden from the library
+  const hidden = new Set(lib.songs.slice(lib.songs.length - (+qs.get('hidden') || 0)).map((x) => x.id));
   const byId = new Map(lib.songs.map((s) => [s.id, s]));
   setCoverSource((s) => coverSvg(hash(s.a + '\u0001' + s.b)));
 
@@ -360,7 +362,12 @@ export function createMock() {
       return r;
     },
 
-    get_library: () => ({ roots: lib.roots.map((r) => ({ ...r })), songs: lib.songs, scanned_at: count ? Math.floor(Date.now() / 1000) - 3600 : null, ffmpeg }),
+    get_library: () => ({ roots: lib.roots.map((r) => ({ ...r })), songs: lib.songs.filter((x) => !hidden.has(x.id)), hidden: lib.songs.filter((x) => hidden.has(x.id)), scanned_at: count ? Math.floor(Date.now() / 1000) - 3600 : null, ffmpeg }),
+    set_songs_hidden: ({ songIds, hide }) => {
+      let n = 0;
+      for (const id of songIds) if (hide ? !hidden.has(id) && hidden.add(id) : hidden.delete(id)) n++;
+      return n;
+    },
     add_roots: ({ paths }) => {
       for (const p of paths) if (!lib.roots.some((r) => r.path === p)) lib.roots.push({ id: Math.max(0, ...lib.roots.map((r) => r.id)) + 1, path: p, online: true, count: 0 });
       return lib.roots.map((r) => ({ ...r }));
@@ -517,6 +524,13 @@ function shot(what, commands) {
     document.querySelector('#opensettings').click();
     document.getElementById('settab-library').click();
     setTimeout(() => { const m = document.querySelector('.set-main'); m.scrollTop = m.scrollHeight; }, 300);
+    return;
+  }
+  if (what === 'hidden') {
+    window.addEventListener('resize', (e) => e.stopImmediatePropagation(), true);
+    document.querySelector('#opensettings').click();
+    document.getElementById('settab-library').click();
+    setTimeout(() => { document.getElementById('hiddenbox').open = true; document.getElementById('hiddenrow').scrollIntoView(); }, 300);
     return;
   }
   if (what === 'import' || what === 'report') {

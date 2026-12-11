@@ -630,5 +630,20 @@
   "m.update.allowInstall": "Allow Linger to install apps on the page that just opened. Installing continues when you come back.",
   "m.update.found": "Version {version} is available. Update it in Settings.",
   "m.update.stopAsk": "Stop the download?",
-  "m.update.stop": "Stop"
+  "m.update.stop": "Stop",
+  "menu.hide": "Hide from library",
+  "hide.done": "Hid {n} songs from the library. The files are untouched; bring them back in Settings, Library.",
+  "hide.done_one": "Hid {n} song from the library. The file is untouched; bring it back in Settings, Library.",
+  "hide.undo": "Undo",
+  "hide.title": "Hidden songs",
+  "hide.hint": "Hidden songs stay out of the library, even after a rescan. The music files are not touched. Playlists still show them.",
+  "hide.count": "{n} hidden",
+  "hide.none": "No hidden songs.",
+  "hide.restore": "Restore",
+  "hide.restoreAll": "Restore all",
+  "hide.restored": "Restored {n} songs to the library.",
+  "hide.restored_one": "Restored {n} song to the library.",
+  "hide.confirmTitle": "Hide from library?",
+  "hide.confirmText": "{n} songs will no longer show in the library, even after a rescan. The music files are not deleted, and you can restore them in Settings anytime.",
+  "hide.confirmText_one": "{n} song will no longer show in the library, even after a rescan. The music file is not deleted, and you can restore it in Settings anytime."
 }

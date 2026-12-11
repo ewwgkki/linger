@@ -115,8 +115,9 @@ onLanguage(() => {
 // ---------- library ----------
 async function loadLibrary() {
   const lib = await api.invoke('get_library');
-  ctx.lib = { roots: lib.roots || [], songs: lib.songs || [], scanned_at: lib.scanned_at, ffmpeg: !!lib.ffmpeg };
-  ctx.songsById = new Map(ctx.lib.songs.map((s) => [s.id, s]));
+  ctx.lib = { roots: lib.roots || [], songs: lib.songs || [], hidden: lib.hidden || [], scanned_at: lib.scanned_at, ffmpeg: !!lib.ffmpeg };
+  // hidden songs stay out of the library views but still play from playlists and the queue
+  ctx.songsById = new Map([...ctx.lib.songs, ...ctx.lib.hidden].map((s) => [s.id, s]));
   ctx.caps = { ffmpeg: !!lib.ffmpeg };
   ctx.loaded = true;
   forgetSorts('root', ctx.lib.roots.map((r) => r.id));

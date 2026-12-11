@@ -123,6 +123,7 @@ pub fn run() {
             commands::library::open_root,
             tray::window_set_close_to_tray,
             commands::library::get_library,
+            commands::library::set_songs_hidden,
             commands::library::add_roots,
             commands::library::remove_root,
             commands::library::start_scan,

@@ -50,6 +50,7 @@ export function openSettings(tab) {
   showImportSheet(false);
   rootMenu = null;
   renderRoots();
+  renderHidden();
   scanInfo();
   ffmpegInfo();
   $('lyneteasesw').checked = ly.netease;
@@ -100,7 +101,7 @@ function setTab(name) {
   rootMenu = null;
   renderRoots();
   showImportSheet(false);
-  if (name === 'library') { refreshBackups(); refreshUndo(); }
+  if (name === 'library') { refreshBackups(); refreshUndo(); renderHidden(); }
   document.querySelector('.set-main').scrollTop = 0;
 }
 
@@ -135,6 +136,28 @@ ${isAndroid ? '' : `
       <button class="set-more" type="button" data-root-more="${r.id}" aria-haspopup="menu" aria-expanded="${rootMenu === r.id}" aria-label="${esc(t('settings.folderMore', { name }))}">${icon('more')}</button>${menu}
     </div>`;
   }).join('') : `<p class="set-sub">${esc(t('settings.noRoots'))}</p>`;
+}
+
+/** Songs hidden from the library, each with a Restore button (Settings > Library). */
+export function renderHidden() {
+  const list = ctx.lib.hidden || [];
+  $('hiddenall').hidden = list.length < 2;
+  $('hiddenbox').hidden = !list.length;
+  $('hiddensum').textContent = t('hide.count', { n: list.length });
+  $('hiddenlist').innerHTML = list.map((s) => `<div class="set-folder bak hid" title="${esc(s.p)}">${icon('eye-off')}
+      <span class="nm">${esc(s.t)}${s.a ? ` <span class="bak-why">${esc(s.a)}</span>` : ''}</span><span class="ct"></span>
+      <button class="btn" type="button" data-unhide="${esc(s.id)}">${esc(t('hide.restore'))}</button>
+    </div>`).join('');
+}
+
+async function unhide(ids) {
+  try {
+    const n = await api.invoke('set_songs_hidden', { songIds: ids, hide: false });
+    await reload();
+    renderHidden();
+    scanInfo();
+    toast(t('hide.restored', { n: n || ids.length }), { icon: 'check', autoHide: 3000 });
+  } catch (e) { toast(String(e), { icon: 'x', autoHide: 6000 }); }
 }
 
 function rootAction(act, id) {
@@ -179,6 +202,7 @@ function languageChanged() {
   paintCrossfade();
   paintSkins();
   renderRoots();
+  renderHidden();
   scanInfo();
   ffmpegInfo();
   $('rootsmsg').textContent = '';
@@ -551,6 +575,11 @@ export function initSettings(c, { loadLibrary }) {
     ctx.openPlaylist(+b.dataset.pl);
   });
   $('refresh').onclick = () => startScan(true);
+  $('hiddenlist').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-unhide]');
+    if (b) { b.disabled = true; unhide([b.dataset.unhide]); }
+  });
+  $('hiddenall').onclick = () => unhide((ctx.lib.hidden || []).map((s) => s.id));
   $('rootlist').addEventListener('click', (e) => {
     const more = e.target.closest('[data-root-more]');
     if (more) {
