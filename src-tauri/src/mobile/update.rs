@@ -227,7 +227,8 @@ pub fn update_download(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn update_cancel(app: AppHandle) {
     let st = app.state::<UpdateState>();
-    if let Some(stop) = lock(&st.running).as_ref() {
+    let stop = lock(&st.running).clone();
+    if let Some(stop) = stop {
         stop.store(true, Ordering::Relaxed);
     }
 }
