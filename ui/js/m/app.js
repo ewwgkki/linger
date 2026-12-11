@@ -5,6 +5,7 @@ import { api, isMock } from '../api.js';
 import { t, initI18n, applyI18n, setLanguage, onLanguage, lang, LANGS, LANG_NAMES, detectLang } from '../i18n.js';
 import { esc, mmss, playable } from '../util.js';
 import { initPlatform, isAndroid } from '../platform.js';
+import { recapModel, windows } from '../views/recap.js';
 import { pl, FAV, initPlaylists, loadItems, itemsToRows, createPlaylist, renamePlaylist, deletePlaylist, errKey } from '../playlists.js';
 import { initLyrics, ly, setNetease } from '../lyrics.js';
 import { $, icon, cover, groupCover, tint, toast, openSheet, closeSheet, sheetOpen, initSheet, item, promptName, confirmSheet, onLongPress } from './ui.js';
@@ -253,7 +254,7 @@ function renderHome(el) {
   const rowScroll = [...el.querySelectorAll('.hrow')].map((r) => r.scrollLeft);
   const gear = `<button type="button" class="ib gear" id="opensettings">${icon('gear')}</button>`;
   const shelves = `${recent.length ? `<div class="sec"><h2>${esc(t('m.recentlyAdded'))}</h2><button type="button" data-go="added">${esc(t('m.all'))}${icon('chev')}</button></div>${cardRow(recent, 'recent')}` : ''}
-    ${top.length ? `<div class="sec"><h2>${esc(t('m.mostPlayed'))}</h2></div>${cardRow(top, 'top')}` : ''}`;
+    ${songs.length ? `<div class="sec"><h2>${esc(t('m.mostPlayed'))}</h2><button type="button" data-go="recap">${esc(t('recap.title'))}${icon('chev')}</button></div>${top.length ? cardRow(top, 'top') : `<p class="sec-hint">${esc(t('m.recap.none'))}</p>`}` : ''}`;
   const empty = songs.length ? '' : `<div class="hero empty">${esc(t(scanning ? 'm.scanning' : 'm.noSongs'))}${scanning ? `<br><small id="scanprog">${esc(scanText)}</small>` : ''}</div>`;
   const go = (k, ic, label, n) => `<button type="button" data-go="${k}">${icon(ic)}<span>${esc(label)}</span><small>${n}</small></button>`;
   const links = [go('songs', 'lib', t('nav.songs'), songs.length), go('albums', 'disc', t('nav.albums'), g.albums.length),
@@ -283,6 +284,7 @@ function renderHome(el) {
     else if (b.id === 'hero') openNowPlaying();
     else if (b.dataset.go === 'shuffle') playSongs(songs, 0, true);
     else if (b.dataset.go === 'search') { showTab('search'); popToRoot('search'); }
+    else if (b.dataset.go === 'recap') openRecap();
     else if (b.dataset.go === 'fav') { showTab('pl'); popToRoot('pl'); openPlaylist(FAV); }
     else if (b.dataset.go) {
       if (b.dataset.go === 'added') { state.sort = 'added'; store.set('sort', 'added'); }
@@ -297,6 +299,51 @@ function renderHome(el) {
   // long press on a card: the song menu (bound once; the lists change with every paint)
   el.longCard = (c) => songMenu(c.dataset.recent != null ? recent[+c.dataset.recent] : top[+c.dataset.top]);
   if (!el.dataset.lp) { el.dataset.lp = '1'; onLongPress(el, '.card', (c) => el.longCard(c)); }
+}
+
+// ---------- listening recap ----------
+let recapStats = null;
+let recapKind = 'songs';
+/** Year totals, then the last 30 days by songs, artists or albums. Same numbers as the desktop page. */
+function renderRecap(el) {
+  const head = `<div class="hdr"><button type="button" class="ib back" id="back">${icon('back')}</button></div>
+    <div class="rcp-head"><h1>${esc(t('recap.title'))}</h1><p>${esc(t('m.recap.local'))}</p></div>`;
+  const m = recapModel(recapStats);
+  let body = '';
+  if (recapStats && m.empty) body = `<div class="empty">${icon('note')}<p>${esc(t('recap.empty'))}</p></div>`;
+  else if (recapStats) {
+    const g = groups();
+    const top = m.yearTop && ctx.byId.get(m.yearTop.id);
+    const year = `<div class="rcp-year"><small>${esc(t('recap.year', { year: new Date().getFullYear() }))}</small>
+      <div class="rcp-nums"><span><b>${m.yearPlays.toLocaleString(lang())}</b>${esc(t('recap.yearPlays', { n: m.yearPlays }))}</span><span><b>${esc(m.yearTime)}</b>${esc(t('recap.yearTime'))}</span></div>
+      ${m.yearTop ? `<button type="button" class="rcp-top" data-rp="${esc(m.yearTop.id)}">${top ? cover(top) : `<span class="cv ${tint(m.yearTop.title)}">${icon('note')}</span>`}<span class="t"><small>${esc(t('recap.yearTop'))}</small><b>${esc(m.yearTop.title)}</b><span>${esc(m.yearTop.artist || '')}</span></span></button>` : ''}</div>`;
+    const tabs = ['songs', 'artists', 'albums'].map((k) => `<button type="button" data-rk="${k}" class="${recapKind === k ? 'on' : ''}">${esc(t('recap.' + k))}</button>`).join('');
+    const rows = recapKind === 'songs'
+      ? m.songs.map((x) => { const s = ctx.byId.get(x.id); return { name: x.title, sub: x.artist, plays: x.plays, cv: s ? cover(s) : `<span class="cv ${tint(x.title)}">${icon('note')}</span>`, attr: `data-rp="${esc(x.id)}"` }; })
+      : recapKind === 'artists'
+        ? m.artists.map((x) => { const a = g.artists.find((y) => y.name === x.name); return { name: x.name, sub: '', plays: x.plays, cv: groupCover(a ? a.songs : [], x.name, 'round'), attr: `data-rar="${esc(x.name)}"` }; })
+        : m.albums.map((x) => { const a = g.albums.find((y) => y.name === x.name && y.artist === x.artist) || g.albums.find((y) => y.name === x.name); return { name: x.name, sub: x.artist, plays: x.plays, cv: groupCover(a ? a.songs : [], x.name), attr: `data-ral="${esc(x.name)}" data-raa="${esc(x.artist)}"` }; });
+    const list = rows.length ? `<div class="rcp-list">${rows.map((r, i) => `<button type="button" class="rcp-row${i ? '' : ' lead'}" ${r.attr}><span class="n">${i + 1}</span>${r.cv}<span class="t"><b>${esc(r.name)}</b>${r.sub ? `<span>${esc(r.sub)}</span>` : ''}</span><span class="c">${esc(t('recap.plays', { n: r.plays }))}</span></button>`).join('')}</div>`
+      : `<p class="sec-hint">${esc(t('recap.nothingRecent'))}</p>`;
+    body = `${year}<div class="sec"><h2>${esc(t('recap.recent'))}</h2></div><div class="tabs rcp-tabs">${tabs}</div>${list}`;
+  }
+  el.innerHTML = head + body;
+  el.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'back') pop();
+    else if (b.dataset.rk) { recapKind = b.dataset.rk; renderRecap(el); }
+    else if (b.dataset.rp) { const s = ctx.byId.get(b.dataset.rp); if (s) playSongs([s], 0); else toast(t('m.gone')); }
+    else if (b.dataset.rar != null) openGroup('artist', b.dataset.rar);
+    else if (b.dataset.ral != null) openGroup('album', b.dataset.ral, b.dataset.raa);
+  };
+}
+function openRecap() {
+  const page = push('home', renderRecap);
+  const { recent, year } = windows();
+  api.invoke('recap_stats', { recentSince: recent, yearSince: year })
+    .then((r) => { recapStats = r; if (page.el.isConnected) page.paint(); })
+    .catch((e) => console.error('recap_stats', e));
 }
 
 // ---------- library ----------
@@ -373,7 +420,7 @@ function bindIndex(el) {
 
 /** Album or artist page, in the library tab. */
 function openGroup(kind, name, artist) {
-  const target = tab === 'search' ? 'search' : 'lib';
+  const target = tab === 'search' || tab === 'home' ? tab : 'lib';
   push(target, (el) => {
     const g = groups();
     const grp = kind === 'album'
@@ -794,6 +841,7 @@ function devShot(go) {
     else if (go === 'album') { const a = groups().albums[1]; openGroup('album', a.name, a.artist); }
     else if (go === 'artist') openGroup('artist', groups().artists[0].name);
     else if (go === 'pl') showTab('pl');
+    else if (go.startsWith('recap')) { if (go !== 'recap') recapKind = go.slice(6); openRecap(); }
     else if (go === 'fav') { showTab('pl'); openPlaylist(FAV); }
     else if (go === 'settings') push('home', renderSettings);
     else if (go === 'theme') { push('home', renderSettings); setTimeout(() => document.getElementById('themebtn').click(), 50); }
