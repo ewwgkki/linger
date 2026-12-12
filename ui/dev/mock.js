@@ -456,8 +456,8 @@ export function createMock() {
     player_prev: () => { if (ps.pos > 4) { ps.pos = 0; pushState(); } else if (qi > 0) load(qi - 1); },
     player_seek: ({ secs }) => { ps.pos = Math.max(0, Math.min(ps.dur, secs)); pushState(); },
     player_set_volume: ({ volume }) => { ps.volume = volume; pushState(); },
-    player_set_shuffle: ({ on }) => { ps.shuffle = !!on; pushState(); emitQueue(); },
-    player_set_repeat: ({ mode }) => { ps.repeat = mode; pushState(); },
+    player_set_shuffle: ({ on }) => { ps.shuffle = !!on; if (on) ps.repeat = 'all'; pushState(); emitQueue(); },
+    player_set_repeat: ({ mode }) => { ps.repeat = mode; ps.shuffle = false; pushState(); emitQueue(); },
     player_queue: () => ({ now: ps.id, up: up.slice(), ctx: queue.slice(qi + 1, qi + 201), ctx_total: ctxLen() }),
     player_queue_add: ({ ids, next }) => {
       if (!ids.length) return;

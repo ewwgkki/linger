@@ -95,6 +95,7 @@ impl Queue {
         self.items = items;
         if shuffle {
             self.shuffle = true;
+            self.repeat = Repeat::All; // the three modes are exclusive
         }
         self.build_order(start);
         self.pos = 0;
@@ -196,7 +197,11 @@ impl Queue {
     }
 
     /// On: reshuffle with the current song first. Off: original order from the current song on.
+    /// Play modes are exclusive (list loop, shuffle, repeat one): shuffle on ends repeat one.
     pub fn set_shuffle(&mut self, on: bool) {
+        if on {
+            self.repeat = Repeat::All;
+        }
         if self.shuffle == on {
             return;
         }
@@ -207,7 +212,9 @@ impl Queue {
         }
     }
 
+    /// Picking list loop or repeat one leaves shuffle (play modes are exclusive).
     pub fn set_repeat(&mut self, r: Repeat) {
+        self.set_shuffle(false);
         self.repeat = r;
     }
 
@@ -521,6 +528,26 @@ mod tests {
         assert_eq!(q.next(true), Some("b"));
         assert_eq!(q.next(false), Some("c"));
         assert_eq!(q.next(false), Some("a"));
+    }
+
+    #[test]
+    fn play_modes_are_exclusive() {
+        let mut q = Queue::new(1);
+        q.play_list(items(3), 0, false);
+        q.set_repeat(Repeat::One);
+        q.set_shuffle(true);
+        assert!(q.shuffle());
+        assert_eq!(q.repeat(), Repeat::All);
+        q.set_repeat(Repeat::One);
+        assert!(!q.shuffle());
+        assert_eq!(q.repeat(), Repeat::One);
+        q.set_shuffle(true);
+        q.set_repeat(Repeat::All); // list loop: shuffle off too
+        assert!(!q.shuffle());
+        q.set_repeat(Repeat::One);
+        q.play_list(items(3), 0, true);
+        assert!(q.shuffle());
+        assert_eq!(q.repeat(), Repeat::All);
     }
 
     #[test]

@@ -80,7 +80,7 @@ function paint() {
     $('npartist').textContent = [s.a || t('m.unknownArtist'), s.b].filter(Boolean).join(' · ');
   }
   $('npshuf').classList.toggle('on', !!ps.shuffle);
-  $('nprep').classList.add('on'); // always loops: list or one song
+  $('nprep').classList.toggle('on', !ps.shuffle); // one mode at a time: list loop, shuffle or repeat one
   $('nprep').querySelector('use').setAttribute('href', ps.repeat === 'one' ? '#i-rep1' : '#i-rep');
   paintFav();
   showPos(ps.pos);
@@ -343,7 +343,9 @@ export function initPlayer(c) {
     call('player_set_shuffle', { on });
   };
   $('nprep').onclick = () => {
-    const mode = REPEAT_NEXT[ps.repeat] || 'all';
+    // from shuffle, the first tap goes to list loop (the backend turns shuffle off)
+    const mode = ps.shuffle ? 'all' : REPEAT_NEXT[ps.repeat] || 'all';
+    if (ps.shuffle) localStorage.setItem(PLAY_ALL_SHUF, '0');
     call('player_set_repeat', { mode });
     toast(t(mode === 'one' ? 'player.repeatOne' : 'player.repeatAll'));
   };
