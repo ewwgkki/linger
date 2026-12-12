@@ -93,6 +93,8 @@ pub fn load_settings(db: &Db) -> (bool, Repeat, u8) {
     let get = |k: &str| db.setting(k).ok().flatten();
     let shuffle = get("shuffle").is_some_and(|v| v == "true");
     let repeat = get("repeat").and_then(|v| Repeat::parse(&v)).unwrap_or(Repeat::All);
+    // older versions could save shuffle + repeat one together; the modes are exclusive now
+    let repeat = if shuffle { Repeat::All } else { repeat };
     let volume = get("volume").and_then(|v| v.parse::<u8>().ok()).map(|v| v.min(100)).unwrap_or(100);
     (shuffle, repeat, volume)
 }
@@ -204,8 +206,8 @@ impl Player {
         let (shuffle, repeat, volume) = load_settings(db);
         let seed = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
         let mut queue = Queue::new(seed);
+        queue.set_repeat(repeat); // before shuffle: picking a repeat mode leaves shuffle
         queue.set_shuffle(shuffle);
-        queue.set_repeat(repeat);
         let mut inner = Inner::new(queue, volume);
         inner.crossfade = db.setting(CROSSFADE_KEY).ok().flatten().and_then(|v| v.parse::<u8>().ok())
             .filter(|v| CROSSFADE_CHOICES.contains(v)).unwrap_or(0);
@@ -642,6 +644,7 @@ fn play_list_locked(app: &AppHandle, state: &AppState, i: &mut Inner, ids: Vec<S
     i.queue.play_list(ids, start, shuffle);
     if i.queue.shuffle() != was {
         save(state, "shuffle", "true");
+        save(state, "repeat", "all");
     }
     i.failures = 0;
     load_current(app, state, i, true);
@@ -738,6 +741,7 @@ pub fn player_set_shuffle(on: bool, app: AppHandle, state: State<'_, AppState>) 
     let mut i = state.player.inner();
     i.queue.set_shuffle(on);
     save(&state, "shuffle", if on { "true" } else { "false" });
+    save(&state, "repeat", i.queue.repeat().as_str());
     emit_state(&app, &i);
     emit_queue(&app); // toggling rebuilds the source order
 }
@@ -746,9 +750,14 @@ pub fn player_set_shuffle(on: bool, app: AppHandle, state: State<'_, AppState>) 
 pub fn player_set_repeat(mode: String, app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     let r = Repeat::parse(&mode).ok_or_else(|| format!("unknown repeat mode: {mode}"))?;
     let mut i = state.player.inner();
+    let was = i.queue.shuffle();
     i.queue.set_repeat(r);
     save(&state, "repeat", r.as_str());
+    save(&state, "shuffle", "false");
     emit_state(&app, &i);
+    if was {
+        emit_queue(&app); // leaving shuffle rebuilds the source order
+    }
     Ok(())
 }
 
@@ -947,7 +956,11 @@ mod tests {
         db.set_setting("shuffle", "true").unwrap();
         db.set_setting("repeat", "one").unwrap();
         db.set_setting("volume", "35").unwrap();
-        assert_eq!(load_settings(&db), (true, Repeat::One, 35));
+        // shuffle and repeat one can't both be on: shuffle wins, repeat falls back to list
+        assert_eq!(load_settings(&db), (true, Repeat::All, 35));
+        db.set_setting("shuffle", "false").unwrap();
+        assert_eq!(load_settings(&db), (false, Repeat::One, 35));
+        db.set_setting("shuffle", "true").unwrap();
         db.set_setting("repeat", "bogus").unwrap();
         db.set_setting("volume", "900").unwrap();
         assert_eq!(load_settings(&db), (true, Repeat::All, 100));

@@ -106,7 +106,7 @@ function applyState(st) {
   $('shuffle').setAttribute('aria-pressed', String(!!ps.shuffle));
   const rep = REPEAT_KEY[ps.repeat] ? ps.repeat : 'all';
   const rb = $('repeat');
-  rb.setAttribute('aria-pressed', 'true');
+  rb.setAttribute('aria-pressed', String(!ps.shuffle)); // one mode at a time: list loop, shuffle or repeat one
   rb.dataset.mode = rep;
   rb.title = t(REPEAT_KEY[rep]);
   rb.setAttribute('aria-label', t(REPEAT_KEY[rep]));
@@ -236,7 +236,8 @@ export function initPlayer(c) {
   $('next').onclick = () => call('player_next');
   $('prev').onclick = () => call('player_prev');
   $('shuffle').onclick = () => call('player_set_shuffle', { on: !ps.shuffle });
-  $('repeat').onclick = () => call('player_set_repeat', { mode: REPEAT_NEXT[ps.repeat] || 'all' });
+  // from shuffle, the first click goes to list loop (the backend turns shuffle off)
+  $('repeat').onclick = () => call('player_set_repeat', { mode: ps.shuffle ? 'all' : REPEAT_NEXT[ps.repeat] || 'all' });
 
   // slider position of the playing spot (what showPos would set)
   const seekValue = () => (ps.dur ? Math.round(Math.min(1000, Math.max(0, (ps.pos / ps.dur) * 1000))) : 0);
