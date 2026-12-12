@@ -347,7 +347,6 @@ export function initPlayer(c) {
     const mode = ps.shuffle ? 'all' : REPEAT_NEXT[ps.repeat] || 'all';
     if (ps.shuffle) localStorage.setItem(PLAY_ALL_SHUF, '0');
     call('player_set_repeat', { mode });
-    toast(t(mode === 'one' ? 'player.repeatOne' : 'player.repeatAll'));
   };
   $('npclose').onclick = closeNowPlaying;
   $('npfav').onclick = () => { if (ps.id) setFav([ps.id], !isFav(ps.id)); };
