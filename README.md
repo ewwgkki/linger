@@ -32,6 +32,7 @@
   <img alt="macOS 13 or later, Apple silicon" src="https://img.shields.io/badge/macOS-13%2B%20Apple%20silicon-555555">
   <img alt="Android 7 or later" src="https://img.shields.io/badge/Android-7%2B-3d8b5a">
   <img alt="License GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-4c8b6b">
+  <a href="https://github.com/sponsors/ewwgkki"><img alt="Sponsor me on GitHub" src="https://img.shields.io/badge/sponsor-%E2%99%A5-c46b6b?logo=githubsponsors&logoColor=white"></a>
 </p>
 
 ![Fresh theme library](assets/screenshots/fresh-library.png)
@@ -168,6 +169,10 @@ Pick a look in **Settings > Theme**: Paper, Record, Fresh or Wine. **Play all** 
 - Online cover lookups send only the song title and artist, to NetEase Cloud Music and the iTunes Store. They can be turned off in Settings.
 - Update checks contact GitHub. Automatic checks can be turned off in Settings.
 - Your file paths, library, listening history and recap are not uploaded.
+
+## Support Linger
+
+Linger is free and will stay that way, with no ads and no account. I build it on my own. If it has earned a place on your computer and you'd like to help me keep working on it, you can [sponsor me on GitHub](https://github.com/sponsors/ewwgkki). Thank you.
 
 ---
 
