@@ -149,7 +149,7 @@ function saveTo(ids) {
       return;
     }
     const p = pl.list.find((x) => x.id === +act);
-    api.invoke('save_songs', { songIds: ids, add: [+act] })
+    api.invoke('save_songs', { songIds: ids, add: [+act], remove: [] })
       .then((r) => toast(r && r.added ? t('m.addedTo', { name: p ? p.name : '' }) : t('m.alreadyIn')))
       .catch((e) => toast(t(errKey(e))));
   });

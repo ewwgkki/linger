@@ -204,9 +204,11 @@ pub fn get_memberships(song_ids: Vec<String>, state: State<'_, AppState>) -> Res
     do_memberships(&state.db(), &song_ids)
 }
 
+/// `add` and `remove` are optional so a caller that only adds (or only removes) can leave the other out:
+/// a missing key used to fail the whole call with "missing required key remove" (Android 0.10.2).
 #[tauri::command]
-pub fn save_songs(song_ids: Vec<String>, add: Vec<i64>, remove: Vec<i64>, app: AppHandle, state: State<'_, AppState>) -> Result<SaveDto, String> {
-    let dto = do_save(&mut state.db(), &song_ids, &add, &remove, now())?;
+pub fn save_songs(song_ids: Vec<String>, add: Option<Vec<i64>>, remove: Option<Vec<i64>>, app: AppHandle, state: State<'_, AppState>) -> Result<SaveDto, String> {
+    let dto = do_save(&mut state.db(), &song_ids, &add.unwrap_or_default(), &remove.unwrap_or_default(), now())?;
     emit(&app, None, true);
     Ok(dto)
 }
