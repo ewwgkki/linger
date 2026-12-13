@@ -1,0 +1,2 @@
+修复手机版加入歌单时报错；播放模式（列表循环、随机、单曲循环）改为三选一。
+Fixed adding songs to a playlist on Android; play modes (list loop, shuffle, repeat one) are now one choice.
