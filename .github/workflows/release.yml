@@ -7,9 +7,17 @@ name: Desktop release
 # Start it from the Actions page (Run workflow) on main. The version comes from
 # src-tauri/tauri.conf.json; the release text from .github/release-notes/<version>.md and the
 # in-app update text from .github/release-notes/<version>.txt (line 1 Chinese, line 2 English).
+# To repair the Windows installer of a release that is already out, run it with repair_tag set
+# (for example v0.10.2): it rebuilds Windows from that tag and replaces only Linger-Setup.exe and
+# the windows entry of that release's latest.json; the Mac files and the release text stay.
 
 on:
   workflow_dispatch:
+    inputs:
+      repair_tag:
+        description: "Only rebuild the Windows installer of this existing release (e.g. v0.10.2). Leave empty for a new release."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -24,12 +32,21 @@ jobs:
       version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.repair_tag }}
       - id: v
         env:
           GH_TOKEN: ${{ github.token }}
+          REPAIR_TAG: ${{ inputs.repair_tag }}
         run: |
           version=$(grep -m1 '"version"' src-tauri/tauri.conf.json | sed 's/.*"\([0-9][^"]*\)".*/\1/')
           grep -q "^version = \"$version\"" src-tauri/Cargo.toml || { echo "::error::Cargo.toml is not at $version"; exit 1; }
+          if [ -n "$REPAIR_TAG" ]; then
+            test "$REPAIR_TAG" = "v$version" || { echo "::error::$REPAIR_TAG is not at version $version"; exit 1; }
+            gh release view "$REPAIR_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null || { echo "::error::$REPAIR_TAG is not released"; exit 1; }
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           test -s ".github/release-notes/$version.md" || { echo "::error::Missing .github/release-notes/$version.md"; exit 1; }
           test "$(grep -c . ".github/release-notes/$version.txt")" = 2 || { echo "::error::.github/release-notes/$version.txt needs two lines"; exit 1; }
           if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "::error::v$version is already released"; exit 1; fi
@@ -42,6 +59,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.repair_tag }}
       - name: Cache FFmpeg
         id: cache
         uses: actions/cache@v6
@@ -70,6 +89,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.repair_tag }}
       - uses: actions/download-artifact@v7
         with:
           name: ffmpeg-windows
@@ -95,12 +116,17 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           src-tauri/binaries/installer/ffmpeg.exe -hide_banner -decoders | grep -q wmav2
+          # the Rust cache brings back installers of earlier versions: never let one be picked up
+          rm -rf src-tauri/target/release/bundle
           cargo tauri build --bundles nsis --config src-tauri/tauri.installer.conf.json
           mkdir -p out
-          setup=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)
+          setup="src-tauri/target/release/bundle/nsis/Linger_${VERSION}_x64-setup.exe"
+          test -s "$setup" || { echo "::error::$setup was not built"; ls src-tauri/target/release/bundle/nsis; exit 1; }
           test -s "$setup.sig" || { echo "::error::The update signature was not created"; exit 1; }
+          base64 -d "$setup.sig" | grep -q "version:$VERSION" || { echo "::error::The signature is not for $VERSION"; exit 1; }
           cp "$setup" out/Linger-Setup.exe
           cp "$setup.sig" out/Linger-Setup.exe.sig
       - uses: actions/upload-artifact@v7
@@ -112,10 +138,13 @@ jobs:
 
   mac:
     needs: check
+    if: inputs.repair_tag == ''
     runs-on: macos-15
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.repair_tag }}
       - name: Set up Rust
         run: rustup default stable && rustc --version
       - name: Cache Rust
@@ -178,22 +207,29 @@ jobs:
 
   publish:
     needs: [check, windows, mac]
+    if: inputs.repair_tag == ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.repair_tag }}
       - uses: actions/download-artifact@v7
         with:
           path: out
           merge-multiple: true
       - name: Check the signatures against the app's update key
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q minisign
           python3 -c "import json,base64;print(base64.b64decode(json.load(open('src-tauri/tauri.conf.json'))['plugins']['updater']['pubkey']).decode())" > "$RUNNER_TEMP/pub.key"
           for f in Linger-Setup.exe Linger-macOS-AppleSilicon.app.tar.gz; do
             base64 -d "out/$f.sig" > "$RUNNER_TEMP/$f.minisig"
             minisign -V -p "$RUNNER_TEMP/pub.key" -m "out/$f" -x "$RUNNER_TEMP/$f.minisig"
+            # the updater refuses a package whose signature names another version
+            if grep -q "version:" "$RUNNER_TEMP/$f.minisig"; then grep -q "version:$VERSION" "$RUNNER_TEMP/$f.minisig" || { echo "::error::$f is signed for another version"; exit 1; }; fi
           done
       - name: Write latest.json
         env:
@@ -226,3 +262,42 @@ jobs:
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Linger $VERSION (preview)" \
             --notes-file ".github/release-notes/$VERSION.md" --latest \
             out/Linger-Setup.exe out/Linger-macOS-AppleSilicon.dmg out/Linger-macOS-AppleSilicon.app.tar.gz out/latest.json
+
+  repair:
+    needs: [check, windows]
+    if: inputs.repair_tag != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.repair_tag }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows
+          path: out
+      - name: Check the signature against the app's update key
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q minisign
+          python3 -c "import json,base64;print(base64.b64decode(json.load(open('src-tauri/tauri.conf.json'))['plugins']['updater']['pubkey']).decode())" > "$RUNNER_TEMP/pub.key"
+          base64 -d out/Linger-Setup.exe.sig > "$RUNNER_TEMP/setup.minisig"
+          minisign -V -p "$RUNNER_TEMP/pub.key" -m out/Linger-Setup.exe -x "$RUNNER_TEMP/setup.minisig"
+          grep -q "version:$VERSION" "$RUNNER_TEMP/setup.minisig" || { echo "::error::The installer is signed for another version"; exit 1; }
+      - name: Replace the Windows installer and its latest.json entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.repair_tag }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir "$RUNNER_TEMP/old"
+          python3 - <<'EOF'
+          import json, os
+          d = json.load(open(os.path.join(os.environ['RUNNER_TEMP'], 'old', 'latest.json'), encoding='utf-8'))
+          d['platforms']['windows-x86_64']['signature'] = open('out/Linger-Setup.exe.sig').read().strip()
+          json.dump(d, open('out/latest.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          EOF
+          cat out/latest.json
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/Linger-Setup.exe
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/latest.json
