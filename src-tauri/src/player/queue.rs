@@ -185,13 +185,17 @@ impl Queue {
         self.clone().next(true).map(str::to_string)
     }
 
-    /// Previous song, or the current one again when already at the first.
+    /// Previous song. The list loops, so at the first song this goes round to the last one
+    /// (the song before it in the list), as `next` goes round from the last to the first.
     pub fn prev(&mut self) -> Option<&str> {
         if self.extra.take().is_some() {
             return self.current();
         }
         if self.pos > 0 {
             self.pos -= 1;
+        } else if !self.order.is_empty() {
+            // keep the current song at the head of the order so "up next" stays the whole rest
+            self.order.rotate_right(1);
         }
         self.current()
     }
@@ -559,13 +563,45 @@ mod tests {
     }
 
     #[test]
-    fn prev_goes_back_or_stays_on_first() {
+    fn prev_goes_back_and_wraps_round() {
         let mut q = Queue::new(1);
         q.play_list(items(3), 1, false);
-        assert_eq!(q.prev(), Some("b"));
         q.next(false);
         assert_eq!(q.prev(), Some("b"));
+        // started on "b": the song before it in the list is "a", then round to "c"
+        assert_eq!(q.prev(), Some("a"));
+        assert_eq!(q.prev(), Some("c"));
+        assert_eq!(q.prev(), Some("b"));
         assert_eq!(Queue::new(1).prev(), None);
+    }
+
+    #[test]
+    fn prev_right_after_picking_a_song_plays_the_one_above_it() {
+        let mut q = Queue::new(1);
+        q.play_list(items(5), 2, false);
+        assert_eq!(q.prev(), Some("b"));
+        // up next is still the whole list from there on, and next goes back to "c"
+        assert_eq!(q.upcoming(10), (s(&["c", "d", "e", "a"]), 4));
+        assert_eq!(q.next(false), Some("c"));
+    }
+
+    #[test]
+    fn prev_on_first_song_moves_in_every_mode() {
+        let mut q = Queue::new(3);
+        q.play_list(items(4), 0, true);
+        let first = q.current().unwrap().to_string();
+        let before = q.prev().unwrap().to_string();
+        assert_ne!(before, first);
+        assert_eq!(q.next(false), Some(first.as_str()));
+
+        let mut q = Queue::new(1);
+        q.play_list(items(3), 1, false);
+        q.set_repeat(Repeat::One);
+        assert_eq!(q.prev(), Some("a"));
+
+        let mut q = Queue::new(1);
+        q.play_list(items(1), 0, false);
+        assert_eq!(q.prev(), Some("a"));
     }
 
     #[test]
