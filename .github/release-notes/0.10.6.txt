@@ -1,0 +1,2 @@
+桌面版“纸页”主题重新设计：整窗纸张纹理、细线列表、衬线标题，浅色深色都有。
+The desktop Paper theme is redone: paper texture across the window, thin-line song list, serif titles, in light and dark.
