@@ -1,0 +1,2 @@
+不同文件夹里的重复歌曲现在只显示一份（保留音质最好的，其他留作备用，不删除文件），可在设置中查看和调整。
+Duplicate songs in different folders are now shown once (best-quality copy, others kept as spares; no files are deleted); see Settings to review them.

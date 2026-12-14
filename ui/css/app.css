@@ -741,3 +741,13 @@ html.android .set-x{top:calc(var(--safe-top,0px) + 24px)}
 .cvs-all input{accent-color:var(--accent);width:16px;height:16px}
 .cvs-acts{align-items:center}
 .cvs-note{flex:1;color:var(--muted);font-size:12px}
+/* duplicate songs (Settings > Library) */
+#duplist .dupg{padding:8px 0 6px;border-bottom:1px solid var(--line)}
+#duplist .dupg:last-child{border-bottom:0}
+.dupg-h{display:flex;align-items:center;gap:8px;min-height:36px}
+.dupg-h b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.dupg-sub{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dupf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:38px}
+.dupf-q{display:flex;gap:4px}
+.dupf .nm{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dupf-on{font-size:12.5px;font-weight:600;color:var(--accent);padding:0 10px}

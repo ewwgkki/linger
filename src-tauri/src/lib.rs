@@ -22,6 +22,7 @@ pub mod cover;
 pub mod cue;
 pub mod db;
 pub mod derive;
+pub mod dups;
 pub mod ffmpeg;
 pub mod player;
 pub mod recap;
@@ -125,6 +126,9 @@ pub fn run() {
             tray::window_set_close_to_tray,
             commands::library::get_library,
             commands::library::set_songs_hidden,
+            commands::library::set_merge_duplicates,
+            commands::library::dup_keep,
+            commands::library::dup_split,
             commands::library::add_roots,
             commands::library::remove_root,
             commands::library::start_scan,

@@ -2,9 +2,10 @@
 import { t, lang, onLanguage, setLanguage, LANGS, LANG_NAMES } from './i18n.js';
 import { api } from './api.js';
 import { SKINS, currentSkin, setSkin } from './skin.js';
-import { rootLabel } from './views/songs.js';
 import { isAndroid } from './platform.js';
-import { esc, icon, applyOnline } from './util.js';
+import { esc, icon, applyOnline, mmss } from './util.js';
+import { libraryIds, spareCount, dupGroups } from './dups.js';
+import { badges, fullPath, rootLabel } from './views/songs.js';
 import { missingText, summaryKey } from './importview.js';
 import { ly, setNetease } from './lyrics.js';
 import { initBackups, refreshBackups, backupsLanguageChanged } from './backups.js';
@@ -51,6 +52,7 @@ export function openSettings(tab) {
   rootMenu = null;
   renderRoots();
   renderHidden();
+  renderDups();
   scanInfo();
   ffmpegInfo();
   $('lyneteasesw').checked = ly.netease;
@@ -150,6 +152,33 @@ export function renderHidden() {
     </div>`).join('');
 }
 
+/** Duplicate songs (Settings > Library): the merge switch and each group's copies. */
+export function renderDups() {
+  $('dupsw').checked = ctx.lib.merge !== false;
+  const groups = ctx.lib.merge === false ? [] : dupGroups(ctx.lib);
+  const n = spareCount(ctx.lib);
+  $('dupbox').hidden = !groups.length;
+  $('dupsum').textContent = n ? t('dup.countLong', { n }) : t('dup.list');
+  $('duplist').innerHTML = groups.map((g) => {
+    const s0 = g.songs[0];
+    return `<div class="dupg"><div class="dupg-h"><b>${esc(s0.t)}</b><span class="dupg-sub">${esc([s0.a, mmss(s0.s), t('dup.files', { n: g.songs.length })].filter(Boolean).join(' · '))}</span>
+      <button class="btn" type="button" data-dsplit="${esc(g.k)}" data-on="${g.split ? 0 : 1}">${esc(t(g.split ? 'dup.merge' : 'dup.split'))}</button></div>
+      ${g.songs.map((s, i) => `<div class="dupf"><span class="dupf-q">${badges(s)}</span><span class="nm" title="${esc(fullPath(ctx.lib.roots, s))}">${esc(fullPath(ctx.lib.roots, s))}</span>${
+        g.split ? '' : i === 0 ? `<span class="dupf-on">${esc(t('dup.inUse'))}</span>` : `<button class="btn" type="button" data-dkeep="${esc(s.id)}">${esc(t('dup.use'))}</button>`}</div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+async function dupAction(cmd, args) {
+  try {
+    await api.invoke(cmd, args);
+    await reload();
+    renderDups();
+    renderHidden();
+    scanInfo();
+  } catch (e) { toast(String(e), { icon: 'x', autoHide: 6000 }); renderDups(); }
+}
+
 async function unhide(ids) {
   try {
     const n = await api.invoke('set_songs_hidden', { songIds: ids, hide: false });
@@ -203,6 +232,7 @@ function languageChanged() {
   paintSkins();
   renderRoots();
   renderHidden();
+  renderDups();
   scanInfo();
   ffmpegInfo();
   $('rootsmsg').textContent = '';
@@ -363,7 +393,8 @@ function beginScan(user) {
     scan.running = true;
     scan.started = performance.now();
     scan.toast = false;
-    scan.before = ctx.loaded ? new Set(ctx.lib.songs.map((s) => s.id)) : null;
+    // spare copies of merged songs count too: merging a song is not removing it
+    scan.before = ctx.loaded ? new Set(libraryIds(ctx.lib)) : null;
     $('skipbox').hidden = true;
     lastSkipped = [];
     scanUI(true);
@@ -408,16 +439,18 @@ function onProgress({ done, total }) {
   progress(t('scan.progress', { done, total }), total ? (done / total) * 100 : 100);
 }
 
-async function onFinished({ count, skipped = [], renamed = 0, root = null }) {
+async function onFinished({ skipped = [], renamed = 0, root = null, merged = 0 }) {
   const wasUser = scan.user, shown = scan.toast, before = scan.before;
   endScan();
   try { await reload(); } catch (e) { console.error('get_library', e); }
   scanInfo();
   renderRoots();
+  renderDups();
   let change = null, changed = false;
   if (before) {
-    const newIds = ctx.lib.songs.filter((s) => !before.has(s.id)).length;
-    const gone = before.size - (ctx.lib.songs.length - newIds);
+    const ids = libraryIds(ctx.lib);
+    const newIds = ids.filter((id) => !before.has(id)).length;
+    const gone = before.size - (ids.length - newIds);
     const moved = Math.min(renamed, newIds, Math.max(gone, 0));
     const added = newIds - moved, removed = gone - moved;
     changed = added > 0 || removed > 0 || moved > 0;
@@ -426,9 +459,11 @@ async function onFinished({ count, skipped = [], renamed = 0, root = null }) {
       : t('scan.noChange');
   }
   const folder = root != null ? ctx.lib.roots.find((r) => r.id === root) : null;
-  const msg = folder
+  const done = folder
     ? t('scan.doneFolder', { name: rootLabel(folder), n: ctx.lib.songs.filter((s) => s.r === root).length, change: change || t('scan.noChange') })
-    : change ? t('scan.done', { n: count, change }) : t('scan.doneCount', { n: count });
+    : change && (changed || !merged) ? t('scan.done', { n: ctx.lib.songs.length, change }) : t('scan.doneCount', { n: ctx.lib.songs.length });
+  // duplicates merged for the first time: said once, with a way to see them
+  const msg = merged ? t('dup.foundAfter', { msg: done, n: merged }) : done;
   $('scanmsg').textContent = msg;
   $('scanprog').firstElementChild.style.width = '100%';
   if (skipped.length) {
@@ -436,8 +471,13 @@ async function onFinished({ count, skipped = [], renamed = 0, root = null }) {
     lastSkipped = skipped;
     paintSkips();
   }
-  if (!(wasUser || shown || changed)) return;
-  if (skipped.length) {
+  if (!(wasUser || shown || changed || merged)) return;
+  if (merged && !skipped.length) {
+    toast(msg, {
+      icon: 'check',
+      actions: [{ label: t('scan.view'), run: () => { hideToast(); openSettings('library'); $('dupbox').open = true; $('dupbox').scrollIntoView({ block: 'nearest' }); } }],
+    });
+  } else if (skipped.length) {
     toast(t('scan.withSkipped', { msg, n: skipped.length }), {
       icon: 'check',
       actions: [{ label: t('scan.view'), run: () => { hideToast(); openSettings('library'); $('skipbox').open = true; } }],
@@ -580,6 +620,13 @@ export function initSettings(c, { loadLibrary }) {
     if (b) { b.disabled = true; unhide([b.dataset.unhide]); }
   });
   $('hiddenall').onclick = () => unhide((ctx.lib.hidden || []).map((s) => s.id));
+  $('dupsw').onchange = (e) => dupAction('set_merge_duplicates', { on: e.target.checked });
+  $('duplist').addEventListener('click', (e) => {
+    const keep = e.target.closest('[data-dkeep]');
+    const split = e.target.closest('[data-dsplit]');
+    if (keep) { keep.disabled = true; dupAction('dup_keep', { songId: keep.dataset.dkeep }); }
+    else if (split) { split.disabled = true; dupAction('dup_split', { key: split.dataset.dsplit, split: split.dataset.on === '1' }); }
+  });
   $('rootlist').addEventListener('click', (e) => {
     const more = e.target.closest('[data-root-more]');
     if (more) {

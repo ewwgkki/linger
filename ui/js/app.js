@@ -1,6 +1,7 @@
 // App shell: boot, sidebar, routing between views, history navigation.
 import { initI18n, applyI18n, rememberLanguage, t, lang, onLanguage } from './i18n.js';
 import { api, isMock } from './api.js';
+import { songIndex } from './dups.js';
 import { isAndroid, initPlatform } from './platform.js';
 import { esc, playable, icon } from './util.js';
 import { info } from './library.js';
@@ -115,9 +116,11 @@ onLanguage(() => {
 // ---------- library ----------
 async function loadLibrary() {
   const lib = await api.invoke('get_library');
-  ctx.lib = { roots: lib.roots || [], songs: lib.songs || [], hidden: lib.hidden || [], scanned_at: lib.scanned_at, ffmpeg: !!lib.ffmpeg };
-  // hidden songs stay out of the library views but still play from playlists and the queue
-  ctx.songsById = new Map([...ctx.lib.songs, ...ctx.lib.hidden].map((s) => [s.id, s]));
+  ctx.lib = { roots: lib.roots || [], songs: lib.songs || [], hidden: lib.hidden || [], scanned_at: lib.scanned_at, ffmpeg: !!lib.ffmpeg,
+    merge: lib.merge !== false, dups: lib.dups || [], copies: lib.copies || [] };
+  // hidden songs stay out of the library views but still play from playlists and the queue;
+  // a spare copy of a merged song stands for the copy that is shown
+  ctx.songsById = songIndex(ctx.lib);
   ctx.caps = { ffmpeg: !!lib.ffmpeg };
   ctx.loaded = true;
   forgetSorts('root', ctx.lib.roots.map((r) => r.id));
