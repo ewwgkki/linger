@@ -172,6 +172,8 @@ Pick a look in **Settings > Theme**: Paper, Record, Fresh or Wine. **Play all** 
 - Update checks contact GitHub. Automatic checks can be turned off in Settings.
 - Your file paths, library, listening history and recap are not uploaded.
 
+Full policy: [PRIVACY.md](PRIVACY.md).
+
 ## Support Linger
 
 Linger is free and will stay that way, with no ads and no account. I build it on my own. If it has earned a place on your computer and you'd like to help me keep working on it, you can [sponsor me on GitHub](https://github.com/sponsors/ewwgkki). Thank you.
