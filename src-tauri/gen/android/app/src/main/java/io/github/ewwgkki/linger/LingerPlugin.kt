@@ -126,6 +126,11 @@ class LingerPlugin(private val activity: Activity) : Plugin(activity) {
    */
   @Command
   fun installApk(invoke: Invoke) {
+    // store builds are updated by the store and may not install apps
+    if (BuildConfig.STORE.isNotEmpty()) {
+      invoke.reject("store build")
+      return
+    }
     val file = File(invoke.getArgs().optString("path", ""))
     val cache = activity.cacheDir.canonicalFile
     if (!file.isFile || !file.canonicalPath.startsWith(cache.path + File.separator)) {

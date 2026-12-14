@@ -11,6 +11,10 @@ name: Android build
 # key, so it installs over a copy signed with the same key (for the debug keystore of Android
 # Studio: password "android", alias "androiddebugkey"). Without them it gets a throwaway key of
 # its own: installable, but only after removing any other copy of Linger from the phone.
+# Google Play: releases (and runs started by hand with "play") also build Linger-<version>-play.aab,
+# the Play version (LINGER_STORE=play: no in-app updater, no "install apps" permission), signed
+# with the same key, which Play uses as the upload key. It is kept as the run's artifact
+# Linger-Android-Play (90 days), for uploading in Play Console; it is not attached to the release.
 
 on:
   push:
@@ -23,6 +27,10 @@ on:
     inputs:
       release:
         description: Also publish the release android-v<version> (version from tauri.conf.json) from this commit
+        type: boolean
+        default: false
+      play:
+        description: Also build the Google Play bundle (.aab)
         type: boolean
         default: false
 
@@ -136,3 +144,42 @@ jobs:
             desk=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 50 --json tagName --jq '[.[].tagName | select(startswith("v"))][0]')
             if [ -n "$desk" ]; then gh release edit "$desk" --repo "$GITHUB_REPOSITORY" --latest; fi
           fi
+
+      - name: Build the Google Play bundle
+        id: play
+        if: startsWith(github.ref, 'refs/tags/android-v') || github.event_name == 'release' || inputs.release || inputs.play
+        env:
+          LINGER_STORE: play
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::The Play bundle needs the signing secrets."; exit 1; fi
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          rm -rf src-tauri/gen/android/app/build/outputs/bundle
+          cargo tauri android build --aab --target aarch64
+          aab=$(find src-tauri/gen/android/app/build/outputs/bundle -name '*release*.aab' | head -n 1)
+          test -n "$aab"
+          # the store version must not ask to install apps
+          if unzip -p "$aab" base/manifest/AndroidManifest.xml | grep -a -q REQUEST_INSTALL_PACKAGES; then
+            echo "::error::The Play bundle still asks for REQUEST_INSTALL_PACKAGES."; exit 1
+          fi
+          ks="$RUNNER_TEMP/sign.keystore"
+          echo "$KEYSTORE_B64" | base64 -d > "$ks"
+          alias="${KEY_ALIAS:-androiddebugkey}"; pass="${KEYSTORE_PASSWORD:-android}"; kpass="${KEY_PASSWORD:-$pass}"
+          version=$(grep -m1 '"version"' src-tauri/tauri.conf.json | sed 's/.*"\([0-9][^"]*\)".*/\1/')
+          mkdir -p play
+          cp "$aab" "play/Linger-$version-play.aab"
+          jarsigner -keystore "$ks" -storepass "$pass" -keypass "$kpass" -sigalg SHA256withRSA -digestalg SHA-256 \
+            "play/Linger-$version-play.aab" "$alias"
+          jarsigner -verify "play/Linger-$version-play.aab"
+          rm -f "$ks"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.play.outcome == 'success'
+        with:
+          name: Linger-Android-Play
+          path: play/*.aab
+          if-no-files-found: error
+          retention-days: 90

@@ -13,6 +13,8 @@ const TOLD_KEY = 'linger.m.updTold';
 
 let state = initialUpdate();
 let current = '';
+// the Google Play build: the store updates the app, so there is no update row
+let store = false;
 let size = 0;
 
 const send = (ev) => { state = nextUpdate(state, ev); paint(); };
@@ -45,6 +47,7 @@ function rowInner(s) {
 
 /** The settings row; `bindUpdateRow` wires it up once the page is in the document. */
 export function updateRow() {
+  if (store) return '';
   return `<button type="button" class="srow" id="updrow">${rowInner(state)}</button>`;
 }
 
@@ -133,6 +136,11 @@ export async function initPhoneUpdate() {
   try {
     const s = await api.invoke('update_settings');
     current = s.version;
+    if (s.store) {
+      store = true;
+      document.getElementById('updrow')?.remove();
+      return;
+    }
     paint();
     if (s.auto) setTimeout(() => check(false), AUTO_CHECK_DELAY);
   } catch (e) {
