@@ -78,6 +78,7 @@ Screenshots use made-up demo songs.
 - **Lyrics that actually scroll.** Linger looks for timed lyrics first, including word-by-word lyrics, and can upgrade plain text to a timed version of the same song.
 - **Covers filled in for you.** Songs without artwork get their album cover from NetEase Cloud Music, or from the iTunes Store when NetEase has none. Covers are kept in Linger's own cache, never written into your files.
 - **Messy file names are handled.** It reads both `Artist - Title` and `Title - Artist`, and you can swap them for any song in one click.
+- **Duplicates merged for you.** The same song in several folders shows once, and Linger plays the best-quality copy. You can review the copies in **Settings > Library**, and no file is ever deleted.
 - **No ads, no account, no tracking.** There is no analytics or telemetry. The only network requests are the lyric and cover lookups and update checks described under [Privacy](#privacy).
 - **Feels like a real desktop app.** Media keys, the Windows media overlay or Mac Control Center, the system tray or menu bar, in-app updates and picking up where you left off all work out of the box.
 
