@@ -3,7 +3,8 @@
 // modules (library data, playlists, lyrics, i18n) with the desktop interface.
 import { api, isMock } from '../api.js';
 import { t, initI18n, applyI18n, setLanguage, onLanguage, lang, LANGS, LANG_NAMES, detectLang } from '../i18n.js';
-import { esc, mmss, playable } from '../util.js';
+import { esc, mmss, playable, fmtLabel, quality } from '../util.js';
+import { libraryIds, songIndex, spareCount, dupGroups } from '../dups.js';
 import { initPlatform, isAndroid } from '../platform.js';
 import { recapModel, windows } from '../views/recap.js';
 import { pl, FAV, initPlaylists, loadItems, itemsToRows, createPlaylist, renamePlaylist, deletePlaylist, errKey } from '../playlists.js';
@@ -615,6 +616,8 @@ function renderSettings(el) {
       ${isAndroid || isMock ? `<button type="button" class="srow" id="folders"><span class="t">${esc(t('m.folders.title'))}<small>${esc(t('m.folders.summary', { n: ctx.lib.roots.length, k: skipped.length }))}</small></span><span class="v">${chev}</span></button>` : ''}
       <button type="button" class="srow" id="netcovers"><span class="t">${esc(t('settings.netcovers'))}<small id="netcoverinfo">${esc(netcovers && coverCounts && coverCounts.missing ? t('m.set.netcoversCount', coverCounts) : t('m.set.netcoversHint'))}</small></span>${sw('netcoversw', netcovers)}</button>
       <button type="button" class="srow" id="rescan"><span class="t">${esc(t('m.set.rescan'))}<small id="scaninfo">${esc(scanning ? scanText : t('m.set.rescanInfo', { n: ctx.lib.songs.length, when: last || '-' }))}</small></span><span class="v">${chev}</span></button>
+      <button type="button" class="srow" id="dupsw"><span class="t">${esc(t('dup.title'))}<small>${esc(t('dup.hintShort'))}</small></span>${sw('dupswi', ctx.lib.merge !== false)}</button>
+      ${ctx.lib.merge !== false && ctx.lib.dups.length ? `<button type="button" class="srow" id="dupbtn"><span class="t">${esc(t('dup.list'))}<small>${esc(spareCount(ctx.lib) ? t('dup.count', { n: spareCount(ctx.lib) }) : t('dup.apart'))}</small></span><span class="v">${chev}</span></button>` : ''}
       <button type="button" class="srow" id="hiddenbtn"><span class="t">${esc(t('hide.title'))}<small>${esc(ctx.lib.hidden.length ? t('hide.count', { n: ctx.lib.hidden.length }) : t('hide.none'))}</small></span><span class="v">${chev}</span></button>
       <button type="button" class="srow" id="backup"><span class="t">${esc(t('backup.title'))}<small>${esc(t('m.set.backupHint'))}</small></span><span class="v">${chev}</span></button>
     </div>
@@ -643,6 +646,10 @@ function renderSettings(el) {
   if (fb) fb.onclick = () => push('home', renderFolders);
   el.querySelector('#backup').onclick = () => backupSheet();
   el.querySelector('#hiddenbtn').onclick = () => push('home', renderHidden);
+  el.querySelector('#dupsw').onclick = () => api.invoke('set_merge_duplicates', { on: ctx.lib.merge === false })
+    .then(loadLibrary).then(() => { if (el.parentNode) renderSettings(el); }).catch((e) => toast(String(e)));
+  const db = el.querySelector('#dupbtn');
+  if (db) db.onclick = () => push('home', renderDups);
   el.querySelector('#themebtn').onclick = () => openSheet(`<div class="sh-title">${esc(t('m.theme'))}</div>${THEMES.map((k) => `<button type="button" class="sh-item theme-opt${k === theme() ? ' on' : ''}" data-act="${k}"><span class="swatch sw-${k}"><i></i><i></i><i></i></span><span class="t"><b>${esc(t('m.theme.' + k))}</b><small>${esc(t('m.theme.' + k + 'Hint'))}</small></span>${k === theme() ? icon('check') : ''}</button>`).join('')}`,
     (act) => setTheme(act));
   el.querySelector('#langbtn').onclick = () => {
@@ -684,6 +691,27 @@ function renderFolders(el) {
   el.querySelector('#addskip').onclick = () => push('home', (p) => renderPicker(p, 'skip'));
   el.querySelectorAll('[data-rmroot]').forEach((b) => { b.onclick = () => removeFolder(roots.find((r) => r.id === +b.dataset.rmroot)); });
   el.querySelectorAll('[data-rmskip]').forEach((b) => { b.onclick = () => setSkipped(skipped.filter((_, i) => i !== +b.dataset.rmskip)); });
+}
+
+// ---------- duplicate songs ----------
+function renderDups(el) {
+  const groups = dupGroups(ctx.lib);
+  const where = (s) => {
+    const r = ctx.lib.roots.find((x) => x.id === s.r);
+    return r ? `${folderName(r.path)}/${s.p}` : s.p;
+  };
+  const tag = (s) => `<span class="qtag${quality(s) === 'lossless' ? ' ll' : ''}">${esc(fmtLabel(s))} ${esc(quality(s) === 'lossless' ? t('q.badgeLossless') : s.br + 'k')}</span>`;
+  el.innerHTML = `<div class="hdr"><button type="button" class="ib back" id="back">${icon('back')}</button><h1 style="font-size:22px">${esc(t('dup.list'))}</h1></div>
+    <p class="hint" style="padding:0 6px 4px">${esc(t('dup.pageHint'))}</p>
+    ${groups.length ? groups.map((g) => `<div class="dupg-h"><span class="t">${esc(g.songs[0].t)}<small>${esc([g.songs[0].a, mmss(g.songs[0].s), t('dup.files', { n: g.songs.length })].filter(Boolean).join(' · '))}</small></span>
+      <button type="button" class="dupg-act" data-dsplit="${esc(g.k)}" data-on="${g.split ? 0 : 1}">${esc(t(g.split ? 'dup.merge' : 'dup.split'))}</button></div>
+      <div class="group">${g.songs.map((s, i) => `<div class="srow"><span class="t">${tag(s)}<small>${esc(where(s))}</small></span>${
+        g.split ? '' : i === 0 ? `<span class="dup-on">${esc(t('dup.inUse'))}</span>` : `<button type="button" class="btn" data-dkeep="${esc(s.id)}">${esc(t('dup.use'))}</button>`}</div>`).join('')}</div>`).join('')
+    : `<p class="hint">${esc(t('dup.none'))}</p>`}`;
+  el.querySelector('#back').onclick = pop;
+  const act = (cmd, args) => api.invoke(cmd, args).then(loadLibrary).then(() => el.parentNode && renderDups(el)).catch((e) => toast(String(e)));
+  el.querySelectorAll('[data-dkeep]').forEach((b) => { b.onclick = () => { b.disabled = true; act('dup_keep', { songId: b.dataset.dkeep }); }; });
+  el.querySelectorAll('[data-dsplit]').forEach((b) => { b.onclick = () => { b.disabled = true; act('dup_split', { key: b.dataset.dsplit, split: b.dataset.on === '1' }); }; });
 }
 
 // ---------- hidden songs ----------
@@ -830,9 +858,11 @@ async function backupSheet() {
 // ---------- data ----------
 async function loadLibrary() {
   const lib = await api.invoke('get_library');
-  ctx.lib = { roots: lib.roots || [], songs: lib.songs || [], hidden: lib.hidden || [], scanned_at: lib.scanned_at };
-  // hidden songs stay out of the library lists but still play from playlists and the queue
-  ctx.byId = new Map([...ctx.lib.songs, ...ctx.lib.hidden].map((s) => [s.id, s]));
+  ctx.lib = { roots: lib.roots || [], songs: lib.songs || [], hidden: lib.hidden || [], scanned_at: lib.scanned_at,
+    merge: lib.merge !== false, dups: lib.dups || [], copies: lib.copies || [] };
+  // hidden songs stay out of the library lists but still play from playlists and the queue;
+  // a spare copy of a merged song stands for the copy that is shown
+  ctx.byId = songIndex(ctx.lib);
   ctx.caps = { ffmpeg: !!lib.ffmpeg };
   repaintAll();
   refreshPlayer();
@@ -886,14 +916,17 @@ async function boot() {
   api.invoke('cover_settings').then((c) => { netcovers = !!(c && c.online); coverCounts = c; }).catch(() => {});
   api.invoke('excluded_folders').then((v) => { skipped = v || []; }).catch(() => {});
   api.listen('scan://progress', ({ done, total }) => { scanning = true; scanText = t('scan.progress', { done, total }); repaintScan(); });
-  api.listen('scan://finished', ({ renamed }) => {
+  api.listen('scan://finished', ({ renamed, merged = 0 }) => {
     scanning = false;
     scanText = '';
-    // only say so when songs were really added or removed (a scan runs at every launch)
-    const before = ctx.lib.songs.map((s) => s.id);
+    // only say so when songs were really added or removed (a scan runs at every launch);
+    // spare copies of merged songs count too, so merging is not removing
+    const before = libraryIds(ctx.lib);
     loadLibrary().then(() => {
-      const { added, removed } = libraryChange(before, ctx.lib.songs.map((s) => s.id), renamed);
-      if (added && removed) toast(t('m.scanChanged', { a: added, r: removed }));
+      const { added, removed } = libraryChange(before, libraryIds(ctx.lib), renamed);
+      // duplicates merged for the first time: said once, with a way to see them
+      if (merged) toast(t('dup.found', { n: merged }), 6000, { label: t('scan.view'), run: () => push('home', renderDups) });
+      else if (added && removed) toast(t('m.scanChanged', { a: added, r: removed }));
       else if (added) toast(t('m.scanAdded', { n: added }));
       else if (removed) toast(t('m.scanRemoved', { n: removed }));
     });

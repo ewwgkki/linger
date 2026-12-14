@@ -105,6 +105,9 @@ const MIGRATIONS: &[&str] = &[
     // v11: covers the user picked by hand (they win over the song's own). `file` is a picture in
     // {data}/mancovers; several songs (an album) share one. NO foreign key: kept across rescans.
     "CREATE TABLE manual_covers(song_id TEXT PRIMARY KEY, file TEXT NOT NULL, source TEXT, at INTEGER NOT NULL);",
+    // v12: the user's choices for duplicate songs (crate::dups), per title+artist key: the copy to
+    // show, or show every copy on its own. NO foreign key: kept across rescans.
+    "CREATE TABLE dup_prefs(key TEXT PRIMARY KEY, keep TEXT, split INTEGER NOT NULL DEFAULT 0);",
 ];
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -1095,6 +1098,75 @@ impl Db {
         let mut st = self.conn.prepare("SELECT song_id FROM hidden")?;
         let v = st.query_map([], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?;
         Ok(v)
+    }
+    /// The user's duplicate choices by key.
+    pub fn dup_prefs(&self) -> Result<HashMap<String, crate::dups::Pref>> {
+        let mut st = self.conn.prepare("SELECT key, keep, split FROM dup_prefs")?;
+        let v = st.query_map([], |r| Ok((r.get::<_, String>(0)?, crate::dups::Pref { keep: r.get(1)?, split: r.get::<_, i64>(2)? != 0 })))?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+    /// Shows `song_id` for its key (None: back to the best copy).
+    pub fn set_dup_keep(&self, key: &str, song_id: Option<&str>) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO dup_prefs(key, keep, split) VALUES(?1, ?2, 0) ON CONFLICT(key) DO UPDATE SET keep=excluded.keep, split=0",
+            params![key, song_id])?;
+        Ok(())
+    }
+    pub fn set_dup_split(&self, key: &str, split: bool) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO dup_prefs(key, keep, split) VALUES(?1, NULL, ?2) ON CONFLICT(key) DO UPDATE SET split=excluded.split",
+            params![key, split as i64])?;
+        Ok(())
+    }
+    /// Favorites and playlist items whose song is no longer in the library: (song id, title, artist, duration).
+    pub fn orphan_saved(&self) -> Result<Vec<(String, String, String, f64)>> {
+        let mut st = self.conn.prepare(
+            "SELECT song_id, title, artist, duration FROM favorites WHERE song_id NOT IN (SELECT id FROM songs)
+             UNION SELECT song_id, title, artist, duration FROM playlist_items WHERE song_id NOT IN (SELECT id FROM songs)")?;
+        let v = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+    /// Moves favorites, playlist items and lyrics from each old song id to the new one (another copy
+    /// of the same song). Returns how many favorites and items moved.
+    pub fn adopt_copies(&mut self, moves: &[(String, String)]) -> Result<usize> {
+        if moves.is_empty() { return Ok(0); }
+        let tx = self.conn.transaction()?;
+        let mut n = 0;
+        for (old, new) in moves {
+            if old == new { continue; }
+            let Some(ns) = lib_snapshot(&tx, new)? else { continue };
+            move_lyric_rows(&tx, old, new)?;
+            let fav: i64 = tx.query_row("SELECT count(*) FROM favorites WHERE song_id=?1", [old], |r| r.get(0))?;
+            let items: Vec<(i64, i64)> = {
+                let mut st = tx.prepare("SELECT id, playlist_id FROM playlist_items WHERE song_id=?1")?;
+                let v = st.query_map([old], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<std::result::Result<Vec<_>, _>>()?;
+                v
+            };
+            if fav == 0 && items.is_empty() { continue; }
+            if fav > 0 {
+                tx.execute(
+                    "INSERT OR IGNORE INTO favorites(song_id,title,artist,album,duration,size,added)
+                     SELECT ?2,?3,?4,?5,?6,?7,added FROM favorites WHERE song_id=?1",
+                    params![old, new, ns.title, ns.artist, ns.album, ns.duration, ns.size as i64])?;
+                tx.execute("DELETE FROM favorites WHERE song_id=?1", [old])?;
+                n += 1;
+            }
+            for (item, pl) in items {
+                let exists: i64 = tx.query_row(
+                    "SELECT count(*) FROM playlist_items WHERE playlist_id=?1 AND song_id=?2", params![pl, new], |r| r.get(0))?;
+                if exists > 0 {
+                    tx.execute("DELETE FROM playlist_items WHERE id=?1", [item])?;
+                } else {
+                    tx.execute(
+                        "UPDATE playlist_items SET song_id=?2, title=?3, artist=?4, album=?5, duration=?6, size=?7 WHERE id=?1",
+                        params![item, new, ns.title, ns.artist, ns.album, ns.duration, ns.size as i64])?;
+                }
+                n += 1;
+            }
+        }
+        tx.commit()?;
+        Ok(n)
     }
     pub fn setting(&self, key: &str) -> Result<Option<String>> {
         Ok(self.conn.query_row("SELECT value FROM settings WHERE key=?1", [key], |r| r.get(0)).optional()?)

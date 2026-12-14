@@ -193,6 +193,31 @@ export function createMock() {
   // ?hidden=N: the last N songs start out hidden from the library
   const hidden = new Set(lib.songs.slice(lib.songs.length - (+qs.get('hidden') || 0)).map((x) => x.id));
   const byId = new Map(lib.songs.map((s) => [s.id, s]));
+  // ?dups=N: the first N songs also have a lower-quality copy in a download folder (shown merged)
+  const dupN = Math.min(+qs.get('dups') || 0, lib.songs.length);
+  const spares = [];
+  if (dupN) {
+    const dl = { id: 900, path: 'D:\\下载', online: true, count: dupN };
+    lib.roots.push(dl);
+    lib.songs.slice(0, dupN).forEach((x, i) => {
+      const c = { ...x, id: x.id + '~dl', r: dl.id, p: `${x.t} - ${x.a}.mp3`, c: 'mp3', f: 'mp3', br: i % 2 ? 128 : 320, s: x.s + 1 };
+      spares.push(c); byId.set(c.id, c);
+    });
+  }
+  const dupPrefs = new Map(); // key -> { keep, split }
+  let merge = true;
+  const dupState = (songs) => {
+    const groups = [], spare = new Set();
+    for (const c of spares) {
+      const x = byId.get(c.id.slice(0, -3));
+      if (!songs.includes(x)) continue;
+      const k = x.t + '\u001f' + x.a, pref = dupPrefs.get(k) || {};
+      const ids = pref.keep === c.id ? [c.id, x.id] : [x.id, c.id];
+      groups.push({ k, ids, pick: !!pref.keep && pref.keep === ids[0], split: !!pref.split });
+      if (!pref.split) spare.add(ids[1]);
+    }
+    return { groups, spare };
+  };
   setCoverSource((s) => s.__cover || coverSvg(hash(s.a + '\u0001' + s.b)));
 
   const subs = new Map();
@@ -379,7 +404,17 @@ export function createMock() {
       return r;
     },
 
-    get_library: () => ({ roots: lib.roots.map((r) => ({ ...r })), songs: lib.songs.filter((x) => !hidden.has(x.id)), hidden: lib.songs.filter((x) => hidden.has(x.id)), scanned_at: count ? Math.floor(Date.now() / 1000) - 3600 : null, ffmpeg }),
+    get_library: () => {
+      const shown = lib.songs.filter((x) => !hidden.has(x.id));
+      const { groups, spare } = merge ? dupState(shown) : { groups: [], spare: new Set() };
+      const all = [...shown, ...spares.filter((c) => !hidden.has(c.id.slice(0, -3)))];
+      return { roots: lib.roots.map((r) => ({ ...r })), songs: all.filter((x) => !spare.has(x.id)),
+        hidden: lib.songs.filter((x) => hidden.has(x.id)), scanned_at: count ? Math.floor(Date.now() / 1000) - 3600 : null, ffmpeg,
+        merge, dups: groups, copies: all.filter((x) => spare.has(x.id)) };
+    },
+    set_merge_duplicates: ({ on }) => { merge = !!on; },
+    dup_keep: ({ songId }) => { const x = byId.get(songId); dupPrefs.set(x.t + '\u001f' + x.a, { keep: songId, split: false }); },
+    dup_split: ({ key, split }) => { dupPrefs.set(key, { ...(dupPrefs.get(key) || {}), split }); },
     set_songs_hidden: ({ songIds, hide }) => {
       let n = 0;
       for (const id of songIds) if (hide ? !hidden.has(id) && hidden.add(id) : hidden.delete(id)) n++;
@@ -446,6 +481,8 @@ export function createMock() {
         emit('scan://progress', { done, total });
         if (done >= total) {
           clearInterval(step);
+          // with ?dups=N the first scan reports the merged copies instead of skipped files
+          if (dupN && !globalThis.__dupSeen) { globalThis.__dupSeen = true; emit('scan://finished', { count: lib.songs.length, root, skipped: [], merged: dupN }); return; }
           emit('scan://finished', { count: lib.songs.length, root, skipped: [{ path: 'D:\\Music\\notes\\readme.mp3', why: 'skip.notaudio' }, { path: 'D:\\Music\\broken.flac', why: 'skip.unreadable' }] });
         }
       }, 100);

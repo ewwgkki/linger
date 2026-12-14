@@ -580,3 +580,13 @@ html.shot *,html.shot *::before,html.shot *::after{transition:none!important;ani
 .np-head .np-kicker{position:absolute;left:50%;transform:translateX(-50%)}
 .np-lyfind{margin-left:auto}
 .np-lyfind[hidden]{display:none}
+/* duplicate songs */
+.toast-act{color:var(--accent);font-weight:600;margin-left:12px;font-size:14px;padding:0}
+.dupg-h{display:flex;align-items:flex-end;gap:10px;padding:14px 6px 6px}
+.dupg-h .t{flex:1;min-width:0;font-weight:600;font-size:15.5px}
+.dupg-h small{display:block;color:var(--faint);font-weight:400;font-size:12.5px;margin-top:2px}
+.dupg-act{flex:none;color:var(--accent);font-size:13.5px;font-weight:500;padding:4px 0}
+.qtag{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;background:var(--soft);color:var(--muted);line-height:1.6}
+.qtag.ll{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.dupg-h+.group .srow small{overflow-wrap:anywhere}
+.dup-on{flex:none;font-size:12.5px;color:var(--accent);font-weight:600;padding:0 4px}

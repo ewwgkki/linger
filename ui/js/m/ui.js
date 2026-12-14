@@ -29,9 +29,18 @@ export function groupCover(songs, name, cls = '') {
 
 // ---------- toast ----------
 let toastTimer = 0;
-export function toast(text, ms = 3200) {
+export function toast(text, ms = 3200, action = null) {
   const el = $('toast');
   el.textContent = text;
+  // `action` ({ label, run }): a link at the end of the notice
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-act';
+    b.textContent = action.label;
+    b.onclick = () => { clearTimeout(toastTimer); el.hidden = true; action.run(); };
+    el.append(b);
+  }
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, ms);
