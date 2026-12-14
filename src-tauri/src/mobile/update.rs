@@ -2,6 +2,10 @@
 //! newest `android-v*` release, downloads its APK into the app's cache and hands it to the
 //! system installer. Android asks the user to confirm and only accepts an APK signed with the
 //! same key as the installed app. Same command names as the desktop `update.rs`.
+//!
+//! The Google Play build (compiled with `LINGER_STORE=play`) is updated by the store, which
+//! forbids apps updating themselves: there every command here does nothing and the settings
+//! row is hidden.
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,6 +28,16 @@ const NOT_READY: &str = "update.notReady";
 /// Android needs "install unknown apps" for Linger; the settings page has been opened.
 const ALLOW_INSTALL: &str = "m.update.allowInstall";
 
+/// Built for an app store that does the updating (`LINGER_STORE=play` at compile time).
+pub const STORE_BUILD: bool = store_build(option_env!("LINGER_STORE"));
+
+const fn store_build(store: Option<&str>) -> bool {
+    match store {
+        Some(s) => !s.is_empty(),
+        None => false,
+    }
+}
+
 #[derive(Default)]
 pub struct UpdateState {
     pending: Mutex<Option<Found>>,
@@ -43,6 +57,8 @@ pub struct UpdateInfo {
 pub struct UpdateSettings {
     pub auto: bool,
     pub version: String,
+    /// installed from an app store, which does the updating: no update row, no checks
+    pub store: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -74,7 +90,11 @@ fn auto_enabled(app: &AppHandle) -> bool {
 
 #[tauri::command(async)]
 pub fn update_settings(app: AppHandle) -> UpdateSettings {
-    UpdateSettings { auto: auto_enabled(&app), version: app.package_info().version.to_string() }
+    UpdateSettings {
+        auto: !STORE_BUILD && auto_enabled(&app),
+        version: app.package_info().version.to_string(),
+        store: STORE_BUILD,
+    }
 }
 
 #[tauri::command(async)]
@@ -88,6 +108,9 @@ pub fn update_set_auto(enabled: bool, app: AppHandle) -> Result<(), String> {
 /// already known.
 #[tauri::command(async)]
 pub fn update_check(manual: bool, app: AppHandle) -> Result<Option<UpdateInfo>, String> {
+    if STORE_BUILD {
+        return Ok(None);
+    }
     let current = app.package_info().version.to_string();
     if !manual {
         if !auto_enabled(&app) {
@@ -180,6 +203,9 @@ fn download(app: &AppHandle, found: &Found, dest: &PathBuf, stop: &AtomicBool) -
 /// Starts the download. Progress arrives as "update://progress", then "update://ready" or "update://failed".
 #[tauri::command]
 pub fn update_download(app: AppHandle) -> Result<(), String> {
+    if STORE_BUILD {
+        return Err(NOT_READY.into());
+    }
     let st = app.state::<UpdateState>();
     let found = lock(&st.pending).clone().ok_or(NOT_READY)?;
     if lock(&st.file).as_ref().is_some_and(|f| f.is_file()) {
@@ -238,6 +264,9 @@ pub fn update_cancel(app: AppHandle) {
 /// that opens instead (unless `ask` is false) and this returns `m.update.allowInstall`.
 #[tauri::command(async)]
 pub fn update_install(app: AppHandle, ask: Option<bool>) -> Result<(), String> {
+    if STORE_BUILD {
+        return Err(NOT_READY.into());
+    }
     let st = app.state::<UpdateState>();
     let file = lock(&st.file).clone().filter(|f| f.is_file()).ok_or(NOT_READY)?;
     install(&app, &file, ask.unwrap_or(true))
@@ -273,3 +302,4 @@ fn install(app: &AppHandle, file: &std::path::Path, ask: bool) -> Result<(), Str
 fn install(_app: &AppHandle, _file: &std::path::Path, _ask: bool) -> Result<(), String> {
     Err(INSTALL_FAILED.into())
 }
+

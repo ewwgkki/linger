@@ -14,6 +14,11 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// LINGER_STORE=play builds the Google Play version: the store updates the app, so it leaves out
+// the in-app updater's "install apps" permission (see src/play/) and the update code (Rust reads
+// the same variable).
+val store = System.getenv("LINGER_STORE").orEmpty()
+
 android {
     compileSdk = 37
     namespace = "io.github.ewwgkki.linger"
@@ -24,6 +29,10 @@ android {
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+        buildConfigField("String", "STORE", "\"$store\"")
+    }
+    if (store == "play") {
+        sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
     }
     buildTypes {
         getByName("debug") {
