@@ -1,0 +1,2 @@
+修复：刚开始播放一首歌时按“上一首”无效，现在会回到列表里的上一首。
+Fixed: Previous right after starting a song now goes to the song before it in the list.
