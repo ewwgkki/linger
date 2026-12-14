@@ -1,39 +1,102 @@
-/* Paper theme (纸页), the phone's default look: warm paper library with white cards and a play page
-   that stays on paper (warm black in dark mode) instead of taking the cover colour. */
+/* Paper theme (纸页 · Quiet Paper): the whole window is one sheet of warm natural paper (cream in light
+   mode, dark brown in dark mode) with fine low-contrast fibres. Flat surfaces, hairline separators,
+   a serif for big titles, the accent kept for playback and the current item only. The full-screen
+   page stays on the same paper instead of taking the cover colour.
+   Texture: ui/img/paper-light.webp / paper-dark.webp, tiles with alpha made by scripts/paper-texture.py. */
+
+/* ---------- tokens ---------- */
 :root[data-skin="paper"]{
-  --bg:#f7f4ef; --surface:#ffffff; --surface-2:#efe9e1; --side:#f0ebe3; --ink:#1f1b17; --muted:#766d64; --faint:#a3998e; --line:#ebe4da;
-  --accent:#d4561c; --accent-ink:#fff; --accent-soft:#fbe6da; --link:#766d64;
-  --pp-top:#f7f4ef; --pp-bottom:#ede6dc; --pp-ink:#1f1b17; --pp-mute:#766d64; --pp-off:#a3998e; --pp-soft:rgba(31,27,23,.07); --pp-line:rgba(31,27,23,.12); --pp-shadow:0 26px 60px rgba(70,40,20,.28); --pp-edge:rgba(255,255,255,.07)
+  --bg:#f3e9d9; --side:#e9dcc8; --surface:#f7efe3; --surface-2:#e9dcc8; --ink:#382b23; --muted:#887767; --faint:#ad9c89; --line:#d8c8b3;
+  --accent:#a65d32; --paper-accent:#a65d32; --paper-danger:#a4432c; --accent-ink:#fbf4ea; --accent-soft:rgba(166,93,50,.13); --link:#887767; --danger:#a4432c;
+  --paper-tex:url(../img/paper-light.webp); --paper-hover:rgba(120,85,50,.06); --side-tint:rgba(150,110,70,.07);
+  --serif:Georgia,"Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
+  --shadow:0 1px 2px rgba(60,40,20,.08),0 10px 28px rgba(60,40,20,.12);
+  --pp-top:#f3e9d9; --pp-bottom:#e9dcc8; --pp-ink:#382b23; --pp-mute:#887767; --pp-off:#ad9c89; --pp-soft:rgba(56,43,35,.07); --pp-line:#d8c8b3; --pp-shadow:0 22px 48px rgba(70,45,20,.26); --pp-edge:rgba(255,255,255,.06)
 }
 @media (prefers-color-scheme:dark){:root[data-skin="paper"]:not([data-theme="light"]){
-  --bg:#14110f; --surface:#1e1a17; --surface-2:#2a2521; --side:#181412; --ink:#f1ece6; --muted:#aba095; --faint:#776c62; --line:#2c2622;
-  --accent:#ff7b3f; --accent-ink:#1a0e07; --accent-soft:#3a2218; --link:#aba095;
-  --pp-top:#1a1613; --pp-bottom:#0f0c0a; --pp-ink:#f1ece6; --pp-mute:#aba095; --pp-off:#6f655c; --pp-soft:rgba(255,255,255,.08); --pp-line:rgba(255,255,255,.14); --pp-shadow:0 26px 60px rgba(0,0,0,.6); --pp-edge:rgba(255,255,255,.12); color-scheme:dark
+  --bg:#29231f; --side:#352c26; --surface:#302823; --surface-2:#3b3129; --ink:#e9ddcb; --muted:#a99a87; --faint:#7d6f61; --line:#51443a;
+  --accent:#d58a48; --paper-accent:#d58a48; --paper-danger:#e07b5f; --accent-ink:#2a1d14; --accent-soft:rgba(213,138,72,.16); --link:#a99a87; --danger:#e07b5f;
+  --paper-tex:url(../img/paper-dark.webp); --paper-hover:rgba(255,235,210,.04); --side-tint:rgba(255,235,210,.035);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.4);
+  --pp-top:#29231f; --pp-bottom:#231e1a; --pp-ink:#e9ddcb; --pp-mute:#a99a87; --pp-off:#7d6f61; --pp-soft:rgba(255,240,220,.07); --pp-line:#51443a; --pp-shadow:0 22px 48px rgba(0,0,0,.5); --pp-edge:rgba(255,255,255,.1); color-scheme:dark
 }}
 :root[data-skin="paper"][data-theme="dark"]{
-  --bg:#14110f; --surface:#1e1a17; --surface-2:#2a2521; --side:#181412; --ink:#f1ece6; --muted:#aba095; --faint:#776c62; --line:#2c2622;
-  --accent:#ff7b3f; --accent-ink:#1a0e07; --accent-soft:#3a2218; --link:#aba095;
-  --pp-top:#1a1613; --pp-bottom:#0f0c0a; --pp-ink:#f1ece6; --pp-mute:#aba095; --pp-off:#6f655c; --pp-soft:rgba(255,255,255,.08); --pp-line:rgba(255,255,255,.14); --pp-shadow:0 26px 60px rgba(0,0,0,.6); --pp-edge:rgba(255,255,255,.12); color-scheme:dark
+  --bg:#29231f; --side:#352c26; --surface:#302823; --surface-2:#3b3129; --ink:#e9ddcb; --muted:#a99a87; --faint:#7d6f61; --line:#51443a;
+  --accent:#d58a48; --paper-accent:#d58a48; --paper-danger:#e07b5f; --accent-ink:#2a1d14; --accent-soft:rgba(213,138,72,.16); --link:#a99a87; --danger:#e07b5f;
+  --paper-tex:url(../img/paper-dark.webp); --paper-hover:rgba(255,235,210,.04); --side-tint:rgba(255,235,210,.035);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.4);
+  --pp-top:#29231f; --pp-bottom:#231e1a; --pp-ink:#e9ddcb; --pp-mute:#a99a87; --pp-off:#7d6f61; --pp-soft:rgba(255,240,220,.07); --pp-line:#51443a; --pp-shadow:0 22px 48px rgba(0,0,0,.5); --pp-edge:rgba(255,255,255,.1); color-scheme:dark
 }
 
-/* Library */
-:root[data-skin="paper"] .side{border-right:0}
-:root[data-skin="paper"] .nav button[aria-selected="true"]{box-shadow:none;background:var(--surface)}
-:root[data-skin="paper"] .songs{border:0;box-shadow:0 1px 2px rgba(70,40,20,.05)}
-:root[data-skin="paper"] .song{border-radius:12px}
-:root[data-skin="paper"] .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
-:root[data-skin="paper"] .sorts .seg button[aria-pressed="true"]::after{color:inherit}
-:root[data-skin="paper"] .rbtn.play{color:var(--ink)}
+/* ---------- paper surface ----------
+   One fixed layer under everything carries the fibres, so scrolling never repaints them. Bars that sit
+   over scrolling content (top bar, player bar) carry the same tile, pinned to the window so it lines up;
+   both stay put on screen, so a fixed background costs no repaint while the list scrolls. */
+:root[data-skin="paper"] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--paper-tex) 0 0/512px 512px}
+:root[data-skin="paper"] .side{background:var(--side-tint);border-right:1px solid var(--line)}
+:root[data-skin="paper"] .topbar{background:var(--paper-tex) 0 0/512px 512px fixed,var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-skin="paper"] .player{background:var(--paper-tex) 0 0/512px 512px fixed,var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:1px solid var(--line);box-shadow:none}
 
-/* Full-screen page on paper; the current lyric fills in orange */
+/* ---------- type ---------- */
+:root[data-skin="paper"] .hero h1,:root[data-skin="paper"] .logo b,:root[data-skin="paper"] .np-meta h2{font-family:var(--serif);letter-spacing:0}
+:root[data-skin="paper"] .hero h1{font-weight:700}
+:root[data-skin="paper"] .kicker{color:var(--muted);letter-spacing:.18em}
+
+/* ---------- sidebar ---------- */
+:root[data-skin="paper"] .nav button:hover,:root[data-skin="paper"] .fl button:hover{background:var(--paper-hover)}
+:root[data-skin="paper"] .nav button[aria-selected="true"]{background:var(--accent-soft);box-shadow:none;color:var(--ink)}
+:root[data-skin="paper"] .fl button[aria-pressed="true"]{background:var(--accent-soft)}
+
+/* ---------- controls: flat, outlined on paper ---------- */
+:root[data-skin="paper"] .btn{background:transparent;border-color:var(--line);border-radius:8px}
+:root[data-skin="paper"] .btn:hover{background:var(--paper-hover)}
+:root[data-skin="paper"] .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+:root[data-skin="paper"] .search input{background:transparent;border-color:var(--line)}
+:root[data-skin="paper"] .search input:focus{background:var(--surface)}
+:root[data-skin="paper"] .seg{background:transparent;padding:0;gap:4px}
+:root[data-skin="paper"] .seg button{border-radius:0;padding:5px 8px;box-shadow:inset 0 -1.5px 0 transparent}
+:root[data-skin="paper"] .seg button[aria-pressed="true"]{background:transparent;color:var(--ink);box-shadow:inset 0 -1.5px 0 var(--accent)}
+:root[data-skin="paper"] .sorts .seg button[aria-pressed="true"]::after{color:var(--accent)}
+
+/* ---------- song list: one sheet, hairline rows, no card ---------- */
+:root[data-skin="paper"] .songs{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:0}
+:root[data-skin="paper"] .song{border-radius:0;box-shadow:inset 0 -1px 0 var(--line)}
+:root[data-skin="paper"] .song:hover{background:var(--paper-hover)}
+:root[data-skin="paper"] .song.now{background:var(--accent-soft)}
+:root[data-skin="paper"] .song.now .t{color:var(--accent)}
+:root[data-skin="paper"] .art{border-radius:4px}
+:root[data-skin="paper"] .rbtn.play{color:var(--ink)}
+:root[data-skin="paper"] .song.now .rbtn.play{color:var(--accent)}
+:root[data-skin="paper"] .badge{opacity:.85}
+/* wide windows: title | artist | album in columns, like a record-shop catalogue */
+@media (min-width:1100px){
+  :root[data-skin="paper"] .song .s-main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:center}
+  :root[data-skin="paper"] .song .s-l2{display:contents}
+  :root[data-skin="paper"] .song .s-right{min-width:156px;justify-content:flex-end}
+  :root[data-skin="paper"] .song .s-l2 .sep{display:none}
+  :root[data-skin="paper"] .song .s-l2 [data-artist],:root[data-skin="paper"] .song .s-l2 .unk{grid-column:2;grid-row:1;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:var(--muted)}
+  :root[data-skin="paper"] .song .s-l2 [data-album]{grid-column:3;grid-row:1;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:var(--muted)}
+}
+
+/* ---------- player bar ---------- */
+:root[data-skin="paper"] .tbtn:hover{background:var(--paper-hover)}
+:root[data-skin="paper"] .tbtn.big,:root[data-skin="paper"] .tbtn.big:hover{background:var(--accent);color:var(--accent-ink)}
+:root[data-skin="paper"] input[type=range]{background:linear-gradient(var(--accent),var(--accent)) 0/var(--p,0%) 100% no-repeat,var(--line)}
+:root[data-skin="paper"] input[type=range]::-webkit-slider-thumb{background:var(--accent)}
+:root[data-skin="paper"] .pl-cover img,:root[data-skin="paper"] .pl-cover .art{border-radius:4px}
+
+/* ---------- menus and dialogs: a lighter sheet ---------- */
+:root[data-skin="paper"] .menu,:root[data-skin="paper"] .savepicker,:root[data-skin="paper"] dialog{background:var(--paper-tex) 0 0/512px 512px,var(--surface)}
+
+/* ---------- full-screen page on the same paper; the record is the focus ---------- */
 :root[data-skin="paper"] body{--np-top:var(--pp-top)!important;--np-bottom:var(--pp-bottom)!important;--np-ink:var(--pp-ink)!important;--np-mute:var(--pp-mute)!important;--np-off:var(--pp-off)!important}
+:root[data-skin="paper"] .nowplaying{background:var(--paper-tex) 0 0/512px 512px,radial-gradient(ellipse at 30% 45%,var(--pp-top),var(--pp-bottom))}
 :root[data-skin="paper"] .nowplaying .ly-scroll{--ly-on:var(--accent);--ly-off:var(--pp-off);scrollbar-color:var(--pp-line) transparent}
-:root[data-skin="paper"] .nowplaying .ly-line.cur{font-weight:700}
+:root[data-skin="paper"] .nowplaying .ly-line.cur{font-family:var(--serif);font-weight:700}
 :root[data-skin="paper"] .np-platter{box-shadow:var(--pp-shadow)}
 :root[data-skin="paper"] .np-disc{box-shadow:inset 0 0 0 1px var(--pp-edge)}
-:root[data-skin="paper"] .np-close,:root[data-skin="paper"] .np-close:hover{background:var(--pp-soft)}
-:root[data-skin="paper"] .nowplaying .ly-state .btn{background:var(--pp-soft);color:var(--pp-ink);border-color:var(--pp-line)}
+:root[data-skin="paper"] .np-close,:root[data-skin="paper"] .np-close:hover{background:transparent;box-shadow:inset 0 0 0 1px var(--pp-line)}
+:root[data-skin="paper"] .nowplaying .ly-state .btn{background:transparent;color:var(--pp-ink);border-color:var(--pp-line)}
 :root[data-skin="paper"] .nowplaying .ly-tools{border-top-color:var(--pp-line)}
 :root[data-skin="paper"] .nowplaying .ly-tbtn:hover,:root[data-skin="paper"] .nowplaying .ly-toggle[aria-pressed="true"]{background:var(--pp-soft);color:var(--pp-ink)}
-:root[data-skin="paper"] body.np-open .player{background:var(--pp-bottom);--danger:#b9412b;--surface-2:var(--pp-soft);--line:var(--pp-line);--accent-soft:var(--pp-soft);border-top-color:var(--pp-line)}
-:root[data-skin="paper"] body.np-open .tbtn.big{background:var(--pp-ink);color:var(--pp-top)}
+:root[data-skin="paper"] body.np-open .player{--accent:var(--paper-accent);--danger:var(--paper-danger);--bg:var(--pp-top);--surface-2:var(--pp-soft);--line:var(--pp-line);--accent-soft:var(--pp-soft);background:var(--paper-tex) 0 0/512px 512px fixed,var(--pp-top);border-top-color:var(--pp-line)}
