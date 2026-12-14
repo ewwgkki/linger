@@ -56,22 +56,3 @@ If this policy changes, the new version will be posted here with a new effective
 ## Contact
 
 Questions about privacy can be sent by opening an issue at <https://github.com/ewwgkki/linger/issues>.
-
----
-
-# Linger 隐私政策（中文）
-
-**生效日期：2026 年 12 月 14 日**
-
-本中文版本仅为方便阅读，如与英文版本有出入，以英文版本为准。
-
-- Linger（余音）是免费开源的音乐播放器，没有广告、没有账号、没有数据统计，也不收集、出售或分享任何个人数据。
-- 曲库索引、歌单、收藏、播放次数和听歌记录、设置、缓存的歌词和封面，都只保存在你的设备上，不会上传。Linger 从不修改或删除你的音乐文件。
-- 只有以下情况会联网：
-  - 在线歌词：向 LRCLIB 和网易云音乐发送歌名、歌手（LRCLIB 可能还会收到专辑名和时长）。网易云歌词可在设置中关闭。
-  - 在线补全封面：向网易云音乐和 Apple iTunes 搜索发送歌名或专辑名和歌手。可在设置中关闭。
-  - 手动搜索歌词或封面：发送你在搜索框里输入的文字，仅在你点“搜索”时进行。
-  - 检查更新：访问 GitHub 上的 Linger 发布页（桌面版和 GitHub 下载的安卓版）；桌面版可在设置中关闭自动检查。Google Play 版本通过 Google Play 更新。
-- 这些服务能看到你的 IP 地址（任何联网请求都是如此），但 Linger 不会发送账号、设备标识、广告 ID 或位置等任何能识别你的信息。
-- 安卓权限：读取音频（找到并播放手机里的歌）、媒体播放前台服务（熄屏后继续播放，并在通知栏和锁屏显示播放控制）、网络（在线歌词和封面）；GitHub 下载的版本还有“安装应用”权限，用于把下载好的更新交给系统安装器，安装前系统会让你确认。
-- 如有问题，请在 <https://github.com/ewwgkki/linger/issues> 提交 issue。
