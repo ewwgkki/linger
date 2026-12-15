@@ -1,0 +1,2 @@
+安卓版适配横屏和车机屏幕（侧边导航、并排歌词），深色模式跟随系统，并支持 32 位车机。
+Android now fits landscape and car screens (side rail, lyrics beside the record), follows the system dark mode, and runs on 32-bit head units.

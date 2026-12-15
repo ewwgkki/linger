@@ -887,7 +887,9 @@ async function boot() {
   await initI18n(isMock ? new URLSearchParams(location.search).get('lang') || undefined : undefined);
   applyI18n();
   initSheet();
-  for (const b of $('nav').children) b.onclick = () => (b.dataset.tab === tab ? popToRoot(tab) : showTab(b.dataset.tab));
+  for (const b of $('nav').querySelectorAll('[data-tab]')) b.onclick = () => (b.dataset.tab === tab ? popToRoot(tab) : showTab(b.dataset.tab));
+  // landscape and car screens: settings sits in the side rail (on a phone it is the gear on the home page)
+  $('navset').onclick = () => { showTab('home'); popToRoot('home'); push('home', renderSettings); };
   window.__lingerBack = back;
   stacks.home.push(makePage(renderHome));
   stacks.lib.push(makePage(renderLibrary));

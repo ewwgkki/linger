@@ -91,6 +91,8 @@ class LingerPlugin(private val activity: Activity) : Plugin(activity) {
     r.put("bottom", SafeArea.bottom.toDouble())
     r.put("left", SafeArea.left.toDouble())
     r.put("right", SafeArea.right.toDouble())
+    // Android's own dark mode (car head units switch it at dusk); the WebView doesn't always pass it on
+    r.put("night", isNight(activity))
     invoke.resolve(r)
   }
 
