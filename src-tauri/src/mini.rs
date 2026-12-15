@@ -50,6 +50,10 @@ fn enter(window: &WebviewWindow, state: &AppState) -> tauri::Result<()> {
     if window.is_maximized()? {
         window.unmaximize()?;
     }
+    // the full window draws the theme under a see-through title bar; the small bar keeps a plain one
+    // (switch first: the switch keeps the frame and resizes what is inside it)
+    #[cfg(target_os = "macos")]
+    window.set_title_bar_style(tauri::TitleBarStyle::Visible)?;
     window.set_min_size(None::<LogicalSize<f64>>)?;
     window.set_size(LogicalSize::new(MINI_W, MINI_H))?;
     window.set_resizable(false)?;
@@ -66,6 +70,8 @@ fn leave(window: &WebviewWindow, state: &AppState) -> tauri::Result<()> {
     window.set_always_on_top(false)?;
     window.set_resizable(true)?;
     window.set_min_size(Some(LogicalSize::new(MIN_W, MIN_H)))?;
+    #[cfg(target_os = "macos")]
+    window.set_title_bar_style(tauri::TitleBarStyle::Overlay)?;
     let saved = state.db().setting(RESTORE_KEY).ok().flatten();
     match parse_rect(saved.as_deref()) {
         Some(r) => {

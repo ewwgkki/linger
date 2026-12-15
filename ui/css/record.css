@@ -41,6 +41,8 @@
 @media (min-width:761px){
   :root[data-skin="record"] .app{--side-w:264px}
   :root[data-skin="record"] .side{margin:12px 0 12px 12px;top:12px;height:calc(100dvh - 24px - var(--player-h));border-radius:26px;padding-bottom:20px}
+  /* macOS: the sidebar card starts below the red/yellow/green buttons */
+  html.mac-tb:root[data-skin="record"] .side{margin-top:34px;top:34px;height:calc(100dvh - 46px - var(--player-h));padding-top:22px}
 }
 
 /* Page header: a record sleeve with a disc peeking out */
