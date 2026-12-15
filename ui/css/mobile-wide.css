@@ -1,0 +1,99 @@
+/* Linger · 余音 — landscape screens: phones turned sideways, tablets and in-car Android head units
+   (1024×600, 1280×720, 1920×720 …). Same pages and themes as the phone, rearranged: the tab bar becomes
+   a side rail, the mini player a wide bar with big buttons, and the full-screen page puts the record and
+   the lyrics side by side. Touch targets are at least 56px so they can be hit at arm's length in a car.
+   Selectors use the ids so they win over the per-theme rules in mobile.css. */
+.wide-only{display:none}
+
+@media (orientation:landscape) and (min-width:720px){
+  :root{--rail-w:96px;--mini-h:88px;--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px)}
+  body{font-size:16px}
+
+  /* ---------- frame: rail | pages, wide player bar under the pages ---------- */
+  #app{display:grid;grid-template-columns:calc(var(--rail-w) + var(--left)) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:"nav stage" "nav mini"}
+  #stage{grid-area:stage}
+  #nav{grid-area:nav;flex-direction:column;justify-content:flex-start;gap:4px;height:auto;margin:0;border-radius:0;box-shadow:none;
+    border-top:0;border-right:1px solid var(--line);padding:calc(var(--top) + 16px) 0 calc(var(--bottom) + 16px) var(--left)}
+  #nav button{flex:none;height:78px;width:100%;font-size:12.5px;gap:5px}
+  #nav button svg.i{width:26px;height:26px}
+  [data-mtheme="paper"] #nav button svg.i{width:60px;height:34px;padding:4px 17px}
+  #nav #navset{display:flex;margin-top:auto}
+  [data-mtheme="record"] #nav{border-right:0}
+  [data-mtheme="fresh"] #nav button.on::after{bottom:auto;left:0;top:50%;width:4px;height:28px;margin-top:-14px;border-radius:0 3px 3px 0}
+
+  .page{padding:calc(var(--top) + 10px) calc(32px + var(--right)) 28px 32px}
+  .hdr h1{font-size:30px}
+  .hrow{margin:0 -32px;padding:0 32px;scroll-padding:0 32px}
+  .row{min-height:68px}
+  .row .cv{width:52px;height:52px}
+  .ib{width:52px;height:52px}
+
+  /* ---------- wide player bar ---------- */
+  #mini{grid-area:mini;height:var(--mini-h);margin:0 calc(16px + var(--right)) calc(var(--bottom) + 12px) 16px;padding:0 14px 0 14px;gap:6px}
+  [data-mtheme="record"] #mini,[data-mtheme="fresh"] #mini{border-radius:20px;border:0}
+  [data-mtheme="fresh"] #mini{box-shadow:var(--shadow)}
+  #mini .mini-open{gap:16px}
+  #mini .cv{width:62px;height:62px;border-radius:12px}
+  #mini .mini-t b{font-size:18px}
+  #mini .mini-t span{font-size:14px}
+  #mini .ib{width:64px;height:64px}
+  #mini .ib svg.i{width:30px;height:30px}
+  #miniprev{display:inline-grid}
+  #mini #minipp{width:68px;height:68px;margin:0 4px}
+  #opensettings{display:none} /* the rail has settings */
+  #mini .mini-prog{left:20px;right:20px;bottom:6px;height:3px}
+
+  /* ---------- full-screen player: record left, lyrics right ---------- */
+  #np{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);column-gap:12px;
+    grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;
+    grid-template-areas:"head head" "art title" "art ly" "art seek" "art tm" "art ctl" "art foot";
+    padding:var(--top) calc(20px + var(--right)) calc(var(--bottom) + 12px) calc(20px + var(--left))}
+  #np .np-head{grid-area:head;padding:6px 0 0}
+  #nppager{display:contents}
+  #np .np-disc-pane{grid-area:art;min-height:0}
+  #np .np-ly-pane{grid-area:ly;min-height:0}
+  #npdots,#nplyrics{display:none}
+  #np .np-title{grid-area:title;padding:4px 8px 0 28px}
+  #np .np-t b{font-size:26px}
+  #np .np-t span{font-size:16px}
+  #np .np-seek{grid-area:seek;padding:8px 28px 0}
+  #np .np-tm{grid-area:tm;padding:0 28px;font-size:13px}
+  #np .np-ctl{grid-area:ctl;padding:4px 16px 0;justify-content:space-between}
+  #np .np-ctl .ib{width:60px;height:60px}
+  #np .np-ctl .big svg.i{width:36px;height:36px}
+  #np .np-ctl .pp{width:84px;height:84px}
+  #np .np-foot{grid-area:foot;justify-content:center;gap:28px;padding:10px 0 0}
+  #np .np-foot button{flex-direction:row;gap:8px;font-size:14px;min-width:0;height:48px;padding:0 14px}
+  #np .disc{width:min(38vw,calc(100vh - var(--top) - var(--bottom) - 110px),460px)}
+  [data-mtheme="fresh"] #np .np-art{width:min(36vw,calc(100vh - var(--top) - var(--bottom) - 120px),440px)}
+  #np .ly-line{font-size:22px}
+  #np .ly-line.plain{font-size:18px}
+
+  /* sheets: a centred panel, not a full-width drawer */
+  .sheet{left:50%;right:auto;width:min(560px,calc(100vw - 48px));transform:translateX(-50%);max-height:90vh}
+  .toast{bottom:calc(var(--mini-h) + var(--bottom) + 24px);left:calc(var(--rail-w) + 16px)}
+}
+
+/* short car screens (1024×600, or 1920×720 at 1.5× = 1280×480): tighter vertical spacing, same tap sizes */
+@media (orientation:landscape) and (min-width:720px) and (max-height:620px){
+  :root{--mini-h:76px}
+  #nav button{height:64px}
+  #nav button span{font-size:11.5px}
+  #mini .cv{width:54px;height:54px}
+  #mini #minipp{width:60px;height:60px}
+  #np .np-t b{font-size:22px}
+  #np .np-ctl .pp{width:70px;height:70px}
+  #np .np-foot{padding-top:4px}
+  #np .np-foot button{height:42px}
+  #np .ly-line{font-size:19px;padding-block:7px}
+}
+@media (orientation:landscape) and (min-width:720px) and (max-height:500px){
+  #nav{gap:0;padding-top:calc(var(--top) + 6px)}
+  #nav button{height:56px;gap:2px}
+  [data-mtheme="paper"] #nav button svg.i{height:30px}
+  /* no row to spare: queue and sleep timer move up into the top bar, in place of the "正在播放" label */
+  #np .np-foot{grid-area:head;align-self:center;justify-self:center;padding:0;gap:12px;position:relative;z-index:1}
+  #np .np-kicker{display:none}
+  #np .np-head{padding-top:0}
+}

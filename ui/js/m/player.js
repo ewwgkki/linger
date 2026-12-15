@@ -174,8 +174,17 @@ export function closeNowPlaying() {
   systemBars();
 }
 
+/** Landscape and car screens: the record and the lyrics sit side by side, so there is no pager. */
+const wide = matchMedia('(orientation:landscape) and (min-width:720px)');
+
 function pageChanged() {
   const pager = $('nppager');
+  if (wide.matches) {
+    $('npkicker').textContent = t('m.nowPlaying');
+    $('nplyfind').hidden = false;
+    lyricsShown(npOpen);
+    return;
+  }
   const onLyrics = pager.scrollLeft > pager.clientWidth / 2;
   [...$('npdots').children].forEach((d, i) => d.classList.toggle('on', i === (onLyrics ? 1 : 0)));
   $('npkicker').textContent = t(onLyrics ? 'm.lyrics' : 'm.nowPlaying');
@@ -334,6 +343,8 @@ export function initPlayer(c) {
   $('miniopen').onclick = () => openNowPlaying();
   $('minipp').onclick = toggle;
   $('mininext').onclick = () => call('player_next');
+  $('miniprev').onclick = () => call('player_prev');
+  wide.addEventListener('change', pageChanged);
   $('nppp').onclick = toggle;
   $('npnext').onclick = () => call('player_next');
   $('npprev').onclick = () => call('player_prev');
