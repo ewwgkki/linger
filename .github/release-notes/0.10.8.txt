@@ -1,0 +1,2 @@
+修复：竖屏手机底栏多出的「设置」按钮已去掉。
+Fixed: the extra Settings button in the phone tab bar is gone.
