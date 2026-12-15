@@ -1,6 +1,7 @@
 // Phone player: mirrors the backend player (`player://state` / `player://pos`), drives the mini bar,
 // the full-screen page (record + lyrics), the play queue sheet and the sleep timer.
 import { api, isMock } from '../api.js';
+import { isDark } from '../platform.js';
 import { t } from '../i18n.js';
 import { esc, mmss, playable } from '../util.js';
 import { ly, subscribe, holdView, reload, nowMs, isPlaying, onClock, onSong, onPos, seekTo } from '../lyrics.js';
@@ -117,13 +118,12 @@ function seek(secs) {
 let npOpen = false;
 let shownCover = null;
 let colorSeq = 0;
-const darkMode = matchMedia('(prefers-color-scheme: dark)');
 /** Status bar icons: light over the player page, else following the page colours. */
 export function systemBars() {
   if (isMock) return;
   // the record and wine themes' player page is a dark backdrop; the others stay light unless the phone is dark
   const darkPage = npOpen && ['record', 'wine'].includes(document.documentElement.dataset.mtheme);
-  api.invoke('android_system_bars', { light: !darkPage && !darkMode.matches }).catch(() => {});
+  api.invoke('android_system_bars', { light: !darkPage && !isDark() }).catch(() => {});
 }
 export const nowPlayingOpen = () => npOpen;
 
@@ -392,7 +392,7 @@ export function initPlayer(c) {
     api.invoke('player_state').then(applyState).catch(() => {});
     kick();
   });
-  darkMode.addEventListener('change', systemBars);
+  window.addEventListener('linger-scheme', systemBars);
 
   api.listen('player://state', applyState);
   api.listen('player://pos', ({ pos }) => {

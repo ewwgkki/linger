@@ -138,6 +138,9 @@ pub struct Insets {
     pub bottom: f64,
     pub left: f64,
     pub right: f64,
+    /// Android's dark mode is on (older builds of the plugin don't send it)
+    #[serde(default)]
+    pub night: bool,
 }
 
 /// How much of the screen the status bar, gesture bar and camera cutout cover (CSS pixels).
