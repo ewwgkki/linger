@@ -2,12 +2,15 @@
    mode, dark brown in dark mode) with fine low-contrast fibres. Flat surfaces, hairline separators,
    a serif for big titles, the accent kept for playback and the current item only. The full-screen
    page stays on the same paper instead of taking the cover colour.
-   Texture: ui/img/paper-light.webp / paper-dark.webp, tiles with alpha made by scripts/paper-texture.py. */
+   Texture: ui/img/paper-light.webp / paper-dark.webp, tiles with alpha made by scripts/paper-texture.py.
+   Ink plum (墨梅): a branch in ink with cinnabar blossoms at the top of the library and over the record on the
+   full-screen page, a red 余音 seal by the app name and page titles, kai-style headings, cinnabar accent.
+   Masks: ui/img/ink/plum-branch.webp, plum-flowers.webp, seal.webp, drawn by scripts/ink-plum.py. */
 
 /* ---------- tokens ---------- */
 :root[data-skin="paper"]{
   --bg:#f3e9d9; --side:#e9dcc8; --surface:#f7efe3; --surface-2:#e9dcc8; --ink:#382b23; --muted:#887767; --faint:#ad9c89; --line:#d8c8b3;
-  --accent:#a65d32; --paper-accent:#a65d32; --paper-danger:#a4432c; --accent-ink:#fbf4ea; --accent-soft:rgba(166,93,50,.13); --link:#887767; --danger:#a4432c;
+  --accent:#a93c2c; --paper-accent:#a93c2c; --paper-danger:#a4432c; --accent-ink:#fbf4ea; --accent-soft:rgba(169,60,44,.11); --plum:#b8443a; --plum-ink:#2b241f; --plum-op:.62; --plum-np:.85; --link:#887767; --danger:#a4432c;
   --paper-tex:url(../img/paper-light.webp); --paper-hover:rgba(120,85,50,.06); --side-tint:rgba(150,110,70,.07);
   --serif:Georgia,"Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
   --shadow:0 1px 2px rgba(60,40,20,.08),0 10px 28px rgba(60,40,20,.12);
@@ -15,14 +18,14 @@
 }
 @media (prefers-color-scheme:dark){:root[data-skin="paper"]:not([data-theme="light"]){
   --bg:#29231f; --side:#352c26; --surface:#302823; --surface-2:#3b3129; --ink:#e9ddcb; --muted:#a99a87; --faint:#7d6f61; --line:#51443a;
-  --accent:#d58a48; --paper-accent:#d58a48; --paper-danger:#e07b5f; --accent-ink:#2a1d14; --accent-soft:rgba(213,138,72,.16); --link:#a99a87; --danger:#e07b5f;
+  --accent:#d9654e; --paper-accent:#d9654e; --paper-danger:#e07b5f; --accent-ink:#2a1d14; --accent-soft:rgba(217,101,78,.15); --plum:#d0584a; --plum-ink:#efe3cf; --plum-op:.6; --plum-np:.55; --link:#a99a87; --danger:#e07b5f;
   --paper-tex:url(../img/paper-dark.webp); --paper-hover:rgba(255,235,210,.04); --side-tint:rgba(255,235,210,.035);
   --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.4);
   --pp-top:#29231f; --pp-bottom:#231e1a; --pp-ink:#e9ddcb; --pp-mute:#a99a87; --pp-off:#7d6f61; --pp-soft:rgba(255,240,220,.07); --pp-line:#51443a; --pp-shadow:0 22px 48px rgba(0,0,0,.5); --pp-edge:rgba(255,255,255,.1); color-scheme:dark
 }}
 :root[data-skin="paper"][data-theme="dark"]{
   --bg:#29231f; --side:#352c26; --surface:#302823; --surface-2:#3b3129; --ink:#e9ddcb; --muted:#a99a87; --faint:#7d6f61; --line:#51443a;
-  --accent:#d58a48; --paper-accent:#d58a48; --paper-danger:#e07b5f; --accent-ink:#2a1d14; --accent-soft:rgba(213,138,72,.16); --link:#a99a87; --danger:#e07b5f;
+  --accent:#d9654e; --paper-accent:#d9654e; --paper-danger:#e07b5f; --accent-ink:#2a1d14; --accent-soft:rgba(217,101,78,.15); --plum:#d0584a; --plum-ink:#efe3cf; --plum-op:.6; --plum-np:.55; --link:#a99a87; --danger:#e07b5f;
   --paper-tex:url(../img/paper-dark.webp); --paper-hover:rgba(255,235,210,.04); --side-tint:rgba(255,235,210,.035);
   --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.4);
   --pp-top:#29231f; --pp-bottom:#231e1a; --pp-ink:#e9ddcb; --pp-mute:#a99a87; --pp-off:#7d6f61; --pp-soft:rgba(255,240,220,.07); --pp-line:#51443a; --pp-shadow:0 22px 48px rgba(0,0,0,.5); --pp-edge:rgba(255,255,255,.1); color-scheme:dark
@@ -100,3 +103,29 @@
 :root[data-skin="paper"] .nowplaying .ly-tools{border-top-color:var(--pp-line)}
 :root[data-skin="paper"] .nowplaying .ly-tbtn:hover,:root[data-skin="paper"] .nowplaying .ly-toggle[aria-pressed="true"]{background:var(--pp-soft);color:var(--pp-ink)}
 :root[data-skin="paper"] body.np-open .player{--accent:var(--paper-accent);--danger:var(--paper-danger);--bg:var(--pp-top);--surface-2:var(--pp-soft);--line:var(--pp-line);--accent-soft:var(--pp-soft);background:var(--paper-tex) 0 0/512px 512px fixed,var(--pp-top);border-top-color:var(--pp-line)}
+
+/* ---------- ink plum (墨梅) ---------- */
+:root[data-skin="paper"]{--kai:Georgia,"KaiTi","STKaiti","Kaiti SC","Kaiti TC",serif}
+:root[data-skin="paper"] .hero h1{font-family:var(--kai);font-weight:400;letter-spacing:.05em}
+:root[data-skin="paper"] .logo b{font-family:var(--kai);font-weight:400;font-size:19px;letter-spacing:.12em}
+:root[data-skin="paper"] .side h4,:root[data-skin="paper"] .kicker{font-family:var(--kai);font-weight:400;letter-spacing:.3em}
+:root[data-skin="paper"] .np-meta h2{font-family:var(--kai);font-weight:400;letter-spacing:.06em}
+:root[data-skin="paper"] .nowplaying .ly-line,:root[data-skin="paper"] .nowplaying .ly-line.cur{font-family:var(--kai)}
+:root[data-skin="paper"] .nowplaying .ly-line.cur{font-weight:400}
+/* seal: after the app name and the big page title */
+:root[data-skin="paper"] .logo b::after,:root[data-skin="paper"] .hero h1::after{content:"";display:inline-block;width:24px;height:24px;margin-left:10px;vertical-align:-3px;background:url(../img/ink/seal.webp) center/contain no-repeat;opacity:.92}
+:root[data-skin="paper"] .np-meta::after{content:"";display:block;width:28px;height:28px;margin:10px auto 0;background:url(../img/ink/seal.webp) center/contain no-repeat;opacity:.92}
+:root[data-skin="paper"] .hero h1::after{width:30px;height:30px;margin-left:14px;vertical-align:4px;transform:rotate(-3deg)}
+/* library: a branch reaching in from the top right, scrolls away with the page */
+:root[data-skin="paper"] .main{position:relative;overflow-x:clip}
+:root[data-skin="paper"] .main>.content{position:relative;z-index:1}
+:root[data-skin="paper"] .main::before,:root[data-skin="paper"] .main::after{content:"";position:absolute;z-index:0;pointer-events:none;top:66px;right:-70px;width:520px;height:371px;transform:scaleX(-1);opacity:var(--plum-op);-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
+:root[data-skin="paper"] .main::before{--m:url(../img/ink/plum-branch.webp);background:var(--plum-ink)}
+:root[data-skin="paper"] .main::after{--m:url(../img/ink/plum-flowers.webp);background:var(--plum)}
+@media (max-width:899px){:root[data-skin="paper"] .main::before,:root[data-skin="paper"] .main::after{display:none}}
+/* full-screen page: the branch leans in over the record from the top left */
+:root[data-skin="paper"] .nowplaying>.np-stage{position:relative;z-index:1}
+:root[data-skin="paper"] .nowplaying>.np-close{z-index:2}
+:root[data-skin="paper"] .nowplaying::before,:root[data-skin="paper"] .nowplaying::after{content:"";position:absolute;z-index:0;pointer-events:none;left:110px;top:-60px;width:min(760px,60vw);aspect-ratio:1400/1000;opacity:var(--plum-np);-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
+:root[data-skin="paper"] .nowplaying::before{--m:url(../img/ink/plum-branch.webp);background:var(--plum-ink)}
+:root[data-skin="paper"] .nowplaying::after{--m:url(../img/ink/plum-flowers.webp);background:var(--plum)}
