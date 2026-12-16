@@ -2,9 +2,12 @@
 import { t, onLanguage } from './i18n.js';
 import { api } from './api.js';
 import { esc } from './util.js';
+import { toast, hideToast, openSettings } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTO_CHECK_DELAY = 4000;
+/** The newest version a quiet check already announced (each new version is announced once). */
+const TOLD_KEY = 'linger.updTold';
 
 export const initialUpdate = () => ({ phase: 'idle', version: '', notes: '', pct: 0, error: '', showNotes: false });
 
@@ -82,6 +85,7 @@ async function check(manual) {
   try {
     const info = await api.invoke('update_check', { manual });
     if (info || manual) send({ type: 'found', info, manual });
+    if (info && !manual) tellOnce(info.version);
   } catch (e) {
     console.error('update_check', e);
     send({ type: 'checkFailed', manual, error: errKey(e) });
@@ -101,6 +105,23 @@ async function act(name) {
     send({ type: 'install' });
     try { await api.invoke('update_install'); } catch (e) { console.error('update_install', e); send({ type: 'installFailed', error: errKey(e) }); }
   }
+}
+
+/** A quiet check found a new version: say so once per version, with a button to update. */
+function tellOnce(version) {
+  let told = '';
+  try { told = localStorage.getItem(TOLD_KEY) || ''; } catch (_) { /* ignore */ }
+  if (told === version) return;
+  try { localStorage.setItem(TOLD_KEY, version); } catch (_) { /* ignore */ }
+  toast(t('update.available', { version }), {
+    icon: 'up',
+    autoHide: 20000,
+    actions: [
+      { label: t('update.later'), run: hideToast },
+      // the About page shows the download progress and the install button
+      { label: t('update.download'), run: () => { hideToast(); openSettings('about'); act('download'); } },
+    ],
+  });
 }
 
 function paintVersion(version) {

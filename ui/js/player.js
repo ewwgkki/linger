@@ -46,7 +46,11 @@ export function sourceLabel() {
 /** Forget the source (playback started some other way, e.g. adding to an empty queue). */
 export function clearSource() { source = null; }
 
-const songById = (id) => (id && ctx.lib.songs.find((s) => s.id === id)) || null;
+// every song the queue can hold: shown, hidden (still plays from playlists) and spare copies of a
+// merged song (they stand for the copy that is shown), not only the library list
+const songById = (id) => (id && ctx.songsById.get(id)) || null;
+/** Id of the row that stands for the playing song (a spare copy shows as its merged song). */
+const rowId = (id) => { const s = songById(id); return s ? s.id : id; };
 
 /** How much room the bar takes at the bottom. Not measured in the mini player, where the bar
  *  fills the window: that height is wrong for the full window and would hide the panels above it. */
@@ -89,13 +93,14 @@ export function showSaved() {
 
 /** Highlights the playing row among the rendered rows. */
 export function markRows() {
-  document.querySelectorAll('#view .song').forEach((r) => r.classList.toggle('now', !!ps.id && r.dataset.id === ps.id));
+  const id = ps.id && rowId(ps.id);
+  document.querySelectorAll('#view .song').forEach((r) => r.classList.toggle('now', !!id && r.dataset.id === id));
 }
 
 function applyState(st) {
   const prevId = ps.id;
   ps = { ...ps, ...st };
-  ctx.nowId = ps.id;
+  ctx.nowId = ps.id && rowId(ps.id);
   const bar = $('player');
   const wasHidden = bar.hidden;
   bar.hidden = !ps.id;
@@ -174,8 +179,8 @@ export const toggle = () => { if (ps.id) call('player_toggle'); };
  * known source it only looks in the current list.
  */
 export function revealNow(force) {
-  const id = ps.id;
-  if (!id) return;
+  if (!ps.id) return;
+  const id = rowId(ps.id);
   const find = () => (ctx.view && ctx.view.vlist ? ctx.list.findIndex((s) => s.id === id) : -1);
   let i = find();
   if (i < 0 && force && source) {
@@ -186,7 +191,7 @@ export function revealNow(force) {
       // the page shows "loading" and renders once its items arrive (that render runs first)
       const tab = source.tab;
       loadItems(pid).then(() => {
-        if (ps.id === id && ctx.state.tab === tab && (tab === 'fav' || ctx.state.pl === pid)) scrollToRow(find(), id, true);
+        if (rowId(ps.id) === id && ctx.state.tab === tab && (tab === 'fav' || ctx.state.pl === pid)) scrollToRow(find(), id, true);
       }, () => {});
       return;
     }
@@ -303,6 +308,7 @@ export function initPlayer(c) {
 
 /** Library reloaded: refresh the now-playing labels (titles, covers may have changed). */
 export function libraryChanged() {
-  if (ps.id) renderNow();
+  if (ctx) ctx.nowId = ps.id && rowId(ps.id); // the first load comes before initPlayer
+  if (ps.id) { renderNow(); markRows(); }
   refreshNowPlaying();
 }
