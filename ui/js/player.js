@@ -308,7 +308,7 @@ export function initPlayer(c) {
 
 /** Library reloaded: refresh the now-playing labels (titles, covers may have changed). */
 export function libraryChanged() {
-  ctx.nowId = ps.id && rowId(ps.id);
+  if (ctx) ctx.nowId = ps.id && rowId(ps.id); // the first load comes before initPlayer
   if (ps.id) { renderNow(); markRows(); }
   refreshNowPlaying();
 }
