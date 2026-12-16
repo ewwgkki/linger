@@ -316,6 +316,17 @@ pub fn refresh_gain(app: &AppHandle) {
     }
 }
 
+/// Songs just hidden from the library leave the queue (the one playing now finishes first), so
+/// "next" does not land on songs the user no longer sees.
+pub fn drop_hidden(app: &AppHandle, ids: &[String]) {
+    let set: std::collections::HashSet<String> = ids.iter().cloned().collect();
+    let state = app.state::<AppState>();
+    let changed = state.player.inner().queue.drop_songs(&set);
+    if changed {
+        emit_queue(app);
+    }
+}
+
 /// Songs whose files were renamed keep their place in the queue.
 pub fn follow_renames(app: &AppHandle, moved: &[(String, String)]) {
     if moved.is_empty() {

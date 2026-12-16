@@ -2,7 +2,7 @@
 //! Playback never runs out by itself: at the end of the list it starts over (with a fresh
 //! shuffle when shuffle is on). Only the user stops it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -262,6 +262,30 @@ impl Queue {
         }
     }
 
+    /// Takes `ids` out of the queue (songs just hidden from the library). The song at the
+    /// current place stays, so whatever is playing is not cut off; the rest of the list and the
+    /// user queue lose them. Returns whether anything changed.
+    pub fn drop_songs(&mut self, ids: &HashSet<String>) -> bool {
+        let up_before = self.up.len();
+        self.up.retain(|id| !ids.contains(id));
+        let cur = self.order.get(self.pos).copied();
+        let n = self.items.len();
+        let mut new_index = vec![None; n];
+        let mut items = Vec::with_capacity(n);
+        for (i, id) in std::mem::take(&mut self.items).into_iter().enumerate() {
+            if Some(i) == cur || !ids.contains(&id) {
+                new_index[i] = Some(items.len());
+                items.push(id);
+            }
+        }
+        let changed = items.len() != n || self.up.len() != up_before;
+        let kept_before = self.order[..self.pos.min(self.order.len())].iter().filter(|&&o| new_index[o].is_some()).count();
+        self.order = self.order.iter().filter_map(|&o| new_index[o]).collect();
+        self.pos = kept_before.min(self.order.len().saturating_sub(1));
+        self.items = items;
+        changed
+    }
+
     pub fn clear_up(&mut self) {
         self.up.clear();
     }
@@ -503,6 +527,20 @@ mod tests {
             out.push(q.next(auto).unwrap().to_string());
         }
         out
+    }
+
+    #[test]
+    fn hidden_songs_leave_the_queue_but_the_playing_one_stays() {
+        let mut q = Queue::new(1);
+        q.play_list(items(6), 2, false); // order c d e f a b, playing c
+        q.next(false); // d
+        q.add_last(vec!["e".into(), "x".into()]);
+        let gone: HashSet<String> = ["d", "e", "a"].iter().map(|s| s.to_string()).collect();
+        assert!(q.drop_songs(&gone));
+        assert_eq!(q.current(), Some("d"));
+        assert_eq!(q.up_next(), ["x"]);
+        assert!(!q.drop_songs(&gone)); // the playing one is kept again
+        assert_eq!(walk(&mut q, true, 5), ["d", "x", "f", "b", "c"]);
     }
 
     #[test]

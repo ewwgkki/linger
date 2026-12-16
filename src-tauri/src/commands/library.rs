@@ -284,14 +284,17 @@ pub fn dup_split(key: String, split: bool, state: State<'_, AppState>) -> Result
 /// Hides songs from the library (`hide`) or shows them again; their files are never touched.
 /// Returns how many songs changed.
 #[tauri::command(async)]
-pub fn set_songs_hidden(song_ids: Vec<String>, hide: bool, state: State<'_, AppState>) -> Result<usize, String> {
+pub fn set_songs_hidden(song_ids: Vec<String>, hide: bool, app: AppHandle, state: State<'_, AppState>) -> Result<usize, String> {
     let mut db = state.db();
     // a merged song is hidden (and shown again) with all of its copies
     let (_, shown, hidden) = library_parts(&db, &state.online(), false).map_err(err)?;
     let ids = dups::expand(&song_ids, if hide { &shown } else { &hidden });
     if hide {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
-        db.hide_songs(&ids, now).map_err(err)
+        let n = db.hide_songs(&ids, now).map_err(err)?;
+        drop(db);
+        super::player::drop_hidden(&app, &ids);
+        Ok(n)
     } else {
         db.unhide_songs(&ids).map_err(err)
     }
