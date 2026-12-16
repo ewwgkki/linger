@@ -1,0 +1,2 @@
+修复：隐藏的歌不会再被「下一首」播到；播放栏能显示隐藏歌曲的歌名；发现新版本时会弹出提示。
+Fixed: Next no longer plays hidden songs; the player bar shows their titles; Linger tells you when a new version is out.
