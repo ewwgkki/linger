@@ -81,6 +81,12 @@ svg.f{fill:currentColor;stroke:none}
 html.mac-tb{--safe-top:28px}
 html.mac-tb .tb-drag{display:block;position:fixed;left:0;right:0;top:0;height:28px;z-index:34}
 html.mac-tb .side{padding-top:40px}
+/* macOS draws a white scrollbar track when "show scroll bars: always" is on: keep every scrollbar in the theme */
+html.mac-tb ::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+html.mac-tb ::-webkit-scrollbar-track,html.mac-tb ::-webkit-scrollbar-corner{background:transparent}
+html.mac-tb ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 24%,transparent);border:2px solid transparent;border-radius:6px;background-clip:padding-box}
+html.mac-tb ::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+html.mac-tb:has(body.np-open)::-webkit-scrollbar{display:none}
 
 .main{min-width:0;display:flex;flex-direction:column}
 .topbar{position:sticky;top:0;z-index:15;display:flex;gap:10px;align-items:center;padding:14px 32px;padding-top:max(14px,var(--safe-top,env(safe-area-inset-top,0px)));background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent}
