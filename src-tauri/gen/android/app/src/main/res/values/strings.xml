@@ -2,4 +2,17 @@
     <string name="app_name">"Linger"</string>
     <string name="main_activity_title">"Linger"</string>
     <string name="playback_channel">Playback</string>
+    <!-- Android Auto -->
+    <string name="auto_songs">Songs</string>
+    <string name="auto_albums">Albums</string>
+    <string name="auto_artists">Artists</string>
+    <string name="auto_playlists">Playlists</string>
+    <string name="auto_liked">Liked songs</string>
+    <string name="auto_added">Recently added</string>
+    <string name="auto_played">Recently played</string>
+    <string name="auto_open_phone">Open Linger on your phone first</string>
+    <plurals name="auto_song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
 </resources>

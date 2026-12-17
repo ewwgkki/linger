@@ -1,3 +1,14 @@
 <resources>
     <string name="playback_channel">播放</string>
+    <string name="auto_songs">歌曲</string>
+    <string name="auto_albums">专辑</string>
+    <string name="auto_artists">歌手</string>
+    <string name="auto_playlists">歌单</string>
+    <string name="auto_liked">我喜欢的音乐</string>
+    <string name="auto_added">最近添加</string>
+    <string name="auto_played">最近播放</string>
+    <string name="auto_open_phone">请先在手机上打开 Linger</string>
+    <plurals name="auto_song_count">
+        <item quantity="other">%d 首</item>
+    </plurals>
 </resources>

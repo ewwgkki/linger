@@ -4,6 +4,7 @@ pub mod android;
 #[cfg(any(mobile, test))]
 pub mod apkupdate;
 pub mod backup;
+pub mod carbrowse;
 pub mod import;
 pub mod loudness;
 pub mod lyrics;
