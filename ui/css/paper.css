@@ -36,6 +36,8 @@
    over scrolling content (top bar, player bar) carry the same tile, pinned to the window so it lines up;
    both stay put on screen, so a fixed background costs no repaint while the list scrolls. */
 :root[data-skin="paper"] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--paper-tex) 0 0/512px 512px}
+/* the page scrollbar sits outside that sheet: give its gutter the same paper so the right edge has no flat strip */
+:root[data-skin="paper"]:not(.android) body::-webkit-scrollbar{background:var(--paper-tex) 0 0/512px 512px,var(--bg)}
 :root[data-skin="paper"] .side{background:var(--side-tint);border-right:1px solid var(--line)}
 :root[data-skin="paper"] .topbar{background:var(--paper-tex) 0 0/512px 512px fixed,var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 :root[data-skin="paper"] .player{background:var(--paper-tex) 0 0/512px 512px fixed,var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:1px solid var(--line);box-shadow:none}
