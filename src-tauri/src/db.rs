@@ -878,6 +878,13 @@ impl Db {
             params![song_id, at, secs, snap.title, snap.artist, snap.album])?;
         Ok(())
     }
+    /// Songs played lately, the latest first (each once).
+    pub fn recent_song_ids(&self, limit: usize) -> Result<Vec<String>> {
+        let mut st = self.conn.prepare(
+            "SELECT song_id FROM plays GROUP BY song_id ORDER BY max(at) DESC, max(id) DESC LIMIT ?1")?;
+        let v = st.query_map([limit as i64], |r| r.get(0))?.collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(v)
+    }
     /// Most played songs since `since` (the same title and artist count as one song).
     fn recap_songs(&self, since: i64, limit: usize) -> Result<Vec<RecapSong>> {
         let mut st = self.conn.prepare(
@@ -1576,6 +1583,15 @@ mod tests {
         assert_eq!(items[0].snap.title, "A"); assert_eq!(items[0].snap.size, 101);
         assert_eq!(items[1].snap.title, "B");
         assert_eq!(db.favorites().unwrap().len(), 2);
+    }
+    #[test] fn recent_song_ids_latest_first_once_each() {
+        let db = Db::open_in_memory().unwrap();
+        let snap = Snapshot { title: "t".into(), artist: "a".into(), album: "b".into(), duration: 1.0, size: 1 };
+        for (id, at) in [("x", 1), ("y", 2), ("x", 3), ("z", 3)] {
+            db.record_play(id, &snap, at, 30.0).unwrap();
+        }
+        assert_eq!(db.recent_song_ids(10).unwrap(), ["z", "x", "y"]);
+        assert_eq!(db.recent_song_ids(1).unwrap(), ["z"]);
     }
     #[test] fn favorites_order_and_toggle() {
         let mut db = Db::open_in_memory().unwrap();

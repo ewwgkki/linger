@@ -83,6 +83,14 @@ class LingerPlugin(private val activity: Activity) : Plugin(activity) {
     MediaHub.waitCommand(invoke)
   }
 
+  /** Rust answers a question from the car (`MediaHub.ask`): `{ req, items }` or `{ req, path }`. */
+  @Command
+  fun mediaAnswer(invoke: Invoke) {
+    val a = invoke.getArgs()
+    MediaHub.answer(a.optLong("req", 0L), a)
+    invoke.resolve()
+  }
+
   /** Status bar / gesture bar / cutout sizes in CSS pixels. */
   @Command
   fun insets(invoke: Invoke) {
