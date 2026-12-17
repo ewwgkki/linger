@@ -32,6 +32,7 @@ pub mod scan;
 pub mod state;
 pub mod tags;
 pub mod text;
+pub mod titlebar;
 #[cfg(desktop)]
 pub mod tray;
 #[cfg(mobile)]
@@ -172,6 +173,7 @@ pub fn run() {
             backup::backup_open_folder,
             recap::recap_stats,
             mini::window_mini,
+            titlebar::window_caption,
             rename::rename_preview,
             rename::rename_apply,
             rename::rename_last,
