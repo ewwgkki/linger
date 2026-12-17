@@ -80,6 +80,7 @@ Screenshots use made-up demo songs.
 - **Messy file names are handled.** It reads both `Artist - Title` and `Title - Artist`, and you can swap them for any song in one click.
 - **Duplicates merged for you.** The same song in several folders shows once, and Linger plays the best-quality copy. You can review the copies in **Settings > Library**, and no file is ever deleted.
 - **No ads, no account, no tracking.** There is no analytics or telemetry. The only network requests are the lyric and cover lookups and update checks described under [Privacy](#privacy).
+- **Fits any screen.** On a computer the layout grows with the window. On Android it suits portrait phones, landscape tablets, foldables and wide in-car head units such as 1024×600 and 1920×720, with a side rail and the lyrics beside the record.
 - **Feels like a real desktop app.** Media keys, the Windows media overlay or Mac Control Center, the system tray or menu bar, in-app updates and picking up where you left off all work out of the box.
 
 ## Features
@@ -125,6 +126,7 @@ Screenshots use made-up demo songs.
 **Look and feel**
 
 - Four themes, Classic, Paper, Fresh and Record, each with light and dark modes that follow your system.
+- Adapts to the screen: on Windows and Mac the interface scales up on large windows; on Android there is a portrait layout for phones and a wide layout for landscape tablets, foldables and car head units (for example 1024×600 or 1920×720), which follows the system's dark mode.
 - English and Simplified Chinese. Choose during installation on Windows, or any time in Settings.
 - Shortcuts: `L` lyrics, `Q` queue, `/` search, `Ctrl+A` (`⌘A` on Mac) select all, `Esc` close.
 
