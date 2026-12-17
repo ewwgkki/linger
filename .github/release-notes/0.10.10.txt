@@ -1,0 +1,2 @@
+主题铺满整个窗口：Windows 标题栏跟随主题颜色，Mac 滚动条不再有白边；桌面版纸页主题加入墨梅。
+Themes reach every edge: the Windows title bar follows the theme colour, no white scrollbar track on Mac; the desktop Paper theme gets ink plum blossoms.
