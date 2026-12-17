@@ -38,6 +38,10 @@ tauri-plugin-updater = "2"
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 souvlaki = { version = "0.9.3", default-features = false }
 
+[target.'cfg(windows)'.dependencies]
+# title bar colour (titlebar.rs); already pulled in by Tauri
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2"
 unicode-normalization = "0.1"

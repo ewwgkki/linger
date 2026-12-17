@@ -3,6 +3,7 @@ import { initI18n, applyI18n, rememberLanguage, t, lang, onLanguage } from './i1
 import { api, isMock } from './api.js';
 import { songIndex } from './dups.js';
 import { isAndroid, initPlatform } from './platform.js';
+import { initTitlebar } from './titlebar.js';
 import { esc, playable, icon } from './util.js';
 import { info } from './library.js';
 import { renderSongs, QUALITIES, qLabel, rootLabel, fullPath, rowHeight } from './views/songs.js';
@@ -562,6 +563,7 @@ function fromHash() {
 // ---------- boot ----------
 async function boot() {
   initPlatform();
+  initTitlebar();
   const qs = new URLSearchParams(location.search);
   if (isMock && ['light', 'dark'].includes(qs.get('theme'))) document.documentElement.dataset.theme = qs.get('theme');
   // a language picked in the installer wins once, then Settings is in charge again
