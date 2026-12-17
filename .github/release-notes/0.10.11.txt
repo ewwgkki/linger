@@ -1,0 +1,2 @@
+窗口边缘不再有白条：Windows 和 Mac 的滚动条都跟随主题颜色，纸页主题右侧也是纸纹。
+No more light strips on the window edges: scrollbars follow the theme on Windows and Mac, and the Paper theme reaches the right edge.
