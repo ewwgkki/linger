@@ -1,0 +1,2 @@
+封面和歌词搜索改为手动：先改歌名歌手，再按「搜索」，输入框不再跳动。手机支持 Android Auto。
+Cover and lyrics search now wait for you to press Search, and the input boxes stay put. The phone app supports Android Auto.

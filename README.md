@@ -21,7 +21,7 @@
   ·
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
   ·
-  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.11/Linger-0.10.11.apk"><b>Download for Android</b></a>
+  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.12/Linger-0.10.12.apk"><b>Download for Android</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases</a>
 </p>
@@ -161,7 +161,7 @@ WMA, APE and Opus support is included. Later updates install from **Settings > A
 
 For phones, tablets and in-car Android head units with Android 7 or later (64-bit or 32-bit ARM). On a landscape screen Linger switches to a wide layout with a side rail and the lyrics beside the record.
 
-1. On the phone, [download Linger-0.10.11.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.11/Linger-0.10.11.apk).
+1. On the phone, [download Linger-0.10.12.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.12/Linger-0.10.12.apk).
 2. Open it and allow installing apps from your browser or file manager when Android asks.
 3. Open Linger and allow access to music. It asks whether to scan the whole phone or only the folders you pick; change this any time in **Settings > Music folders**.
 
