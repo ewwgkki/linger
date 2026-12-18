@@ -89,7 +89,7 @@ export function openCoverSearch(s, c) {
   $('cvsreset').hidden = !mates.some((x) => x.pc === 4);
   const d = $('coverdlg');
   if (!d.open) d.showModal();
-  // no search until 搜索 is pressed: the user often fixes the title or artist first (same as the phone)
+  // no search until Search is pressed: the user often fixes the title or artist first (same as the phone)
   seq++; hits = []; show(); say('');
   $('cvstitle').focus();
 }

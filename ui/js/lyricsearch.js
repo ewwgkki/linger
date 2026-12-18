@@ -107,7 +107,7 @@ export function openLyricSearch() {
   $('lysartist').value = s ? s.a : '';
   const d = $('lyricsdlg');
   if (!d.open) d.showModal();
-  // no search until 搜索 is pressed: the user often fixes the title or artist first (same as the phone)
+  // no search until Search is pressed: the user often fixes the title or artist first (same as the phone)
   searchSeq++; results = []; showResults(); say('');
   $('lystitle').focus();
 }
