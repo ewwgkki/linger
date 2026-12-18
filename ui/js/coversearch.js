@@ -72,7 +72,7 @@ function wire() {
   $('coverdlg').addEventListener('close', () => { seq++; hits = []; $('cvsresults').textContent = ''; say(''); });
 }
 
-/** Opens the dialog for song `s`; `c` is the app context (library, reloadLibrary). */
+/** Opens the dialog for song `s` without searching; `c` is the app context (library, reloadLibrary). */
 export function openCoverSearch(s, c) {
   if (!s) return;
   ctx = c;
@@ -89,5 +89,7 @@ export function openCoverSearch(s, c) {
   $('cvsreset').hidden = !mates.some((x) => x.pc === 4);
   const d = $('coverdlg');
   if (!d.open) d.showModal();
-  search();
+  // no search until Search is pressed: the user often fixes the title or artist first (same as the phone)
+  seq++; hits = []; show(); say('');
+  $('cvstitle').focus();
 }
