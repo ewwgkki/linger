@@ -1,0 +1,2 @@
+播放页的唱片转动更顺滑，不再时不时卡一下（主要是 Mac）。
+The record on the play page now spins smoothly without hitches (mostly on Mac).
