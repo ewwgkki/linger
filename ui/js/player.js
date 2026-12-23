@@ -53,11 +53,12 @@ const songById = (id) => (id && ctx.songsById.get(id)) || null;
 const rowId = (id) => { const s = songById(id); return s ? s.id : id; };
 
 /** How much room the bar takes at the bottom. Not measured in the mini player, where the bar
- *  fills the window: that height is wrong for the full window and would hide the panels above it. */
+ *  fills the window: that height is wrong for the full window and would hide the panels above it.
+ *  Rounded down, so the panels reach under the bar instead of leaving a slit the library shows through. */
 export function setPlayerHeight() {
   if (document.body.classList.contains('mini')) return;
   const p = $('player');
-  document.documentElement.style.setProperty('--player-h', p.hidden ? '0px' : p.offsetHeight + 'px');
+  document.documentElement.style.setProperty('--player-h', p.hidden ? '0px' : Math.floor(p.getBoundingClientRect().height) + 'px');
 }
 
 function showPos(pos) {
