@@ -1,0 +1,178 @@
+/* Shan shui theme (山水): a sheet of cream paper with torn-paper mountains and a watercolour branch at the top
+   of the library. The sidebar and the player bar are separate sheets with torn edges, the current item sits on a
+   brushed swatch, covers have a torn white rim. On the full-screen page the record goes down behind the mountains.
+   Dark mode is the same scene at night. Art: ui/img/shan/, drawn by scripts/shan-art.py. */
+
+/* Noto Serif SC, weight 600, for titles and lyrics (OFL, see ui/fonts/OFL.txt): the GB 2312 and
+   Big5 characters plus kana; anything else falls back to the system's serif. Only loads in this theme. */
+@font-face{font-family:"Linger Song";src:url(../fonts/noto-serif-sc-600.woff2) format("woff2");font-weight:400 700;font-display:swap}
+
+/* ---------- tokens ---------- */
+:root[data-skin="shan"]{
+  --red:#b5483a; --sheet:#f0e2cb; --bar:#f3e7d3; --sw:rgba(214,164,108,.5); --cast:rgba(90,60,30,.3); --mtn:url(../img/shan/mtn-light.webp); --leaf:url(../img/shan/leaf-light.webp); --edge-side:url(../img/shan/side-light.webp); --edge-bar:url(../img/shan/bar-light.webp); --rim:url(../img/shan/rim-light.webp);
+  --bg:#f4e9d8; --side:#ead9bf; --surface:#f7efe3; --surface-2:#ead9bf; --ink:#33241c; --muted:#7d6856; --faint:#a08c77; --line:#dfcdb3;
+  --accent:#80502f; --paper-accent:#80502f; --paper-danger:#a4432c; --accent-ink:#fbf4ea; --accent-soft:rgba(190,130,75,.16); --link:#7d6856; --danger:#a4432c;
+  --paper-tex:url(../img/shan/tile-light.webp); --paper-hover:rgba(120,85,50,.06); --side-tint:rgba(150,110,70,.07);
+  --serif:Georgia,"Linger Song","Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC",serif;
+  --shadow:0 1px 2px rgba(60,40,20,.08),0 10px 28px rgba(60,40,20,.12);
+  --pp-top:#f4e9d8; --pp-bottom:#ead9bf; --pp-ink:#33241c; --pp-mute:#7d6856; --pp-off:#a08c77; --pp-soft:rgba(56,43,35,.07); --pp-line:#dfcdb3; --pp-shadow:0 22px 48px rgba(70,45,20,.26); --pp-edge:rgba(255,255,255,.06)
+}
+@media (prefers-color-scheme:dark){:root[data-skin="shan"]:not([data-theme="light"]){
+  --red:#d9695a; --sheet:#2b2f35; --bar:#2a2e33; --sw:rgba(120,140,150,.3); --cast:rgba(0,0,0,.55); --mtn:url(../img/shan/mtn-dark.webp); --leaf:url(../img/shan/leaf-dark.webp); --edge-side:url(../img/shan/side-dark.webp); --edge-bar:url(../img/shan/bar-dark.webp); --rim:url(../img/shan/rim-dark.webp);
+  --bg:#22262b; --side:#2a2f35; --surface:#2b3036; --surface-2:#343a41; --ink:#ece2d0; --muted:#aba392; --faint:#7f7b71; --line:#3f444a;
+  --accent:#d3a268; --paper-accent:#d3a268; --paper-danger:#e07b5f; --accent-ink:#24201a; --accent-soft:rgba(211,162,104,.14); --link:#aba392; --danger:#e07b5f;
+  --paper-tex:url(../img/shan/tile-dark.webp); --paper-hover:rgba(255,235,210,.04); --side-tint:rgba(255,235,210,.035);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.4);
+  --pp-top:#22262b; --pp-bottom:#1d2126; --pp-ink:#ece2d0; --pp-mute:#aba392; --pp-off:#7f7b71; --pp-soft:rgba(255,240,220,.07); --pp-line:#3f444a; --pp-shadow:0 22px 48px rgba(0,0,0,.5); --pp-edge:rgba(255,255,255,.1); color-scheme:dark
+}}
+:root[data-skin="shan"][data-theme="dark"]{
+  --red:#d9695a; --sheet:#2b2f35; --bar:#2a2e33; --sw:rgba(120,140,150,.3); --cast:rgba(0,0,0,.55); --mtn:url(../img/shan/mtn-dark.webp); --leaf:url(../img/shan/leaf-dark.webp); --edge-side:url(../img/shan/side-dark.webp); --edge-bar:url(../img/shan/bar-dark.webp); --rim:url(../img/shan/rim-dark.webp);
+  --bg:#22262b; --side:#2a2f35; --surface:#2b3036; --surface-2:#343a41; --ink:#ece2d0; --muted:#aba392; --faint:#7f7b71; --line:#3f444a;
+  --accent:#d3a268; --paper-accent:#d3a268; --paper-danger:#e07b5f; --accent-ink:#24201a; --accent-soft:rgba(211,162,104,.14); --link:#aba392; --danger:#e07b5f;
+  --paper-tex:url(../img/shan/tile-dark.webp); --paper-hover:rgba(255,235,210,.04); --side-tint:rgba(255,235,210,.035);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.4);
+  --pp-top:#22262b; --pp-bottom:#1d2126; --pp-ink:#ece2d0; --pp-mute:#aba392; --pp-off:#7f7b71; --pp-soft:rgba(255,240,220,.07); --pp-line:#3f444a; --pp-shadow:0 22px 48px rgba(0,0,0,.5); --pp-edge:rgba(255,255,255,.1); color-scheme:dark
+}
+
+/* ---------- paper surface ----------
+   One fixed layer under everything carries the fibres, so scrolling never repaints them. Bars that sit
+   over scrolling content (top bar, player bar) carry the same tile, pinned to the window so it lines up;
+   both stay put on screen, so a fixed background costs no repaint while the list scrolls. */
+:root[data-skin="shan"] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--paper-tex) 0 0/420px 420px}
+/* the page scrollbar sits outside that sheet: give its gutter the same paper so the right edge has no flat strip */
+:root[data-skin="shan"]:not(.android) body::-webkit-scrollbar{background:var(--paper-tex) 0 0/420px 420px,var(--bg)}
+:root[data-skin="shan"] .topbar{background:var(--paper-tex) 0 0/420px 420px fixed,var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ---------- type ---------- */
+:root[data-skin="shan"] .hero h1,:root[data-skin="shan"] .logo b,:root[data-skin="shan"] .np-meta h2{font-family:var(--serif);letter-spacing:0}
+:root[data-skin="shan"] .hero h1{font-weight:700}
+:root[data-skin="shan"] .kicker{color:var(--muted);letter-spacing:.18em}
+
+/* ---------- sidebar ---------- */
+:root[data-skin="shan"] .nav button:hover,:root[data-skin="shan"] .fl button:hover{background:var(--paper-hover)}
+
+/* ---------- controls: flat, outlined on paper ---------- */
+:root[data-skin="shan"] .btn{background:transparent;border-color:var(--line);border-radius:8px}
+:root[data-skin="shan"] .btn:hover{background:var(--paper-hover)}
+:root[data-skin="shan"] .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+:root[data-skin="shan"] .search input{background:transparent;border-color:var(--line)}
+:root[data-skin="shan"] .search input:focus{background:var(--surface)}
+:root[data-skin="shan"] .seg{background:transparent;padding:0;gap:4px}
+:root[data-skin="shan"] .seg button{border-radius:0;padding:5px 8px;box-shadow:inset 0 -1.5px 0 transparent}
+:root[data-skin="shan"] .sorts .seg button[aria-pressed="true"]::after{color:var(--accent)}
+
+/* ---------- song list: one sheet, hairline rows, no card ---------- */
+:root[data-skin="shan"] .songs{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:0}
+:root[data-skin="shan"] .song{border-radius:0;box-shadow:inset 0 -1px 0 var(--line)}
+:root[data-skin="shan"] .song:hover{background:var(--paper-hover)}
+:root[data-skin="shan"] .song.now .t{color:var(--accent)}
+:root[data-skin="shan"] .rbtn.play{color:var(--ink)}
+:root[data-skin="shan"] .song.now .rbtn.play{color:var(--accent)}
+:root[data-skin="shan"] .badge{opacity:.85}
+/* wide windows: title | artist | album in columns, like a record-shop catalogue */
+@media (min-width:1100px){
+  :root[data-skin="shan"] .song .s-main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:center}
+  :root[data-skin="shan"] .song .s-l2{display:contents}
+  :root[data-skin="shan"] .song .s-right{min-width:156px;justify-content:flex-end}
+  :root[data-skin="shan"] .song .s-l2 .sep{display:none}
+  :root[data-skin="shan"] .song .s-l2 [data-artist],:root[data-skin="shan"] .song .s-l2 .unk{grid-column:2;grid-row:1;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:var(--muted)}
+  :root[data-skin="shan"] .song .s-l2 [data-album]{grid-column:3;grid-row:1;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:var(--muted)}
+}
+
+/* ---------- player bar ---------- */
+:root[data-skin="shan"] .tbtn:hover{background:var(--paper-hover)}
+:root[data-skin="shan"] .tbtn.big,:root[data-skin="shan"] .tbtn.big:hover{background:var(--accent);color:var(--accent-ink)}
+:root[data-skin="shan"] input[type=range]{background:linear-gradient(var(--accent),var(--accent)) 0/var(--p,0%) 100% no-repeat,var(--line)}
+:root[data-skin="shan"] input[type=range]::-webkit-slider-thumb{background:var(--accent)}
+
+/* ---------- menus and dialogs: a lighter sheet ---------- */
+:root[data-skin="shan"] .menu,:root[data-skin="shan"] .savepicker,:root[data-skin="shan"] dialog{background:var(--paper-tex) 0 0/420px 420px,var(--surface)}
+
+/* ---------- full-screen page on the same paper; the record is the focus ---------- */
+:root[data-skin="shan"] body{--np-top:var(--pp-top)!important;--np-bottom:var(--pp-bottom)!important;--np-ink:var(--pp-ink)!important;--np-mute:var(--pp-mute)!important;--np-off:var(--pp-off)!important}
+:root[data-skin="shan"] .nowplaying{background:var(--paper-tex) 0 0/420px 420px,radial-gradient(ellipse at 30% 45%,var(--pp-top),var(--pp-bottom))}
+:root[data-skin="shan"] .nowplaying .ly-scroll{--ly-on:var(--accent);--ly-off:var(--pp-off);scrollbar-color:var(--pp-line) transparent}
+:root[data-skin="shan"] .nowplaying .ly-line.cur{font-family:var(--serif);font-weight:700}
+:root[data-skin="shan"] .np-platter{box-shadow:var(--pp-shadow)}
+:root[data-skin="shan"] .np-disc{box-shadow:inset 0 0 0 1px var(--pp-edge)}
+:root[data-skin="shan"] .np-close,:root[data-skin="shan"] .np-close:hover{background:transparent;box-shadow:inset 0 0 0 1px var(--pp-line)}
+:root[data-skin="shan"] .nowplaying .ly-state .btn{background:transparent;color:var(--pp-ink);border-color:var(--pp-line)}
+:root[data-skin="shan"] .nowplaying .ly-tools{border-top-color:var(--pp-line)}
+:root[data-skin="shan"] .nowplaying .ly-tbtn:hover,:root[data-skin="shan"] .nowplaying .ly-toggle[aria-pressed="true"]{background:var(--pp-soft);color:var(--pp-ink)}
+:root[data-skin="shan"] body.np-open .player{--accent:var(--paper-accent);--danger:var(--paper-danger);--bg:var(--pp-top);--surface-2:var(--pp-soft);--line:var(--pp-line);--accent-soft:var(--pp-soft);background:var(--paper-tex) 0 0/420px 420px fixed,var(--pp-top);border-top-color:var(--pp-line)}
+
+/* ---------- type ---------- */
+:root[data-skin="shan"] .hero h1,:root[data-skin="shan"] .np-meta h2{font-family:var(--serif);font-weight:600;letter-spacing:.04em}
+:root[data-skin="shan"] .logo b{font-family:var(--serif);font-weight:600;font-size:18px;letter-spacing:.1em}
+:root[data-skin="shan"] .kicker,:root[data-skin="shan"] .side h4{font-family:var(--serif);letter-spacing:.2em}
+:root[data-skin="shan"] .nowplaying .ly-line,:root[data-skin="shan"] .nowplaying .ly-line.cur{font-family:var(--serif)}
+
+/* ---------- torn sheets ----------
+   The sidebar's paper is drawn by .app, not by .side, so a long sidebar still scrolls inside it and the torn
+   edge can hang over the page. */
+:root[data-skin="shan"] .app::before,:root[data-skin="shan"] .app::after{content:"";position:fixed;top:0;bottom:0;pointer-events:none}
+:root[data-skin="shan"] .app::before{left:0;width:calc(var(--side-w) - 10px);z-index:16;background:var(--paper-tex) 0 0/420px 420px,var(--sheet)}
+:root[data-skin="shan"] .app::after{left:calc(var(--side-w) - 24px);width:48px;z-index:16;background:var(--edge-side) 0 0/48px 1300px}
+:root[data-skin="shan"] .side{z-index:17;background:transparent;border-right:0}
+:root[data-skin="shan"] .player{background:var(--paper-tex) 0 0/420px 420px fixed,var(--bar);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:0;box-shadow:none}
+:root[data-skin="shan"] body.np-open .player{background:var(--paper-tex) 0 0/420px 420px fixed,var(--bar)}
+:root[data-skin="shan"] .player::before{content:"";position:absolute;left:0;right:0;top:-23px;height:42px;background:var(--edge-bar) 0 0/1800px 42px;pointer-events:none}
+:root[data-skin="shan"] .pl-in{position:relative}
+:root[data-skin="shan"] body.mini .player::before{display:none}
+@media (max-width:760px){
+  :root[data-skin="shan"] .app::before,:root[data-skin="shan"] .app::after{display:none}
+  :root[data-skin="shan"] .side{z-index:50;background:var(--paper-tex) 0 0/420px 420px,var(--sheet)}
+}
+
+/* ---------- current item: a brushed swatch ---------- */
+:root[data-skin="shan"] .nav button,:root[data-skin="shan"] .fl button,:root[data-skin="shan"] .song,:root[data-skin="shan"] .seg button{position:relative;isolation:isolate}
+:root[data-skin="shan"] .nav button[aria-selected="true"],:root[data-skin="shan"] .nav button[aria-current="page"],:root[data-skin="shan"] .fl button[aria-pressed="true"],:root[data-skin="shan"] .seg button[aria-pressed="true"]{background:none;box-shadow:none;color:var(--ink)}
+:root[data-skin="shan"] .song.now{background:none}
+:root[data-skin="shan"] .nav button[aria-selected="true"]::before,:root[data-skin="shan"] .nav button[aria-current="page"]::before,:root[data-skin="shan"] .fl button[aria-pressed="true"]::before,:root[data-skin="shan"] .seg button[aria-pressed="true"]::before,:root[data-skin="shan"] .song.now::before{content:"";position:absolute;z-index:-1;inset:-3px -4px;background:var(--sw);-webkit-mask:var(--swm,url(../img/shan/sw.webp)) 0 0/100% 100% no-repeat;mask:var(--swm,url(../img/shan/sw.webp)) 0 0/100% 100% no-repeat}
+:root[data-skin="shan"] .seg button{padding:6px 12px}
+:root[data-skin="shan"] .seg button[aria-pressed="true"]::before{--swm:url(../img/shan/sw-btn.webp);inset:-2px 0}
+:root[data-skin="shan"] .song.now::before{--swm:url(../img/shan/sw-row.webp);inset:-2px -10px;opacity:.8}
+
+/* ---------- buttons ---------- */
+:root[data-skin="shan"] .btn{border-radius:999px;background:var(--surface)}
+:root[data-skin="shan"] .btn.primary{padding-inline:24px}
+:root[data-skin="shan"] .search input{background:var(--surface)}
+:root[data-skin="shan"] .sorts,:root[data-skin="shan"] .sorts .seg button{color:var(--ink)}
+:root[data-skin="shan"] .rbtn.heart.on,:root[data-skin="shan"] #plsave:has(use[href="#i-heart-f"]){color:var(--red)}
+
+/* ---------- covers: torn white rim; songs without a cover get a small landscape ---------- */
+:root[data-skin="shan"] .art:not(.round),:root[data-skin="shan"] .art.md{border-radius:0;box-shadow:none;-webkit-mask:url(../img/shan/torn.webp) 0 0/100% 100% no-repeat;mask:url(../img/shan/torn.webp) 0 0/100% 100% no-repeat}
+:root[data-skin="shan"] .art:not(.round)::before,:root[data-skin="shan"] .art.md::before{content:"";position:absolute;inset:0;z-index:1;background:var(--rim) 0 0/100% 100% no-repeat;pointer-events:none}
+:root[data-skin="shan"] .art:not(:has(img)){background:url(../img/shan/cover.webp) center/cover}
+:root[data-skin="shan"] .art:not(:has(img))>svg.i{display:none}
+:root[data-skin="shan"] .np-cv .art{-webkit-mask:none;mask:none}
+:root[data-skin="shan"] .np-cv .art::before{display:none}
+:root[data-skin="shan"] .hero .art.lg{width:210px}
+:root[data-skin="shan"] .hero:has(.art.lg){align-items:center;filter:drop-shadow(0 5px 8px var(--cast))}
+:root[data-skin="shan"] .pl-cover{filter:drop-shadow(0 3px 5px var(--cast))}
+
+/* ---------- scenery at the top of the library, scrolls away with the page ---------- */
+:root[data-skin="shan"] .main{position:relative;overflow-x:clip}
+:root[data-skin="shan"] .main>.content{position:relative;z-index:1}
+:root[data-skin="shan"] .topbar:not(.scrolled){background:transparent}
+:root[data-skin="shan"] .main::before,:root[data-skin="shan"] .main::after{content:"";position:absolute;z-index:0;pointer-events:none}
+:root[data-skin="shan"] .main::before{top:46px;right:0;width:min(790px,70%);aspect-ratio:2600/1000;background:var(--mtn) 0 0/100% 100% no-repeat}
+:root[data-skin="shan"] .main::after{top:-6px;right:128px;width:420px;aspect-ratio:1240/760;background:var(--leaf) 0 0/100% 100% no-repeat}
+
+/* smaller windows: the branch keeps clear of the page title */
+@media (max-width:1180px){
+  :root[data-skin="shan"] .main::after{width:300px;right:112px}
+}
+@media (max-width:960px){
+  :root[data-skin="shan"] .main::after{width:210px;right:84px}
+}
+
+/* ---------- full-screen page ---------- */
+:root[data-skin="shan"] .nowplaying{background:var(--paper-tex) 0 0/420px 420px,var(--bg)}
+:root[data-skin="shan"] .np-stage{position:static}
+:root[data-skin="shan"] .np-left{position:relative;z-index:1;transform:translateY(-3%)}
+:root[data-skin="shan"] .np-right{position:relative;z-index:3}
+:root[data-skin="shan"] .np-close{z-index:4}
+:root[data-skin="shan"] .nowplaying::before,:root[data-skin="shan"] .nowplaying::after{content:"";position:absolute;pointer-events:none}
+:root[data-skin="shan"] .nowplaying::before{z-index:2;left:0;bottom:-6%;width:84%;height:52%;transform:scaleX(-1);background:var(--mtn) 0 0/100% 100% no-repeat}
+:root[data-skin="shan"] .nowplaying::after{z-index:0;top:-8px;right:-46px;width:min(420px,31vw);aspect-ratio:1240/760;background:var(--leaf) 0 0/100% 100% no-repeat;opacity:.9}
