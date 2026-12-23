@@ -250,9 +250,9 @@ function cardRow(songs, act) {
   return `<div class="hrow">${songs.map((s, i) => `<button type="button" class="card" data-${act}="${i}">${cover(s)}<b>${esc(s.t)}</b><span>${esc(artistOf(s))}</span></button>`).join('')}</div>`;
 }
 
-const THEMES = ['paper', 'record', 'fresh', 'wine'];
+const THEMES = ['paper', 'record', 'fresh', 'wine', 'shan'];
 const theme = () => document.documentElement.dataset.mtheme || 'paper';
-/** Switches the phone theme (paper, record or fresh); it is kept for the next start too. */
+/** Switches the phone theme (one of THEMES); it is kept for the next start too. */
 function setTheme(name) {
   document.documentElement.dataset.mtheme = name;
   store.set('theme', name);
@@ -286,6 +286,11 @@ function renderHome(el) {
     el.innerHTML = `<div class="hdr brand">${LOGO}<div class="brand-t"><b>Linger</b><small>${esc(songsMeta(songs))}</small></div>${gear}</div>
       <button type="button" class="sfield" data-go="search">${icon('search')}<span>${esc(t('m.searchAll'))}</span></button>
       ${empty || `<div class="group links">${go('playall', 'play', t('m.playAll'), '')}${links.join('')}</div>`}${shelves}`;
+  } else if (th === 'shan') {
+    el.innerHTML = `<div class="hdr brand">${LOGO}<div class="brand-t"><b>${esc(t('app.name'))}</b></div>${gear}</div>
+      ${empty || `<div class="shero"><small>${esc(t('m.myLibrary'))}</small><b>${esc(t('meta.songs', { n: songs.length }))}</b><span>${esc(t('m.minutes', { n: minutes(songs) }))}</span>
+        <button type="button" class="btn pri" data-go="playall">${icon('play')}${esc(t('m.playAll'))}</button></div>
+      <div class="stiles">${links.join('')}</div>`}${shelves}`;
   } else if (th === 'record') {
     el.innerHTML = `<div class="hdr"><h1>Linger</h1>${gear}</div>
       ${empty || `<div class="rhero"><small>${esc(t('m.myLibrary'))}</small><b>${esc(t('meta.songs', { n: songs.length }))}</b><span>${esc(t('m.minutes', { n: minutes(songs) }))}</span>
