@@ -39,7 +39,7 @@
 
 **Lyrics that follow the song (Paper theme)**
 
-![Paper theme: full-screen synced lyrics with a spinning record](assets/screenshots/paper-lyrics.webp)
+![Paper theme: full-screen synced lyrics with a spinning record](assets/screenshots/paper-play.webp)
 
 **Shan Shui theme, torn-paper mountains**
 
@@ -67,7 +67,7 @@
 
 ![Linger on Android: Record player and Wine lyrics, coloured from the album cover](assets/screenshots/android-player.webp)
 
-![Linger on Android in the Shan Shui theme: home, record player and lyrics](assets/screenshots/android-shan.webp)
+![Linger on Android in the Shan Shui theme: home, record player and lyrics](assets/screenshots/android-shan-play.webp)
 
 Five themes to choose from: Paper, Record, Wine, Fresh and Shan Shui (torn-paper mountains). In Record and Wine the player and lyrics pages take their colours from each song's cover.
 
