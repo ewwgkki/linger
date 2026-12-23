@@ -285,6 +285,7 @@ fn on_icon(app: &AppHandle, ev: TrayIconEvent) {
     );
     if hide {
         let _ = w.hide();
+        crate::uiota::on_hidden(app);
     } else {
         show(app);
     }
@@ -312,6 +313,7 @@ pub fn on_window_event(window: &Window, ev: &WindowEvent) {
             api.prevent_close();
             if t.close_to_tray.load(Ordering::SeqCst) {
                 let _ = window.hide();
+                crate::uiota::on_hidden(app);
                 first_close_hint(app);
             } else {
                 quit(app);
@@ -389,6 +391,7 @@ pub fn quit(app: &AppHandle) {
     }
     if let Some(w) = app.get_webview_window(MAIN) {
         let _ = w.hide();
+        crate::uiota::on_hidden(app);
     }
     let h = app.clone();
     let spawned = std::thread::Builder::new().name("linger-quit".into()).spawn(move || {

@@ -21,7 +21,7 @@
   ·
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
   ·
-  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.16/Linger-0.10.16.apk"><b>Download for Android</b></a>
+  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.17/Linger-0.10.17.apk"><b>Download for Android</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases</a>
 </p>
@@ -138,7 +138,7 @@ Screenshots use made-up demo songs.
 
 WMA, APE and Opus support is included. The app is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
-Later updates install from **Settings > About**. Linger tells you when a new version is available and never installs it without your click.
+Later updates install from **Settings > About**. Linger tells you when a new version is available and never installs it without your click. Small interface updates (looks and layout only, signed) arrive by themselves and appear the next time you open Linger.
 
 ## Install on Mac
 
@@ -161,7 +161,7 @@ WMA, APE and Opus support is included. Later updates install from **Settings > A
 
 For phones, tablets and in-car Android head units with Android 7 or later (64-bit or 32-bit ARM). On a landscape screen Linger switches to a wide layout with a side rail and the lyrics beside the record.
 
-1. On the phone, [download Linger-0.10.16.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.16/Linger-0.10.16.apk).
+1. On the phone, [download Linger-0.10.17.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.17/Linger-0.10.17.apk).
 2. Open it and allow installing apps from your browser or file manager when Android asks.
 3. Open Linger and allow access to music. It asks whether to scan the whole phone or only the folders you pick; change this any time in **Settings > Music folders**.
 
@@ -171,7 +171,7 @@ Pick a look in **Settings > Theme**: Paper, Record, Fresh, Wine or Shan Shui. **
 
 - Online lyric lookups send only the song title, artist, album and duration, to LRCLIB and NetEase Cloud Music. NetEase can be turned off in Settings.
 - Online cover lookups send only the song title and artist, to NetEase Cloud Music and the iTunes Store. They can be turned off in Settings.
-- Update checks contact GitHub. Automatic checks can be turned off in Settings.
+- Update checks contact GitHub. Small interface updates download in the background and appear the next time Linger opens. Automatic checks can be turned off in Settings.
 - Your file paths, library, listening history and recap are not uploaded.
 
 Full policy: [PRIVACY.md](PRIVACY.md).

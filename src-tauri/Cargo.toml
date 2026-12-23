@@ -1,6 +1,6 @@
 [package]
 name = "linger"
-version = "0.10.16"
+version = "0.10.17"
 description = "Linger · 余音 — an ad-free local music player"
 authors = ["ewwgkki"]
 license = "GPL-3.0-or-later"
@@ -30,6 +30,9 @@ rodio = { version = "0.20", default-features = false }
 ebur128 = "0.1.11"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif"] }
 fast2s = "0.3"
+# signature check of interface packages (uiota.rs); the same crates the Tauri updater uses
+minisign-verify = "0.3"
+base64 = "0.22"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"

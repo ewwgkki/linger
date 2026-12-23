@@ -2393,12 +2393,14 @@ dependencies = [
 
 [[package]]
 name = "linger"
-version = "0.10.16"
+version = "0.10.17"
 dependencies = [
+ "base64 0.22.1",
  "ebur128",
  "encoding_rs",
  "fast2s",
  "image",
+ "minisign-verify",
  "objc",
  "regex",
  "rodio",

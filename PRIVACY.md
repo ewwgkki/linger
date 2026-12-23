@@ -32,7 +32,7 @@ Linger only contacts the services below. It sends no account, device identifier,
 | Lyrics look-up | NetEase Cloud Music (music.163.com) | Song title and artist | Yes: Settings, "NetEase lyrics" |
 | Missing album covers | NetEase Cloud Music and Apple iTunes Search (itunes.apple.com) | Song or album title and artist | Yes: Settings, "Find missing covers online" |
 | Manual lyrics or cover search | Same services as above | The words you type into the search box | Only runs when you press Search |
-| Update check | GitHub (github.com, api.github.com) | A request for the latest Linger release | Desktop and the GitHub version of the Android app; on desktop, automatic checks can be turned off in Settings |
+| Update check | GitHub (github.com, api.github.com) | A request for the latest Linger release and interface update | Desktop and the GitHub version of the Android app; on desktop, automatic checks can be turned off in Settings |
 
 As with any web request, these services can see your IP address. Their own privacy policies apply to what they do with it. Linger does not send them anything that identifies you.
 

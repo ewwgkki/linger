@@ -1,0 +1,2 @@
+以后的界面小更新会在后台下载，下次打开时生效，不用重新安装，也不会打断播放。新界面如果打不开，会自动退回原来的界面。
+Small interface updates now download in the background and appear the next time you open Linger, with no reinstall and no interruption to the music. If one doesn't start, Linger goes back to the previous interface.

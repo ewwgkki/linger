@@ -1,0 +1,109 @@
+name: Interface update
+
+# Sends the current interface (ui/) to installed copies of the released version, desktop and
+# Android, without a new installer or APK. They download it in the background and show it the next
+# time Linger opens (src-tauri/src/uiota.rs).
+# Start it from the Actions page (Run workflow) on main. The app version comes from
+# src-tauri/tauri.conf.json and must be released already.
+# It refuses to run when anything in src-tauri/ changed since that release: the new interface could
+# then need a backend that installed copies do not have, and a full release is due instead. (To
+# send an interface fix anyway, branch from the release tag, put only the fix on it and run it there.)
+# To undo an interface update, revert it on main and run this again: installed copies only move
+# forward, to the next number.
+# The package goes to the pre-release ui-v<version>, so "latest" stays on the desktop release.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: interface-update
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check that installed copies can use this interface
+        id: v
+        run: |
+          version=$(python3 -c "import json;print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+          released=0
+          for tag in "v$version" "android-v$version"; do
+            git rev-parse -q --verify "refs/tags/$tag" > /dev/null || continue
+            released=1
+            git cat-file -e "$tag:src-tauri/src/uiota.rs" 2> /dev/null || { echo "::error::$tag cannot receive interface updates yet"; exit 1; }
+            if ! git diff --quiet "$tag" HEAD -- src-tauri; then
+              echo "::error::src-tauri/ changed since $tag, so this needs a full release:"
+              git diff --stat "$tag" HEAD -- src-tauri
+              exit 1
+            fi
+          done
+          [ "$released" = 1 ] || { echo "::error::$version is not released yet: the interface goes out with that release"; exit 1; }
+          rev=1
+          if gh release view "ui-v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # number from the packages themselves, so a run that stopped halfway is never reused
+            last=$(gh release view "ui-v$version" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '[.assets[].name | capture("^ui-(?<n>[0-9]+)\\.zip$").n | tonumber] | max // 0')
+            rev=$((last + 1))
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+          echo "Interface update $rev for $version"
+      - name: Test the interface
+        run: node --test ui/test/index.js
+      - name: Pack it
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          REV: ${{ steps.v.outputs.rev }}
+        run: |
+          mkdir -p out
+          python3 scripts/pack-ui.py "$VERSION" "$REV" "out/ui-$REV.zip"
+      - name: Check that both pages start
+        run: scripts/smoke-ui.sh "out/ui-${{ steps.v.outputs.rev }}.zip"
+      - name: Install the signing tool
+        run: npm install --no-save --prefix "$RUNNER_TEMP/cli" @tauri-apps/cli@2.13.1
+      - name: Sign it
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          REV: ${{ steps.v.outputs.rev }}
+        run: |
+          "$RUNNER_TEMP/cli/node_modules/.bin/tauri" signer sign "out/ui-$REV.zip" > /dev/null
+          test -s "out/ui-$REV.zip.sig"
+      - name: Check the signature against the app's update key
+        env:
+          REV: ${{ steps.v.outputs.rev }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q minisign
+          python3 -c "import json,base64;print(base64.b64decode(json.load(open('src-tauri/tauri.conf.json'))['plugins']['updater']['pubkey']).decode())" > "$RUNNER_TEMP/pub.key"
+          base64 -d "out/ui-$REV.zip.sig" > "$RUNNER_TEMP/ui.minisig"
+          minisign -V -p "$RUNNER_TEMP/pub.key" -m "out/ui-$REV.zip" -x "$RUNNER_TEMP/ui.minisig"
+      - name: Publish it
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          REV: ${{ steps.v.outputs.rev }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          rev = int(os.environ['REV'])
+          pkg = f'out/ui-{rev}.zip'
+          json.dump({'rev': rev, 'size': os.path.getsize(pkg), 'signature': open(pkg + '.sig').read().strip()}, open('out/ui.json', 'w'))
+          EOF
+          tag="ui-v$VERSION"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Linger $VERSION interface updates" \
+              --notes "Interface updates for Linger $VERSION. The app downloads these by itself; there is nothing to install here."
+          fi
+          # the package first: ui.json must never name one that is not there yet
+          gh release upload "$tag" "out/ui-$REV.zip" --repo "$GITHUB_REPOSITORY"
+          gh release upload "$tag" out/ui.json --repo "$GITHUB_REPOSITORY" --clobber

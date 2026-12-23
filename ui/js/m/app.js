@@ -12,6 +12,7 @@ import { initLyrics, ly, setNetease } from '../lyrics.js';
 import { $, icon, cover, groupCover, tint, toast, openSheet, closeSheet, sheetOpen, initSheet, item, promptName, confirmSheet, onLongPress } from './ui.js';
 import { initPlayer, playAll, playerState, onPlayer, playSongs, queueSongs, toggle, setFav, isFav, openNowPlaying, closeNowPlaying, nowPlayingOpen, refreshPlayer, paintFav, songMenuForNow, systemBars } from './player.js';
 import { letterOf, matches } from './search.js';
+import { reportReady } from '../uiupdate.js';
 import { initPhoneUpdate, updateRow, bindUpdateRow } from './update.js';
 import { libraryChange } from './libchange.js';
 import { openLyricFinder, openCoverFinder } from './finder.js';
@@ -941,6 +942,7 @@ async function boot() {
   onLanguage(() => { applyI18n(); repaintAll(); refreshPlayer(); });
   loadTop();
   initPhoneUpdate();
+  reportReady();
   if (isMock) devShot(new URLSearchParams(location.search).get('go'));
   if (isAndroid) {
     const access = await api.invoke('android_music_access').catch(() => null);

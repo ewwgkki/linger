@@ -88,6 +88,12 @@ fn auto_enabled(app: &AppHandle) -> bool {
     saved.as_deref() != Some("false")
 }
 
+/// Whether interface packages (uiota.rs) may be fetched: never in a store build, always when asked
+/// by hand, otherwise only while automatic checks are on.
+pub fn interface_updates(app: &AppHandle, manual: bool) -> bool {
+    !STORE_BUILD && (manual || auto_enabled(app))
+}
+
 #[tauri::command(async)]
 pub fn update_settings(app: AppHandle) -> UpdateSettings {
     UpdateSettings {
