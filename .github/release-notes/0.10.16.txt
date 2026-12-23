@@ -1,0 +1,2 @@
+手机版新增「山水」主题：撕纸远山、水彩枝叶，深色模式是夜里的山，横屏和车机也适配，在 设置 > 主题 里选。电脑版和 0.10.15 相同。
+New Android theme, Shan Shui: torn-paper mountains and a watercolour branch, with a night version for dark mode and a landscape layout (Settings > Theme). The desktop app is the same as 0.10.15.

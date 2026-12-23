@@ -1,0 +1,148 @@
+/* Linger · 余音 — the phone's 山水 / Shan Shui theme, the companion of the desktop one (shan.css): cream paper,
+   torn-paper mountains and a watercolour branch at the top of the pages, covers with a torn white rim, the mini
+   player and the tab bar on one torn sheet. On the play page the record hangs in front of a valley and the
+   controls sit on a torn sheet, so nothing covers the record or runs under the text. Dark mode is the same
+   scene at night. Art: ui/img/shan/, drawn by scripts/shan-art.py. Loaded after mobile.css and mobile-wide.css. */
+@font-face{font-family:"Linger Song";src:url(../fonts/noto-serif-sc-600.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root[data-mtheme="shan"]{
+  --bg:#f4e9d8; --card:#f7efe3; --soft:#ead9bf; --ink:#33241c; --muted:#7d6856; --faint:#9a856f; --line:#dfcdb3;
+  --accent:#80502f; --accent-ink:#fbf4ea; --accent-soft:rgba(190,130,75,.18); --bar:#33241c; --bar-ink:#fbf4ea; --danger:#a4432c; --red:#b5483a;
+  --sheet:#f3e7d3; --sw:rgba(214,164,108,.5); --cast:rgba(90,60,30,.28);
+  --tex:url(../img/shan/tile-light.webp); --mtn:url(../img/shan/mtn-light.webp); --valley:url(../img/shan/valley-light.webp); --leaf:url(../img/shan/leaf-light.webp); --edge:url(../img/shan/bar-light.webp); --edge-side:url(../img/shan/side-light.webp); --rim:url(../img/shan/rim-light.webp);
+  --shadow:0 1px 2px rgba(60,40,20,.08),0 10px 28px rgba(60,40,20,.12);
+  --serif:Georgia,"Linger Song","Noto Serif CJK SC",serif}
+@media (prefers-color-scheme:dark){:root[data-mtheme="shan"]{
+  --bg:#22262b; --card:#2b3036; --soft:#343a41; --ink:#ece2d0; --muted:#aba392; --faint:#8a857a; --line:#3f444a;
+  --accent:#d3a268; --accent-ink:#24201a; --accent-soft:rgba(211,162,104,.16); --bar:#ece2d0; --bar-ink:#22262b; --danger:#e07b5f; --red:#d9695a;
+  --sheet:#2a2e33; --sw:rgba(120,140,150,.3); --cast:rgba(0,0,0,.5);
+  --tex:url(../img/shan/tile-dark.webp); --mtn:url(../img/shan/mtn-dark.webp); --valley:url(../img/shan/valley-dark.webp); --leaf:url(../img/shan/leaf-dark.webp); --edge:url(../img/shan/bar-dark.webp); --edge-side:url(../img/shan/side-dark.webp); --rim:url(../img/shan/rim-dark.webp);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.4)}}
+[data-mtheme="shan"] #stage{background:var(--tex) 0 0/420px 420px,var(--bg)}
+[data-mtheme="shan"] .page{background:var(--tex) 0 0/420px 420px,var(--bg)}
+[data-mtheme="shan"] .hdr h1,[data-mtheme="shan"] .rcp-head h1,[data-mtheme="shan"] .det h2,[data-mtheme="shan"] .sec h2,[data-mtheme="shan"] .brand-t b,[data-mtheme="shan"] .np-t b,[data-mtheme="shan"] .shero b,[data-mtheme="shan"] .ly-line{font-family:var(--serif);font-weight:600;letter-spacing:.03em}
+/* scenery at the top of a page, behind its content; scrolls away with it */
+[data-mtheme="shan"] .page{isolation:isolate}
+[data-mtheme="shan"] .hdr{position:relative}
+[data-mtheme="shan"] .hdr h1::after,[data-mtheme="shan"] .hdr.brand::after,[data-mtheme="shan"] .shero::before{content:"";position:absolute;z-index:-1;pointer-events:none}
+[data-mtheme="shan"] .hdr h1::after{right:-18px;bottom:-4px;width:300px;height:112px;background:var(--mtn) 0 0/100% 100% no-repeat}
+[data-mtheme="shan"] .hdr.brand::after{right:2px;top:calc(-14px - var(--top));width:236px;aspect-ratio:1240/760;background:var(--leaf) 0 0/100% 100% no-repeat}
+[data-mtheme="shan"] .shero{position:relative}
+[data-mtheme="shan"] .shero::before{right:-18px;bottom:-12px;width:448px;height:172px;background:var(--mtn) 0 0/100% 100% no-repeat}
+[data-mtheme="shan"] .hdr.brand{gap:10px;min-height:58px}
+[data-mtheme="shan"] .hdr .logo{width:34px;height:34px;flex:none}
+[data-mtheme="shan"] .brand-t{flex:1}
+[data-mtheme="shan"] .brand-t b{font-size:21px}
+[data-mtheme="shan"] .gear{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);width:40px;height:40px;margin-right:0!important}
+[data-mtheme="shan"] .shero{padding:22px 0 24px}
+[data-mtheme="shan"] .shero small{display:block;color:var(--muted);font-size:12.5px;letter-spacing:.14em}
+[data-mtheme="shan"] .shero b{display:block;font-size:31px;line-height:1.35}
+[data-mtheme="shan"] .shero>span{display:block;color:var(--muted);font-size:13px;margin-bottom:16px}
+[data-mtheme="shan"] .btn{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+[data-mtheme="shan"] .btn.pri{background:var(--accent);box-shadow:none}
+[data-mtheme="shan"] .stiles{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line)}
+[data-mtheme="shan"] .stiles button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 0 12px;font-size:14px;font-weight:600;position:relative}
+[data-mtheme="shan"] .stiles button+button::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:1px;background:var(--line)}
+[data-mtheme="shan"] .stiles svg.i{color:var(--accent);margin-bottom:2px}
+[data-mtheme="shan"] .stiles small{color:var(--faint);font-size:12px;font-weight:400}
+[data-mtheme="shan"] .sec h2{font-size:18px}
+/* covers: torn white rim */
+[data-mtheme="shan"] .cv:not(.round):not(.new-cv){border-radius:0;-webkit-mask:url(../img/shan/torn.webp) 0 0/100% 100% no-repeat;mask:url(../img/shan/torn.webp) 0 0/100% 100% no-repeat}
+[data-mtheme="shan"] .cv:not(.round):not(.new-cv)::before{content:"";position:absolute;inset:0;z-index:1;background:var(--rim) 0 0/100% 100% no-repeat}
+[data-mtheme="shan"] .card{width:124px}
+[data-mtheme="shan"] .card .cv{width:124px;height:124px}
+[data-mtheme="shan"] .plgrid .card,[data-mtheme="shan"] .plgrid .card .cv{width:100%;height:auto}
+[data-mtheme="shan"] .card>b{font-weight:600}
+/* library */
+[data-mtheme="shan"] .hdr h1{padding:14px 0 10px}
+[data-mtheme="shan"] .tabs{gap:4px;border-bottom:0;margin-inline:-18px;padding:8px 18px;background:var(--tex) 0 0/420px 420px,var(--bg)}
+[data-mtheme="shan"] .tabs button{border:0;margin:0;padding:7px 18px;position:relative;isolation:isolate;font-size:15px}
+[data-mtheme="shan"] .tabs button.on{color:var(--ink);font-weight:600}
+[data-mtheme="shan"] .tabs button.on::before,[data-mtheme="shan"] .row.on::before,[data-mtheme="shan"] .nav button.on svg.i{background:var(--sw)}
+[data-mtheme="shan"] .tabs button.on::before{content:"";position:absolute;inset:0;z-index:-1;-webkit-mask:url(../img/shan/sw-btn.webp) 0 0/100% 100%;mask:url(../img/shan/sw-btn.webp) 0 0/100% 100%}
+[data-mtheme="shan"] .rows .row{box-shadow:inset 0 -1px 0 var(--line);position:relative;isolation:isolate}
+[data-mtheme="shan"] .row.on{content-visibility:visible;position:relative;isolation:isolate}
+[data-mtheme="shan"] .row.on::before{content:"";position:absolute;inset:0 -12px;z-index:-1;-webkit-mask:url(../img/shan/sw.webp) 0 0/100% 100%;mask:url(../img/shan/sw.webp) 0 0/100% 100%}
+[data-mtheme="shan"] .sheet .row.on::before{inset:0}
+[data-mtheme="shan"] .row .cv{width:50px;height:50px}
+/* mini player and tab bar: one torn sheet */
+[data-mtheme="shan"] .mini,[data-mtheme="shan"] .nav{margin:0;border:0;border-radius:0;box-shadow:none;background:var(--tex) 0 0/420px 420px,var(--sheet);color:var(--ink)}
+[data-mtheme="shan"] .mini{padding:4px 8px 0 16px;z-index:3}
+[data-mtheme="shan"] .mini::before,[data-mtheme="shan"] .mini[hidden]+.nav::before{content:"";position:absolute;left:0;right:0;top:-23px;height:42px;background:var(--edge) 0 0/1800px 42px;pointer-events:none}
+[data-mtheme="shan"] .mini>*{z-index:1}
+[data-mtheme="shan"] .nav{position:relative;z-index:3}
+[data-mtheme="shan"] .mini .cv{width:48px;height:48px}
+[data-mtheme="shan"] .mini-t span{color:var(--muted);opacity:1}
+[data-mtheme="shan"] #minipp{width:42px;height:42px;background:var(--accent);color:var(--accent-ink)}
+[data-mtheme="shan"] #minipp svg.i{width:18px;height:18px}
+[data-mtheme="shan"] .mini-prog{left:18px;right:18px;bottom:-2px;background:var(--line)}
+[data-mtheme="shan"] .nav button{color:var(--muted);gap:3px}
+[data-mtheme="shan"] .nav button svg.i{width:60px;height:30px;padding:4px 19px;box-sizing:border-box}
+[data-mtheme="shan"] .nav button.on{color:var(--ink)}
+[data-mtheme="shan"] .nav button.on svg.i{background:none}
+[data-mtheme="shan"] .nav button{position:relative;isolation:isolate}
+[data-mtheme="shan"] .nav button.on::before{content:"";position:absolute;left:50%;top:5px;width:64px;height:32px;margin-left:-32px;z-index:-1;background:var(--sw);-webkit-mask:url(../img/shan/sw-btn.webp) 0 0/100% 100%;mask:url(../img/shan/sw-btn.webp) 0 0/100% 100%}
+/* full-screen page: sky with the record, valley behind it, controls on a torn sheet */
+[data-mtheme="shan"] .np{background:var(--tex) 0 0/420px 420px,var(--bg);color:var(--ink)}
+[data-mtheme="shan"] .np>*{--np-ink:var(--ink);--np-mute:var(--muted);--np-off:var(--faint);--np-top:var(--bg);--np-track:var(--line);--np-press:var(--soft)}
+[data-mtheme="shan"] .np-head{z-index:3}
+[data-mtheme="shan"] .np-kicker{font-family:var(--serif)}
+[data-mtheme="shan"] .np::before{content:"";position:absolute;right:-20px;top:calc(var(--top) - 90px);width:178px;aspect-ratio:1240/760;background:var(--leaf) 0 0/100% 100% no-repeat;pointer-events:none}
+[data-mtheme="shan"] .np-disc-pane::before,[data-mtheme="shan"] .np-ly-pane::before{content:"";position:absolute;left:0;right:0;bottom:-26px;height:224px;background:var(--valley) 50% 0/100% 100% no-repeat;pointer-events:none}
+[data-mtheme="shan"] .np-ly-pane::before{height:112px;opacity:.75}
+[data-mtheme="shan"] .np-ly{position:relative;margin-bottom:58px}
+[data-mtheme="shan"] .disc-wrap{box-shadow:0 18px 40px var(--cast);transform:translateY(-8px)}
+/* the record always fits between the header and the torn sheet, on short screens too */
+[data-mtheme="shan"] .np-disc-pane{container-type:size}
+[data-mtheme="shan"] .disc{width:min(78vw,36vh,330px);width:min(78vw,calc(100cqh - 48px),330px)}
+[data-mtheme="shan"] .dots{position:relative;padding-top:12px}
+[data-mtheme="shan"] .dots::before{content:"";position:absolute;left:0;right:0;top:0;height:100vh;background:var(--tex) 0 0/420px 420px,var(--sheet)}
+[data-mtheme="shan"] .dots::after{content:"";position:absolute;left:0;right:0;top:-23px;height:42px;background:var(--edge) -300px 0/1800px 42px}
+[data-mtheme="shan"] .dots i{z-index:1;position:relative}
+[data-mtheme="shan"] .dots i.on{background:var(--accent)}
+[data-mtheme="shan"] .np-title,[data-mtheme="shan"] .np-seek,[data-mtheme="shan"] .np-tm,[data-mtheme="shan"] .np-ctl,[data-mtheme="shan"] .np-foot{position:relative;z-index:1}
+[data-mtheme="shan"] .np-t b{font-size:24px}
+[data-mtheme="shan"] .np-ctl .pp{background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 20px var(--cast)}
+[data-mtheme="shan"] .np-seek{--np-ink:var(--accent)}
+[data-mtheme="shan"] .np-ctl .ib.on,[data-mtheme="shan"] .np-foot button.on{color:var(--accent)}
+[data-mtheme="shan"] #npfav.on{color:var(--red)}
+[data-mtheme="shan"] .ly-line{opacity:.8}
+[data-mtheme="shan"] .ly-line.cur{opacity:1;--np-ink:var(--accent)}
+
+@media (prefers-color-scheme:dark){[data-mtheme="shan"] .logo circle:first-child{fill:#15181b;stroke:#565c63;stroke-width:1}}
+/* songs without a cover get a small painted landscape */
+[data-mtheme="shan"] .cv[class*=" g"]:has(>svg.i),[data-mtheme="shan"] .disc-label:has(>svg.i){background:url(../img/shan/cover.webp) center/cover}
+[data-mtheme="shan"] .cv[class*=" g"]:has(>svg.i)>svg.i,[data-mtheme="shan"] .disc-label>svg.i{display:none}
+/* the other pages and panels */
+[data-mtheme="shan"] .sbox{margin-inline:-18px;padding-inline:18px;background:var(--tex) 0 0/420px 420px,var(--bg)}
+[data-mtheme="shan"] .sbox label,[data-mtheme="shan"] .group{box-shadow:inset 0 0 0 1px var(--line)}
+[data-mtheme="shan"] .sheet{background:var(--tex) 0 0/420px 420px,var(--card)}
+[data-mtheme="shan"] .det .cv{box-shadow:none}
+.sw-shan i:nth-child(1){background:#f4e9d8}.sw-shan i:nth-child(2){background:#93a3a2}.sw-shan i:nth-child(3){background:#80502f}
+
+/* ---------- landscape: rail with a torn right edge, player bar with a torn top edge ---------- */
+@media (orientation:landscape) and (min-width:720px){
+  [data-mtheme="shan"] #nav{border:0;position:relative;z-index:4}
+  [data-mtheme="shan"] #nav::before{content:"";position:absolute;top:0;bottom:0;left:auto;right:-24px;width:48px;height:auto;background:var(--edge-side) 0 0/48px 1300px;pointer-events:none}
+  [data-mtheme="shan"] #nav button::before{top:10px;height:36px}
+  [data-mtheme="shan"] #nav button svg.i{width:60px;height:34px;padding:4px 17px}
+  [data-mtheme="shan"] #stage{margin-left:0}
+  [data-mtheme="shan"] #mini{margin:0;height:calc(var(--mini-h) + var(--bottom) + 8px);padding:4px calc(20px + var(--right)) calc(var(--bottom) + 4px) 40px}
+  [data-mtheme="shan"] #mini .cv{border-radius:0}
+  [data-mtheme="shan"] #mini .mini-prog{left:40px;right:calc(20px + var(--right));bottom:calc(var(--bottom) + 6px)}
+  [data-mtheme="shan"] .page{padding-left:40px}
+  [data-mtheme="shan"] .hdr h1::after{right:-32px;width:420px;height:126px}
+  [data-mtheme="shan"] .shero::before{right:-32px;width:560px;height:200px}
+  [data-mtheme="shan"] .tabs,[data-mtheme="shan"] .sbox{margin-inline:-32px;padding-inline:32px}
+  [data-mtheme="shan"] #np::before{right:calc(150px + var(--right));top:-50px;width:200px}
+  /* record left on low mountains that run out to the right, lyrics on clean paper */
+  [data-mtheme="shan"] #np .np-disc-pane::before{left:-20px;right:auto;bottom:calc(-12px - var(--bottom));width:50vw;height:38vh;transform:scaleX(-1);background-image:var(--mtn)}
+  [data-mtheme="shan"] #np .np-ly-pane::before{display:none}
+  [data-mtheme="shan"] #np .np-ly{margin-bottom:0}
+}
+@media (orientation:landscape) and (min-width:720px) and (max-height:620px){
+  [data-mtheme="shan"] #nav button::before{top:3px}
+}
+@media (orientation:landscape) and (min-width:720px) and (max-height:500px){
+  [data-mtheme="shan"] #nav button::before{height:32px}
+  [data-mtheme="shan"] #nav button svg.i{height:30px}
+}

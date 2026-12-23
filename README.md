@@ -21,7 +21,7 @@
   ·
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
   ·
-  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.15/Linger-0.10.15.apk"><b>Download for Android</b></a>
+  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.16/Linger-0.10.16.apk"><b>Download for Android</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases</a>
 </p>
@@ -63,7 +63,7 @@
 
 ![Linger on Android: Record player and Wine lyrics, coloured from the album cover](assets/screenshots/android-player.webp)
 
-Four themes to choose from: Paper, Record, Wine and Fresh. The player and lyrics pages take their colours from each song's cover.
+Five themes to choose from: Paper, Record, Wine, Fresh and Shan Shui (torn-paper mountains). In Record and Wine the player and lyrics pages take their colours from each song's cover.
 
 Screenshots use made-up demo songs.
 
@@ -161,11 +161,11 @@ WMA, APE and Opus support is included. Later updates install from **Settings > A
 
 For phones, tablets and in-car Android head units with Android 7 or later (64-bit or 32-bit ARM). On a landscape screen Linger switches to a wide layout with a side rail and the lyrics beside the record.
 
-1. On the phone, [download Linger-0.10.15.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.15/Linger-0.10.15.apk).
+1. On the phone, [download Linger-0.10.16.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.16/Linger-0.10.16.apk).
 2. Open it and allow installing apps from your browser or file manager when Android asks.
 3. Open Linger and allow access to music. It asks whether to scan the whole phone or only the folders you pick; change this any time in **Settings > Music folders**.
 
-Pick a look in **Settings > Theme**: Paper, Record, Fresh or Wine. **Play all** on the home page goes straight to the record player, and the repeat button switches between the whole list and one song. Later versions install from **Settings** in the app, over the old version, and keep your playlists. Other Android releases are listed under [All releases](https://github.com/ewwgkki/linger/releases).
+Pick a look in **Settings > Theme**: Paper, Record, Fresh, Wine or Shan Shui. **Play all** on the home page goes straight to the record player, and the repeat button switches between the whole list and one song. Later versions install from **Settings** in the app, over the old version, and keep your playlists. Other Android releases are listed under [All releases](https://github.com/ewwgkki/linger/releases).
 
 ## Privacy
 

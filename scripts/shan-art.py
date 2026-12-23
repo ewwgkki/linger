@@ -1,4 +1,4 @@
-"""Draws the torn-paper scenery of the desktop 山水 theme (ui/css/shan.css) into ui/img/shan/:
+"""Draws the torn-paper scenery of the 山水 theme (desktop: ui/css/shan.css, phone: ui/css/mobile-shan.css) into ui/img/shan/:
 torn-paper mountains, a watercolour branch, the paper grain tiles, the torn edges of the sidebar and the
 player bar, brushed swatches for the current item, the torn cover frame and the picture songs without a
 cover get. Everything is generated from fixed seeds, no source pictures.
@@ -56,7 +56,7 @@ def wash(h,w,seed,cols,edge=None):
     return c
 
 # ---------- 1. torn-paper mountains ----------
-def mountains(name,layers,W=2600,H=1000,fade=None):
+def mountains(name,layers,W=2600,H=1000,left=True):
     dst=np.zeros((H,W,3),np.float32); da=np.zeros((H,W,1),np.float32)
     yy=np.arange(H,dtype=np.float32)[:,None]; xx=np.arange(W)
     for k,L in enumerate(layers):
@@ -80,7 +80,7 @@ def mountains(name,layers,W=2600,H=1000,fade=None):
         dst,da=over(dst,da,col,A)
     a=da[...,0]
     a=a*np.clip((H-yy)/ (H*.30),0,1)**1.3            # bottom melts into the page
-    a=a*np.clip((xx[None]-0)/(W*.16),0,1)**1.4        # left too
+    if left: a=a*np.clip((xx[None]-0)/(W*.16),0,1)**1.4        # left too
     save(dst,a,name)
 P=lambda *a:a
 sh1=[P(0,.93),P(.12,.90),P(.24,.80),P(.33,.70),P(.42,.60),P(.50,.50),P(.565,.40),P(.62,.44),P(.69,.33),P(.76,.36),P(.84,.20),P(.92,.13),P(.97,.05),P(1,.06)]
@@ -94,6 +94,21 @@ mountains('mtn-dark',[
  dict(seed=11,pts=sh1,r=46,tear=26,sh=.55,shc=C('0a0c0e'),cols=[C('3d434a'),C('4a4a48')],raw=C('8b8374'),mist=.62,mistc=C('2b2e33'),gr=2.6),
  dict(seed=23,pts=sh2,r=50,tear=22,sh=.6,shc=C('07090b'),cols=[C('2c4450'),C('3b5358')],raw=C('958c7b'),mist=.42,mistc=C('262d33'),gr=2.8,edge=.2),
  dict(seed=37,pts=sh3,r=34,tear=20,sh=.55,shc=C('07090b'),cols=[C('33363b'),C('3b3b3b')],raw=C('7d766a'),mist=.3,mistc=C('272a2f'),gr=2.4)])
+
+# phone play page: a valley, high at both sides and low in the middle, where the record hangs in front of it
+va=[P(0,.16),P(.07,.10),P(.14,.24),P(.24,.36),P(.36,.50),P(.5,.56),P(.62,.46),P(.72,.34),P(.80,.26),P(.88,.12),P(.95,.05),P(1,.10)]
+vb=[P(0,.40),P(.1,.46),P(.2,.42),P(.32,.58),P(.45,.66),P(.56,.70),P(.68,.60),P(.78,.52),P(.86,.56),P(.94,.44),P(1,.40)]
+vc=[P(0,.66),P(.15,.62),P(.3,.72),P(.5,.80),P(.65,.76),P(.8,.74),P(.92,.66),P(1,.62)]
+VW,VH=1400,760
+def valley(d): return [dict(seed=q[0],pts=p,r=q[1],tear=q[2],sm=18,**z) for q,p,z in zip([(211,34,20),(223,34,17),(237,24,15)],(va,vb,vc),d)]
+mountains('valley-light',valley([
+ dict(sh=.20,shc=C('6b4a2c'),cols=[C('ead6b8'),C('e0c5a0')],raw=C('faf3e6'),mist=.62,mistc=C('efe2cc'),gr=3.2),
+ dict(sh=.30,shc=C('5a4634'),cols=[C('8f9f9f'),C('b3b6a8')],raw=C('f8f1e4'),mist=.5,mistc=C('d8d3c2'),gr=3.6,edge=.16),
+ dict(sh=.24,shc=C('5a4634'),cols=[C('efe2cb'),C('e8d6b8')],raw=C('fbf5ea'),mist=.3,mistc=C('f1e6d3'),gr=3.2)]),VW,VH,left=False)
+mountains('valley-dark',valley([
+ dict(sh=.55,shc=C('0a0c0e'),cols=[C('3d434a'),C('4a4a48')],raw=C('8b8374'),mist=.62,mistc=C('2b2e33'),gr=2.6),
+ dict(sh=.6,shc=C('07090b'),cols=[C('2c4450'),C('3b5358')],raw=C('958c7b'),mist=.5,mistc=C('262d33'),gr=2.8,edge=.2),
+ dict(sh=.55,shc=C('07090b'),cols=[C('33363b'),C('3b3b3b')],raw=C('7d766a'),mist=.3,mistc=C('272a2f'),gr=2.4)]),VW,VH,left=False)
 
 # ---------- 2. watercolour branch ----------
 def branch(name,pal,stem,W=1240,H=760,op=1):
