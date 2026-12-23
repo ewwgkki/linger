@@ -445,6 +445,9 @@ export function createMock() {
     open_link: ({ link }) => { globalThis.__lastLink = link; },
     open_root: ({ id }) => { globalThis.__lastOpenRoot = id; },
     update_settings: () => ({ auto: globalThis.__updAuto !== false, version: '0.6.0' }),
+    ui_state: () => ({ rev: +(new URLSearchParams(location.search).get('uirev') || 0), pending: new URLSearchParams(location.search).get('uipending') === '1' }),
+    ui_ready: () => {},
+    ui_apply: () => true,
     update_set_auto: ({ enabled }) => { globalThis.__updAuto = !!enabled; },
     update_check: () => (new URLSearchParams(location.search).get('upd') === '1' ? { version: '0.7.0', notes: 'A cleaner Settings window\nIn-app updates', size: 26050492 } : null),
     update_download: () => {

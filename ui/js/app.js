@@ -21,6 +21,7 @@ import { askName, confirmBox } from './dialogs.js';
 import { createSelection, clickSelect, selectAll, selectedInOrder, pruneSelection, clearSelection } from './selection.js';
 import { openSongMenu, openFolderMenu, closeMenus, menuOpen, playIds, queueIds, removeIds, savableIds } from './menu.js';
 import { saveSongs, pickerOpen, closePicker } from './savepicker.js';
+import { reportReady } from './uiupdate.js';
 import { initQueue, queueOpen, closeQueue } from './queue.js';
 import { initLyrics } from './lyrics.js';
 import { initLyricsPanel, lyricsOpen, closeLyrics } from './lyricspanel.js';
@@ -601,6 +602,7 @@ async function boot() {
   }
   // first start: nothing to show until a folder is added
   if (!ctx.lib.roots.length) ctx.openSettings();
+  reportReady();
 }
 
 export const ready = boot();

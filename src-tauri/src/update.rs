@@ -76,6 +76,12 @@ fn auto_enabled(saved: Option<&str>) -> bool {
     saved != Some("false")
 }
 
+/// Whether interface packages (uiota.rs) may be fetched: always when asked by hand, otherwise
+/// only while automatic checks are on.
+pub fn interface_updates(app: &AppHandle, manual: bool) -> bool {
+    manual || auto_enabled(app.state::<AppState>().db().setting(AUTO_KEY).ok().flatten().as_deref())
+}
+
 #[tauri::command(async)]
 pub fn update_settings(app: AppHandle) -> UpdateSettings {
     let state = app.state::<AppState>();

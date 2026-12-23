@@ -5,6 +5,7 @@ import { t } from '../i18n.js';
 import { api } from '../api.js';
 import { esc } from '../util.js';
 import { nextUpdate, initialUpdate } from '../update.js';
+import { initialUi, uiState, onUiReady, applyUi, versionText } from '../uiupdate.js';
 import { icon, toast, openSheet, closeSheet, confirmSheet } from './ui.js';
 
 const AUTO_CHECK_DELAY = 6000;
@@ -13,6 +14,7 @@ const TOLD_KEY = 'linger.m.updTold';
 
 let state = initialUpdate();
 let current = '';
+let ui = initialUi();
 // the Google Play build: the store updates the app, so there is no update row
 let store = false;
 let size = 0;
@@ -24,11 +26,15 @@ const errKey = (e) => {
 };
 const mb = () => (size ? Math.max(1, Math.round(size / 1048576)) : 0);
 
+/** A new interface is waiting, and no full update (which brings its own) is on offer. */
+const uiWaiting = () => ui.pending && ['idle', 'latest'].includes(state.phase);
+
 /** Inside of the settings row, for the current state. */
 function rowInner(s) {
   const v = { version: s.version };
   const chev = `<span class="v">${icon('chev')}</span>`;
   const line = (title, sub, cls = '', right = chev) => `<span class="t">${esc(title)}<small class="${cls}">${esc(sub)}</small></span>${right}`;
+  if (uiWaiting()) return line(t('update.uiReady'), t('m.update.uiReadyHint'), 'upd-good');
   switch (s.phase) {
     case 'checking': return line(t('update.check'), t('update.checking'), '', '');
     case 'latest': return line(t('update.check'), t('update.latest'), 'upd-good');
@@ -41,7 +47,7 @@ function rowInner(s) {
       return s.error
         ? line(t('update.ready', v), t(s.error), s.error === ALLOW_INSTALL ? '' : 'upd-bad')
         : line(t('update.ready', v), t('m.update.readyHint'), 'upd-good');
-    default: return line(t('update.check'), current ? t('update.version', { version: current }) : '');
+    default: return line(t('update.check'), current ? versionText(t, current, ui) : '');
   }
 }
 
@@ -61,11 +67,16 @@ function paint() {
   if (b) b.innerHTML = rowInner(state);
 }
 
+function setUi(next) {
+  ui = next;
+  paint();
+}
+
 async function check(manual) {
   if (['downloading', 'installing'].includes(state.phase)) return;
   if (manual) send({ type: 'check' });
   try {
-    const info = await api.invoke('update_check', { manual });
+    const [info] = await Promise.all([api.invoke('update_check', { manual }), manual && uiState(true).then(setUi)]);
     size = (info && info.size) || 0;
     if (info || manual) send({ type: 'found', info, manual });
     if (info && !manual) tellOnce(info.version);
@@ -110,6 +121,7 @@ async function install(ask = true) {
 }
 
 async function tap() {
+  if (uiWaiting()) { applyUi(); return; }
   switch (state.phase) {
     case 'available': notesSheet(); break;
     case 'downloading':
@@ -141,7 +153,9 @@ export async function initPhoneUpdate() {
       document.getElementById('updrow')?.remove();
       return;
     }
-    paint();
+    const readUi = () => uiState().then(setUi);
+    onUiReady(readUi);
+    readUi();
     if (s.auto) setTimeout(() => check(false), AUTO_CHECK_DELAY);
   } catch (e) {
     console.error('update_settings', e);

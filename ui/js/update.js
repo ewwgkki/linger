@@ -3,6 +3,7 @@ import { t, onLanguage } from './i18n.js';
 import { api } from './api.js';
 import { esc } from './util.js';
 import { toast, hideToast, openSettings } from './settings.js';
+import { initialUi, uiState, onUiReady, applyUi, versionText } from './uiupdate.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTO_CHECK_DELAY = 4000;
@@ -35,6 +36,8 @@ export function nextUpdate(s, ev) {
 export const hasUpdate = (s) => ['available', 'downloading', 'ready', 'installing'].includes(s.phase);
 
 let state = initialUpdate();
+let ui = initialUi();
+let current = '';
 const send = (ev) => { state = nextUpdate(state, ev); paint(); };
 const errKey = (e) => {
   const k = String((e && e.message) || e);
@@ -45,6 +48,10 @@ const btn = (act, label, cls = '') => `<button type="button" class="btn ${cls}" 
 
 function cardHtml(s) {
   const v = { version: s.version };
+  // a full update brings its own interface, so the waiting one is only offered without one
+  if (ui.pending && (s.phase === 'idle' || s.phase === 'latest')) {
+    return `<div class="upd-top"><div><b>${esc(t('update.uiReady'))}</b><p class="set-sub">${esc(t('update.uiReadyHint'))}</p></div>${btn('applyui', 'update.uiApply', 'primary')}</div>`;
+  }
   const err = s.error ? `<p class="set-sub set-bad" role="alert">${esc(t(s.error))}</p>` : '';
   switch (s.phase) {
     case 'checking':
@@ -83,7 +90,7 @@ async function check(manual) {
   if (state.phase === 'downloading' || state.phase === 'installing') return;
   if (manual) send({ type: 'check' });
   try {
-    const info = await api.invoke('update_check', { manual });
+    const [info] = await Promise.all([api.invoke('update_check', { manual }), manual && uiState(true).then(setUi)]);
     if (info || manual) send({ type: 'found', info, manual });
     if (info && !manual) tellOnce(info.version);
   } catch (e) {
@@ -94,6 +101,7 @@ async function check(manual) {
 
 async function act(name) {
   if (name === 'check') check(true);
+  else if (name === 'applyui') applyUi();
   else if (name === 'notes' || name === 'later') send({ type: name });
   else if (name === 'download') {
     send({ type: 'download' });
@@ -124,14 +132,19 @@ function tellOnce(version) {
   });
 }
 
-function paintVersion(version) {
-  $('setversion').textContent = t('update.version', { version });
+function paintVersion() {
+  if (current) $('setversion').textContent = versionText(t, current, ui);
+}
+
+function setUi(next) {
+  ui = next;
+  paint();
+  paintVersion();
 }
 
 export async function initUpdate() {
-  let version = '';
   paint();
-  onLanguage(() => { paint(); if (version) paintVersion(version); });
+  onLanguage(() => { paint(); paintVersion(); });
   $('updcard').addEventListener('click', (e) => {
     const b = e.target.closest('[data-upd]');
     if (b) act(b.dataset.upd);
@@ -139,6 +152,9 @@ export async function initUpdate() {
   api.listen('update://progress', ({ pct }) => send({ type: 'progress', pct }));
   api.listen('update://ready', () => send({ type: 'ready' }));
   api.listen('update://failed', () => send({ type: 'failed' }));
+  const readUi = () => uiState().then(setUi);
+  onUiReady(readUi);
+  readUi();
   $('updautosw').onchange = (e) => {
     const on = e.target.checked;
     api.invoke('update_set_auto', { enabled: on }).catch((err) => {
@@ -148,8 +164,8 @@ export async function initUpdate() {
   };
   try {
     const s = await api.invoke('update_settings');
-    version = s.version;
-    paintVersion(version);
+    current = s.version;
+    paintVersion();
     $('updautosw').checked = s.auto;
     if (s.auto) setTimeout(() => check(false), AUTO_CHECK_DELAY);
   } catch (e) {

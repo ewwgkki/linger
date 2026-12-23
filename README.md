@@ -138,7 +138,7 @@ Screenshots use made-up demo songs.
 
 WMA, APE and Opus support is included. The app is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
-Later updates install from **Settings > About**. Linger tells you when a new version is available and never installs it without your click.
+Later updates install from **Settings > About**. Linger tells you when a new version is available and never installs it without your click. Small interface updates (looks and layout only, signed) arrive by themselves and appear the next time you open Linger.
 
 ## Install on Mac
 
@@ -171,7 +171,7 @@ Pick a look in **Settings > Theme**: Paper, Record, Fresh, Wine or Shan Shui. **
 
 - Online lyric lookups send only the song title, artist, album and duration, to LRCLIB and NetEase Cloud Music. NetEase can be turned off in Settings.
 - Online cover lookups send only the song title and artist, to NetEase Cloud Music and the iTunes Store. They can be turned off in Settings.
-- Update checks contact GitHub. Automatic checks can be turned off in Settings.
+- Update checks contact GitHub. Small interface updates download in the background and appear the next time Linger opens. Automatic checks can be turned off in Settings.
 - Your file paths, library, listening history and recap are not uploaded.
 
 Full policy: [PRIVACY.md](PRIVACY.md).

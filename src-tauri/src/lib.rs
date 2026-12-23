@@ -39,6 +39,7 @@ pub mod tray;
 #[cfg(mobile)]
 #[path = "mobile/tray.rs"]
 pub mod tray;
+pub mod uiota;
 #[cfg(desktop)]
 pub mod update;
 #[cfg(desktop)]
@@ -48,6 +49,14 @@ pub mod zoom;
 pub mod update;
 
 use tauri::Manager;
+
+pub(crate) fn data_dir(app: &tauri::AppHandle) -> tauri::Result<std::path::PathBuf> {
+    let dir = app.path().data_dir()?.join("Linger");
+    // debug builds can run on a copy of the data, next to a real Linger
+    #[cfg(debug_assertions)]
+    let dir = std::env::var_os("LINGER_DATA_DIR").map_or(dir, std::path::PathBuf::from);
+    Ok(dir)
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -59,6 +68,8 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(android::plugin());
+    let mut context = tauri::generate_context!();
+    uiota::install(&mut context);
     builder
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, ev| {
@@ -86,10 +97,7 @@ pub fn run() {
             });
         })
         .setup(|app| {
-            let data_dir = app.path().data_dir()?.join("Linger");
-            // debug builds can run on a copy of the data, next to a real Linger
-            #[cfg(debug_assertions)]
-            let data_dir = std::env::var_os("LINGER_DATA_DIR").map_or(data_dir, std::path::PathBuf::from);
+            let data_dir = data_dir(app.handle())?;
             std::fs::create_dir_all(&data_dir)?;
             let db = db::Db::open(&data_dir.join("linger.db"))?;
             // thumbnails of the old `{file_id}.jpg` scheme may belong to another song now
@@ -108,6 +116,7 @@ pub fn run() {
             if let Err(e) = tray::init(app.handle()) {
                 eprintln!("linger: cannot create tray icon: {e}");
             }
+            uiota::init(app.handle());
             commands::library::spawn_scan(app.handle().clone());
             Ok(())
         })
@@ -124,6 +133,9 @@ pub fn run() {
             update::update_download,
             update::update_cancel,
             update::update_install,
+            uiota::ui_ready,
+            uiota::ui_state,
+            uiota::ui_apply,
             commands::library::open_root,
             tray::window_set_close_to_tray,
             commands::library::get_library,
@@ -205,7 +217,7 @@ pub fn run() {
             #[cfg(target_os = "android")]
             android::android_system_bars,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while starting Linger")
         .run(tray::on_run_event);
 }
