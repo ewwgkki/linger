@@ -87,6 +87,7 @@ Screenshots use made-up demo songs.
 - **Duplicates merged for you.** The same song in several folders shows once, and Linger plays the best-quality copy. You can review the copies in **Settings > Library**, and no file is ever deleted.
 - **No ads, no account, no tracking.** There is no analytics or telemetry. The only network requests are the lyric and cover lookups and update checks described under [Privacy](#privacy).
 - **Fits any screen.** On a computer the layout grows with the window. On Android it suits portrait phones, landscape tablets, foldables and wide in-car head units such as 1024×600 and 1920×720, with a side rail and the lyrics beside the record.
+- **Interface updates over the air (OTA).** From version 0.10.17, small changes to looks and layout reach Windows, Mac and Android without a new installer or APK. They download in the background and appear the next time you open Linger, and the music keeps playing. Each one is signed, and if it does not start, Linger goes back to the interface that worked.
 - **Feels like a real desktop app.** Media keys, the Windows media overlay or Mac Control Center, the system tray or menu bar, in-app updates and picking up where you left off all work out of the box.
 
 ## Features
