@@ -2,7 +2,7 @@
 (function () {
   try {
     var s = localStorage.getItem('linger.skin');
-    if (s === 'paper' || s === 'fresh' || s === 'record') document.documentElement.dataset.skin = s;
+    if (s === 'paper' || s === 'fresh' || s === 'record' || s === 'shan') document.documentElement.dataset.skin = s;
   } catch (_) { /* storage unavailable */ }
 })();
 // macOS: the title bar is see-through and the theme runs to the top edge; leave room for the

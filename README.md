@@ -21,7 +21,7 @@
   ·
   <a href="https://github.com/ewwgkki/linger/releases/latest/download/Linger-macOS-AppleSilicon.dmg"><b>Download for Mac (Apple silicon)</b></a>
   ·
-  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.13/Linger-0.10.13.apk"><b>Download for Android</b></a>
+  <a href="https://github.com/ewwgkki/linger/releases/download/android-v0.10.14/Linger-0.10.14.apk"><b>Download for Android</b></a>
   ·
   <a href="https://github.com/ewwgkki/linger/releases">All releases</a>
 </p>
@@ -125,7 +125,7 @@ Screenshots use made-up demo songs.
 
 **Look and feel**
 
-- Four themes, Classic, Paper, Fresh and Record, each with light and dark modes that follow your system.
+- Five themes, Classic, Paper, Fresh, Record and Shan Shui (torn-paper mountains), each with light and dark modes that follow your system.
 - Adapts to the screen: on Windows and Mac the interface scales up on large windows; on Android there is a portrait layout for phones and a wide layout for landscape tablets, foldables and car head units (for example 1024×600 or 1920×720), which follows the system's dark mode.
 - English and Simplified Chinese. Choose during installation on Windows, or any time in Settings.
 - Shortcuts: `L` lyrics, `Q` queue, `/` search, `Ctrl+A` (`⌘A` on Mac) select all, `Esc` close.
@@ -161,7 +161,7 @@ WMA, APE and Opus support is included. Later updates install from **Settings > A
 
 For phones, tablets and in-car Android head units with Android 7 or later (64-bit or 32-bit ARM). On a landscape screen Linger switches to a wide layout with a side rail and the lyrics beside the record.
 
-1. On the phone, [download Linger-0.10.13.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.13/Linger-0.10.13.apk).
+1. On the phone, [download Linger-0.10.14.apk](https://github.com/ewwgkki/linger/releases/download/android-v0.10.14/Linger-0.10.14.apk).
 2. Open it and allow installing apps from your browser or file manager when Android asks.
 3. Open Linger and allow access to music. It asks whether to scan the whole phone or only the folders you pick; change this any time in **Settings > Music folders**.
 

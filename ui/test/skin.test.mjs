@@ -8,6 +8,7 @@ test('unknown themes fall back to classic', () => {
   assert.equal(normalizeSkin('fresh'), 'fresh');
   assert.equal(normalizeSkin('record'), 'record');
   assert.equal(normalizeSkin('paper'), 'paper');
+  assert.equal(normalizeSkin('shan'), 'shan');
   assert.equal(normalizeSkin('neon'), 'classic');
   assert.equal(normalizeSkin(undefined), 'classic');
 });
