@@ -1,0 +1,2 @@
+全屏歌词页修复：「山水」主题的山不再挡住唱片，歌词滚动条去掉白底，播放栏上方不再露出文字碎片。
+Full-screen lyrics page fixes: the Shan Shui mountains no longer cover the record, no white scrollbar strip, no bits of text above the player bar.
