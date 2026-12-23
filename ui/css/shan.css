@@ -1,6 +1,6 @@
 /* Shan shui theme (山水): a sheet of cream paper with torn-paper mountains and a watercolour branch at the top
    of the library. The sidebar and the player bar are separate sheets with torn edges, the current item sits on a
-   brushed swatch, covers have a torn white rim. On the full-screen page the record goes down behind the mountains.
+   brushed swatch, covers have a torn white rim. On the full-screen page low mountains lie at the bottom left, behind the record.
    Dark mode is the same scene at night. Art: ui/img/shan/, drawn by scripts/shan-art.py. */
 
 /* Noto Serif SC, weight 600, for titles and lyrics (OFL, see ui/fonts/OFL.txt): the GB 2312 and
@@ -174,5 +174,5 @@
 :root[data-skin="shan"] .np-right{position:relative;z-index:3}
 :root[data-skin="shan"] .np-close{z-index:4}
 :root[data-skin="shan"] .nowplaying::before,:root[data-skin="shan"] .nowplaying::after{content:"";position:absolute;pointer-events:none}
-:root[data-skin="shan"] .nowplaying::before{z-index:2;left:0;bottom:-6%;width:84%;height:52%;transform:scaleX(-1);background:var(--mtn) 0 0/100% 100% no-repeat}
+:root[data-skin="shan"] .nowplaying::before{z-index:0;left:0;bottom:-8%;width:72%;height:38%;transform:scaleX(-1);background:var(--mtn) 0 0/100% 100% no-repeat}
 :root[data-skin="shan"] .nowplaying::after{z-index:0;top:-8px;right:-46px;width:min(420px,31vw);aspect-ratio:1240/760;background:var(--leaf) 0 0/100% 100% no-repeat;opacity:.9}
