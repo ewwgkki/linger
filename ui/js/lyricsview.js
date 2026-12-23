@@ -19,9 +19,10 @@ const sourceName = (s) => (['netease', 'lrclib', 'embedded', 'file', 'manual'].i
 /**
  * Binds a view to the elements `<prefix>state`, `statemsg`, `stateicon`, `statebtn`, `statesearch`, `lines`, `tools`,
  * `offsetbox`, `offset`, `earlier`, `later`, `trans`, `src` and `search`. `onRender` runs on every
- * store change while shown. Returns `{ show, hide, shown }`.
+ * store change while shown. `keepTools`: the tools row stays up without lyrics (it holds other buttons
+ * too), showing none of the lyrics tools. Returns `{ show, hide, shown }`.
  */
-export function createLyricsView(prefix, { onRender } = {}) {
+export function createLyricsView(prefix, { onRender, keepTools = false } = {}) {
   const $ = (name) => document.getElementById(prefix + name);
   const box = $('lines');
   let on = false, release = null, view = null;
@@ -100,7 +101,14 @@ export function createLyricsView(prefix, { onRender } = {}) {
     const hasLines = !!d && d.status === 'ok' && d.lines.length > 0;
     if (!hasLines) {
       clearLines();
-      $('tools').hidden = true;
+      $('tools').hidden = !keepTools;
+      if (keepTools) {
+        // the state box has its own search button; only the row's other buttons stay
+        $('offsetbox').hidden = true;
+        $('trans').hidden = true;
+        $('src').textContent = '';
+        $('search').hidden = true;
+      }
       showState(!ly.id ? 'idle' : ly.loading ? 'loading' : !d || d.status === 'retry' ? 'retry' : 'none');
       return;
     }
@@ -118,6 +126,7 @@ export function createLyricsView(prefix, { onRender } = {}) {
       recenter = false;
     }
     $('tools').hidden = false;
+    $('search').hidden = false;
     $('offsetbox').hidden = !view.timed;
     $('offset').textContent = offsetText(d.offset || 0);
     $('trans').hidden = !hasTrans;

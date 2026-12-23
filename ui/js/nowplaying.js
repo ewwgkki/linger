@@ -11,6 +11,7 @@ import { lyricsOpen, openLyrics, closeLyrics } from './lyricspanel.js';
 import { queueOpen, openQueue, closeQueue } from './queue.js';
 import { menuOpen } from './menu.js';
 import { pickerOpen } from './savepicker.js';
+import { openCoverSearch } from './coversearch.js';
 
 const $ = (id) => document.getElementById(id);
 let ctx = null;
@@ -155,10 +156,14 @@ export function openNowPlayingFor(id) {
 
 export function initNowPlaying(c) {
   ctx = c;
-  lyv = createLyricsView('npl', { onRender: showSong });
+  lyv = createLyricsView('npl', { onRender: showSong, keepTools: true });
   $('plcover').onclick = toggleNowPlaying;
   $('npbtn').onclick = toggleNowPlaying;
   $('nplclose').onclick = closeNowPlaying;
+  $('nplcoversearch').onclick = () => {
+    const s = ly.id && ctx.songsById.get(ly.id);
+    if (s) openCoverSearch(s, ctx);
+  };
   onLanguage(() => {
     const k = isOpen ? 'np.close' : 'np.open';
     $('plcover').setAttribute('aria-label', t(k));
