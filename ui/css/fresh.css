@@ -4,7 +4,7 @@
   --accent:#4f7f67; --accent-ink:#fff; --accent-soft:#e0ece4; --link:#5d7f70;
   --shadow:0 2px 6px rgba(55,85,70,.05),0 14px 34px rgba(55,85,70,.08);
   --fn-top:#edf4ef; --fn-bottom:#dbe8df; --fn-ink:#2d3a33; --fn-mute:#66766d; --fn-off:#7f8e85;
-  --fn-soft:rgba(79,127,103,.13); --fn-line:rgba(79,127,103,.25); --fn-danger:#b9412b; --fn-scroll:rgba(79,127,103,.3);
+  --fn-soft:rgba(79,127,103,.13); --fn-line:rgba(79,127,103,.25); --fn-danger:#b9412b;
   --fn-disc-a:#f8fbf8; --fn-disc-b:#eaf1ec; --fn-ring:rgba(255,255,255,.45); --fn-edge:rgba(79,127,103,.14);
 }
 @media (prefers-color-scheme:dark){:root[data-skin="fresh"]:not([data-theme="light"]){
@@ -12,7 +12,7 @@
   --accent:#93c3a8; --accent-ink:#15201a; --accent-soft:#26372e; --link:#a4c5b4;
   --shadow:0 2px 6px rgba(0,0,0,.2),0 14px 34px rgba(0,0,0,.25);
   --fn-top:#25322c; --fn-bottom:#141b17; --fn-ink:#e8f0ea; --fn-mute:#a7b6ad; --fn-off:#8c9b92;
-  --fn-soft:rgba(255,255,255,.13); --fn-line:rgba(255,255,255,.2); --fn-danger:#ffb9a8; --fn-scroll:rgba(255,255,255,.28);
+  --fn-soft:rgba(255,255,255,.13); --fn-line:rgba(255,255,255,.2); --fn-danger:#ffb9a8;
   --fn-disc-a:#131316; --fn-disc-b:#1c1c20; --fn-ring:rgba(255,255,255,.4); --fn-edge:rgba(255,255,255,.07);
 }}
 :root[data-skin="fresh"][data-theme="dark"]{
@@ -20,7 +20,7 @@
   --accent:#93c3a8; --accent-ink:#15201a; --accent-soft:#26372e; --link:#a4c5b4;
   --shadow:0 2px 6px rgba(0,0,0,.2),0 14px 34px rgba(0,0,0,.25);
   --fn-top:#25322c; --fn-bottom:#141b17; --fn-ink:#e8f0ea; --fn-mute:#a7b6ad; --fn-off:#8c9b92;
-  --fn-soft:rgba(255,255,255,.13); --fn-line:rgba(255,255,255,.2); --fn-danger:#ffb9a8; --fn-scroll:rgba(255,255,255,.28);
+  --fn-soft:rgba(255,255,255,.13); --fn-line:rgba(255,255,255,.2); --fn-danger:#ffb9a8;
   --fn-disc-a:#131316; --fn-disc-b:#1c1c20; --fn-ring:rgba(255,255,255,.4); --fn-edge:rgba(255,255,255,.07);
 }
 
@@ -88,7 +88,6 @@
 :root[data-skin="fresh"] .np-meta h2{font-weight:500}
 :root[data-skin="fresh"] .ly-line{font-weight:400}
 :root[data-skin="fresh"] .ly-line.cur{transform:scale(1.1)}
-:root[data-skin="fresh"] .nowplaying .ly-scroll{scrollbar-color:var(--fn-scroll) transparent}
 :root[data-skin="fresh"] .nowplaying .ly-state .btn{background:var(--fn-soft);color:var(--np-ink);border-color:var(--fn-line)}
 :root[data-skin="fresh"] .nowplaying .ly-tools{border-top-color:var(--fn-line)}
 :root[data-skin="fresh"] .nowplaying .ly-tbtn:hover,:root[data-skin="fresh"] .nowplaying .ly-toggle[aria-pressed="true"]{background:var(--fn-soft);color:var(--np-ink)}

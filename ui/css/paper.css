@@ -96,7 +96,7 @@
 /* ---------- full-screen page on the same paper; the record is the focus ---------- */
 :root[data-skin="paper"] body{--np-top:var(--pp-top)!important;--np-bottom:var(--pp-bottom)!important;--np-ink:var(--pp-ink)!important;--np-mute:var(--pp-mute)!important;--np-off:var(--pp-off)!important}
 :root[data-skin="paper"] .nowplaying{background:var(--paper-tex) 0 0/512px 512px,radial-gradient(ellipse at 30% 45%,var(--pp-top),var(--pp-bottom))}
-:root[data-skin="paper"] .nowplaying .ly-scroll{--ly-on:var(--accent);--ly-off:var(--pp-off);scrollbar-color:var(--pp-line) transparent}
+:root[data-skin="paper"] .nowplaying .ly-scroll{--ly-on:var(--accent);--ly-off:var(--pp-off)}
 :root[data-skin="paper"] .nowplaying .ly-line.cur{font-family:var(--serif);font-weight:700}
 :root[data-skin="paper"] .np-platter{box-shadow:var(--pp-shadow)}
 :root[data-skin="paper"] .np-disc{box-shadow:inset 0 0 0 1px var(--pp-edge)}

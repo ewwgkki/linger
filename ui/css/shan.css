@@ -91,7 +91,7 @@
 /* ---------- full-screen page on the same paper; the record is the focus ---------- */
 :root[data-skin="shan"] body{--np-top:var(--pp-top)!important;--np-bottom:var(--pp-bottom)!important;--np-ink:var(--pp-ink)!important;--np-mute:var(--pp-mute)!important;--np-off:var(--pp-off)!important}
 :root[data-skin="shan"] .nowplaying{background:var(--paper-tex) 0 0/420px 420px,radial-gradient(ellipse at 30% 45%,var(--pp-top),var(--pp-bottom))}
-:root[data-skin="shan"] .nowplaying .ly-scroll{--ly-on:var(--accent);--ly-off:var(--pp-off);scrollbar-color:var(--pp-line) transparent}
+:root[data-skin="shan"] .nowplaying .ly-scroll{--ly-on:var(--accent);--ly-off:var(--pp-off)}
 :root[data-skin="shan"] .nowplaying .ly-line.cur{font-family:var(--serif);font-weight:700}
 :root[data-skin="shan"] .np-platter{box-shadow:var(--pp-shadow)}
 :root[data-skin="shan"] .np-disc{box-shadow:inset 0 0 0 1px var(--pp-edge)}
@@ -168,7 +168,8 @@
 }
 
 /* ---------- full-screen page ---------- */
-:root[data-skin="shan"] .nowplaying{background:var(--paper-tex) 0 0/420px 420px,var(--bg)}
+/* the shadow runs on under the player bar: the bar's torn edge is see-through, so any gap would show the library */
+:root[data-skin="shan"] .nowplaying{background:var(--paper-tex) 0 0/420px 420px,var(--bg);box-shadow:0 8px 0 var(--bg)}
 :root[data-skin="shan"] .np-stage{position:static}
 :root[data-skin="shan"] .np-left{position:relative;z-index:1;transform:translateY(-3%)}
 :root[data-skin="shan"] .np-right{position:relative;z-index:3}
