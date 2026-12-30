@@ -128,6 +128,7 @@ Screenshots use made-up demo songs.
 - A Listening recap with your most played songs, artists and albums, kept on your computer only.
 - Reopens with your last song, position and queue, paused and ready.
 - Keeps playing after you close the window, from the Windows system tray or the Mac menu bar.
+- Can start by itself when you sign in to Windows or your Mac, quietly in the tray or menu bar.
 - Works with keyboard media keys, the Windows media overlay and Mac Control Center.
 
 **Look and feel**

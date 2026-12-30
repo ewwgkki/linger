@@ -412,12 +412,15 @@ pub fn quit(app: &AppHandle) {
 #[derive(Debug, Clone, Serialize)]
 pub struct WindowSettings {
     pub close_to_tray: bool,
+    /// false while Linger runs in the tray only
+    pub visible: bool,
 }
 
 #[tauri::command(async)]
 pub fn window_settings(app: AppHandle) -> WindowSettings {
     let close_to_tray = app.try_state::<Tray>().is_some_and(|t| t.close_to_tray.load(Ordering::SeqCst));
-    WindowSettings { close_to_tray }
+    let visible = app.get_webview_window(MAIN).is_none_or(|w| w.is_visible().unwrap_or(true));
+    WindowSettings { close_to_tray, visible }
 }
 
 #[tauri::command(async)]

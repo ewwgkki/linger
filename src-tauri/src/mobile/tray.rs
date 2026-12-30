@@ -22,11 +22,12 @@ pub fn on_run_event(_app: &AppHandle, _ev: RunEvent) {}
 #[derive(Debug, Clone, Serialize)]
 pub struct WindowSettings {
     pub close_to_tray: bool,
+    pub visible: bool,
 }
 
 #[tauri::command(async)]
 pub fn window_settings(_app: AppHandle) -> WindowSettings {
-    WindowSettings { close_to_tray: false }
+    WindowSettings { close_to_tray: false, visible: true }
 }
 
 #[tauri::command(async)]

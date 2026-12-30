@@ -38,6 +38,8 @@ export const hasUpdate = (s) => ['available', 'downloading', 'ready', 'installin
 let state = initialUpdate();
 let ui = initialUi();
 let current = '';
+/** A version found while the window was hidden. */
+let untold = '';
 const send = (ev) => { state = nextUpdate(state, ev); paint(); };
 const errKey = (e) => {
   const k = String((e && e.message) || e);
@@ -116,7 +118,11 @@ async function act(name) {
 }
 
 /** A quiet check found a new version: say so once per version, with a button to update. */
-function tellOnce(version) {
+async function tellOnce(version) {
+  // started in the tray at sign-in: wait until someone can see it
+  const win = await api.invoke('window_settings').catch(() => null);
+  if (win && win.visible === false) { untold = version; return; }
+  untold = '';
   let told = '';
   try { told = localStorage.getItem(TOLD_KEY) || ''; } catch (_) { /* ignore */ }
   if (told === version) return;
@@ -152,6 +158,7 @@ export async function initUpdate() {
   api.listen('update://progress', ({ pct }) => send({ type: 'progress', pct }));
   api.listen('update://ready', () => send({ type: 'ready' }));
   api.listen('update://failed', () => send({ type: 'failed' }));
+  api.listen('app://shown', () => { if (untold) tellOnce(untold); });
   const readUi = () => uiState().then(setUi);
   onUiReady(readUi);
   readUi();
