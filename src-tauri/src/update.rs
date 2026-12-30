@@ -200,11 +200,13 @@ pub fn update_install(app: AppHandle) -> Result<(), String> {
     let st = app.state::<UpdateState>();
     let update = lock(&st.pending).clone().ok_or(NOT_READY)?;
     let bytes = lock(&st.bytes).take().ok_or(NOT_READY)?;
+    crate::autostart::show_next_start(&app, true);
     crate::tray::prepare_exit(&app);
     if let Err(e) = update.install(&bytes) {
         eprintln!("linger: update install: {e}");
         *lock(&st.bytes) = Some(bytes);
         crate::tray::cancel_exit(&app);
+        crate::autostart::show_next_start(&app, false);
         return Err(INSTALL_FAILED.into());
     }
     // the Windows installer reopens Linger itself; on macOS the app was replaced in place

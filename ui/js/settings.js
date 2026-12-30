@@ -68,6 +68,8 @@ export function openSettings(tab) {
     .catch((e) => console.error('player_crossfade', e));
   api.invoke('window_settings').then((s) => { $('closesel').value = s.close_to_tray ? 'tray' : 'quit'; })
     .catch((e) => console.error('window_settings', e));
+  api.invoke('autostart_get').then((on) => { $('autostartsw').checked = on; })
+    .catch((e) => console.error('autostart_get', e));
 }
 
 /** Crossfade lengths in seconds, as the backend accepts them; 0 is off. */
@@ -602,6 +604,14 @@ export function initSettings(c, { loadLibrary }) {
     api.invoke('window_set_close_to_tray', { enabled: on }).catch((err) => {
       console.error('window_set_close_to_tray', err);
       e.target.value = on ? 'quit' : 'tray';
+      toast(t('settings.closeToTrayError'), { icon: 'x', autoHide: 6000 });
+    });
+  };
+  $('autostartsw').onchange = (e) => {
+    const on = e.target.checked;
+    api.invoke('autostart_set', { enabled: on }).catch((err) => {
+      console.error('autostart_set', err);
+      e.target.checked = !on;
       toast(t('settings.closeToTrayError'), { icon: 'x', autoHide: 6000 });
     });
   };

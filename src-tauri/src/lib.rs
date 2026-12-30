@@ -3,6 +3,9 @@ pub mod android;
 // phone updates from GitHub releases (pure part; tested on desktop too)
 #[cfg(any(mobile, test))]
 pub mod apkupdate;
+// start at sign-in
+#[cfg(desktop)]
+pub mod autostart;
 pub mod backup;
 pub mod carbrowse;
 pub mod import;
@@ -70,6 +73,8 @@ pub fn run() {
     let builder = builder.plugin(android::plugin());
     let mut context = tauri::generate_context!();
     uiota::install(&mut context);
+    #[cfg(desktop)]
+    autostart::prepare(&mut context);
     builder
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, ev| {
@@ -113,9 +118,12 @@ pub fn run() {
             media::init(app.handle());
             #[cfg(desktop)]
             zoom::init(app.handle());
-            if let Err(e) = tray::init(app.handle()) {
+            let tray = tray::init(app.handle());
+            if let Err(e) = &tray {
                 eprintln!("linger: cannot create tray icon: {e}");
             }
+            #[cfg(desktop)]
+            autostart::init(app.handle(), tray.is_ok());
             uiota::init(app.handle());
             commands::library::spawn_scan(app.handle().clone());
             Ok(())
@@ -125,6 +133,10 @@ pub fn run() {
             commands::app::open_link,
             commands::app::take_installer_language,
             tray::window_settings,
+            #[cfg(desktop)]
+            autostart::autostart_get,
+            #[cfg(desktop)]
+            autostart::autostart_set,
             loudness::sound_settings,
             loudness::sound_set_normalize,
             update::update_settings,
